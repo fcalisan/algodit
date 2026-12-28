@@ -32,6 +32,22 @@ Süre ile ritim ayrıdır, istediğin gibi birleşir:
 
 Pencereyi kapatınca sayaç menü çubuğunda sürer. Program kapanırsa oturum duraklatılmış olarak geri gelir, en çok 15 saniye kaybolur. Bilgisayar uyurken odak süresi ilerlemez, mola ilerler.
 
+### Günün görevleri
+
+Her gün başağın altında üç küçük görev durur. Koşulu dolan görev kendiliğinden işaretlenir ve günlük hedefin onda biri kadar bonus verir, yani başakta bir tane doldurur.
+
+| Görev | Ne zaman gelir |
+|---|---|
+| Öğleden önce 1 iş bitir | Gün 11:00'den önce açıldıysa |
+| 2 iş bitir | 11:00'den sonra açıldıysa |
+| 40 dakika odaklan | Her gün; süre, hedefin %40'ını kazandıran dakikadır |
+| Dünden kalan bir iş bitir | Günü geçmiş açık iş varsa |
+| 25 dakikalık turu tamamla | Günü geçmiş iş yoksa; tur en az 25 dakika olmalı ve sonuna kadar gitmeli |
+
+- Görevler o gün program ilk açıldığında seçilir, gün içinde değişmez. Program açık kaldıysa gece yarısı yenilenir.
+- Kazanılan bonus geri alınmaz: işi yeniden açsan ya da silsen de kalır.
+- Alt işler sayılmaz.
+
 ### Projeler ve board
 
 - **Board** ekranında her projenin kendi sütunları vardır. Aynı işlere **Kanban** ya da **Liste** olarak bakarsın.
@@ -127,7 +143,7 @@ themes/        Tema dosyaları: ham renkler ve görevleri.
 Yeni tema için `themes/` altına bir JSON eklenir. Pencere çerçevesi ve sayaç gibi biçime bağlı çizimler `crates/app/src/components/` içindedir.
 
 ```bash
-cargo test --workspace          # sayaç, mola, puan, gün, metin ayıklama ve not biçimleri
+cargo test --workspace          # sayaç, mola, puan, görev, gün, metin ayıklama ve not biçimleri
 cargo clippy --workspace
 ```
 

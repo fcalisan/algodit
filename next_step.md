@@ -1,8 +1,8 @@
 # Sıradaki adım: Aşama 4, Fikir bulutu ve challenge
 
-**Buradan başla:** [Adım 3: Günün görevleri](#adım-3-günün-görevleri).
+**Buradan başla:** [Adım 4: `⌘O` arama](#adım-4-o-arama).
 
-**Durum (28 Aralık 2026):** Aşama 1, 2 ve 3 bitti. Aşama 4'te Adım 1 (Fikirler, `fcf4824`) ve Adım 2 (Hızlı yakalama) bitti. Hiçbir şey push edilmedi, yeni paket yapılmadı.
+**Durum (28 Aralık 2026):** Aşama 1, 2 ve 3 bitti. Aşama 4'te Adım 1 (Fikirler, `fcf4824`), Adım 2 (Hızlı yakalama, `d2dc73a`) ve Adım 3 (Günün görevleri) bitti. Hiçbir şey push edilmedi, yeni paket yapılmadı.
 
 **Süre:** toplam 45-75 dakika Claude çalışması, kaba tahmin. Fatih'in deneme ve karar zamanı buna dahil değil.
 
@@ -10,7 +10,7 @@
 |---|---|---|
 | 1. Fikirler ✓ | Fikir yazılır, notu tutulur, projeye bağlanır, işe çevrilir | 15-25 dk |
 | 2. Hızlı yakalama ✓ | Başka programdayken kısayolla fikir yazılır | 10-15 dk |
-| 3. Günün görevleri | Her gün 3 küçük görev, bitince bonus puan | 10-15 dk |
+| 3. Günün görevleri ✓ | Her gün 3 küçük görev, bitince bonus puan | 10-15 dk |
 | 4. `⌘O` arama | İş, fikir ve proje tek kutudan bulunur | 5-10 dk |
 | 5. Kapanış | README, ekran görüntüleri, paket | 5-10 dk |
 
@@ -104,6 +104,11 @@ Kısayol → ekranın ortasında tek satırlık küçük pencere → `Enter` kay
 **Tamam sayılır:** Fatih başka bir programdayken kısayola basar, yazar, `Enter`'a basar ve aynı programda yazmaya devam eder. Sürücü bunu deneyemez, Fatih elle dener.
 
 ## Adım 3: Günün görevleri
+
+**Durum:** bitti, test veritabanında denendi. Plandan farkı:
+- Görevler `Snapshot::load` içinde kurulur ve denetlenir; ilk açılış da sonraki okumalar da oradan geçer.
+- Yazılar panele tek satırda sığsın diye kısaldı: `40 dakika odaklan`, `25 dakikalık turu tamamla`, `Dünden kalan bir iş bitir`.
+- **Saat dilimi hatası bulundu ve düzeldi** (`db/mod.rs`, `use_local_time`): `sqlx` bağlantıyı UTC ile açtığı için veritabanında gün 00:00 yerine 03:00'te dönüyordu. Gece yarısından sonra kazanılan puan ve eklenen iş önceki güne yazılıyordu.
 
 **Tablo:** `crates/core/migrations/0004_gorevler.sql`
 

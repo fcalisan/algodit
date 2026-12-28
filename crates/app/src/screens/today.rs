@@ -3,7 +3,7 @@
 use std::time::SystemTime;
 
 use algodit_core::{
-    db::tasks::TaskRow,
+    db::{challenges::DayChallenge, tasks::TaskRow},
     scoring::full_grains,
     task::{format_clock, format_estimate},
 };
@@ -16,7 +16,7 @@ use gpui_kit::{
 use crate::{
     components::{
         bevel::Bevel as _,
-        controls::{button, checkbox, swatch, text_field},
+        controls::{button, checkbox, checkbox_face, swatch, text_field},
         display::display,
         pixel::wheat,
     },
@@ -305,6 +305,7 @@ impl Shell {
         let roles = skin.roles;
         let model = self.model.read(cx);
         let (points, goal) = (model.data.points, model.data.settings.daily_goal);
+        let challenges = &model.data.challenges;
         let left = goal - points;
         let status = if left > 0 {
             format!("{left} puan kaldı")
@@ -334,6 +335,14 @@ impl Shell {
                 div()
                     .flex_none()
                     .flex()
+                    .flex_col()
+                    .gap(px(6.))
+                    .children(challenges.iter().map(|row| challenge_row(row, cx))),
+            )
+            .child(
+                div()
+                    .flex_none()
+                    .flex()
                     .items_center()
                     .gap(skin.gap())
                     .child(display(
@@ -350,4 +359,22 @@ impl Shell {
                     ),
             )
     }
+}
+
+/// Günün görevi. Kutusu tıklanmaz, koşulu dolunca kendiliğinden işaretlenir.
+fn challenge_row(row: &DayChallenge, cx: &App) -> impl IntoElement + use<> {
+    let label = row.challenge.label();
+    let bonus = row.challenge.bonus;
+    let state = if row.done { "tamam" } else { "bekliyor" };
+    div()
+        .id(row.challenge.kind.code())
+        .role(Role::Label)
+        .aria_label(format!("Görev: {label}, {bonus} puan, {state}"))
+        .flex()
+        .items_center()
+        .gap(px(8.))
+        .when(row.done, |this| this.text_color(cx.skin().roles.ink_muted))
+        .child(checkbox_face(row.done, cx))
+        .child(div().flex_1().min_w_0().child(label))
+        .child(div().flex_none().child(format!("+{bonus}")))
 }

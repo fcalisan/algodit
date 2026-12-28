@@ -1,6 +1,7 @@
 //! PostgreSQL bağlantısı ve sorgular.
 
 pub mod board;
+pub mod challenges;
 pub mod fields;
 pub mod focus;
 pub mod ideas;
@@ -12,7 +13,7 @@ pub mod tasks;
 use std::{str::FromStr, time::Duration};
 
 use sqlx::{
-    AssertSqlSafe, ConnectOptions, Connection, PgPool,
+    AssertSqlSafe, ConnectOptions, Connection, PgConnection, PgPool,
     postgres::{PgConnectOptions, PgPoolOptions},
 };
 
@@ -22,12 +23,7 @@ const NO_SUCH_DATABASE: &str = "3D000";
 
 /// Bağlanır; veritabanı yoksa oluşturur, tabloları günceller.
 pub async fn connect(url: &str) -> Result<PgPool, Error> {
-    let mut options = PgConnectOptions::from_str(url)?;
-    // "Bugün" bilgisayarın saat dilimine göre hesaplanır, sunucununkine değil.
-    if let Some(zone) = jiff::tz::TimeZone::system().iana_name() {
-        options = options.options([("timezone", zone)]);
-    }
-
+    let options = PgConnectOptions::from_str(url)?;
     match options.clone().connect().await {
         Ok(connection) => connection.close().await?,
         Err(Error::Database(error)) if error.code().as_deref() == Some(NO_SUCH_DATABASE) => {
@@ -39,10 +35,20 @@ pub async fn connect(url: &str) -> Result<PgPool, Error> {
     let pool = PgPoolOptions::new()
         .max_connections(4)
         .acquire_timeout(Duration::from_secs(5))
+        .after_connect(|connection, _| Box::pin(use_local_time(connection)))
         .connect_with(options)
         .await?;
     sqlx::migrate!().run(&pool).await?;
     Ok(pool)
+}
+
+/// "Bugün" bilgisayarın saat dilimine göre hesaplanır. `sqlx` her bağlantıyı
+/// UTC ile açar ve bağlantı seçeneklerindeki dilimi ezer; o yüzden burada ayarlanır.
+async fn use_local_time(connection: &mut PgConnection) -> Result<(), Error> {
+    match jiff::tz::TimeZone::system().iana_name() {
+        Some(zone) => run!(connection, "SELECT set_config('timezone', $1, false)", zone),
+        None => Ok(()),
+    }
 }
 
 async fn create_database(options: &PgConnectOptions) -> Result<(), Error> {

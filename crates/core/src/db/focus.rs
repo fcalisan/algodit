@@ -99,9 +99,13 @@ pub async fn end_break(pool: &PgPool, session_id: i64, skipped: bool) -> Result<
     Ok(())
 }
 
+/// Bugünkü oturumların puanı ve tamamlanan görevlerin bonusu.
 pub async fn points_today(pool: &PgPool) -> Result<i32, Error> {
     let points: i64 = sqlx::query_scalar(
-        "SELECT coalesce(sum(points), 0) FROM focus_sessions WHERE started_at >= current_date",
+        "SELECT (SELECT coalesce(sum(points), 0) FROM focus_sessions
+                 WHERE started_at >= current_date)
+              + (SELECT coalesce(sum(bonus), 0) FROM challenges
+                 WHERE day = current_date AND completed_at IS NOT NULL)",
     )
     .fetch_one(pool)
     .await?;

@@ -8,6 +8,7 @@ use sqlx::PgPool;
 use super::{
     Error,
     board::{Board, Detail, Edit},
+    challenges::{self, DayChallenge},
     focus,
     ideas::{self, IdeaRow, OpenIdea},
     projects::{self, CategoryRow, ProjectRow},
@@ -74,6 +75,7 @@ pub struct Snapshot {
     pub rhythms: Vec<RhythmRow>,
     pub settings: Settings,
     pub points: i32,
+    pub challenges: Vec<DayChallenge>,
     pub projects: Vec<ProjectRow>,
     pub categories: Vec<CategoryRow>,
     /// En son açılan proje. Hiç proje yoksa boştur.
@@ -84,7 +86,10 @@ pub struct Snapshot {
 }
 
 impl Snapshot {
+    /// Günün görevlerini de kurar ve denetler; bonus aynı okumada puana girer.
     pub async fn load(pool: &PgPool, shown: Option<Shown>) -> Result<Self, Error> {
+        let settings = settings::load(pool).await?;
+        let challenges = challenges::today(pool, &settings).await?;
         let (projects, open) = projects::all(pool).await?;
         let open = projects.iter().find(|project| Some(project.id) == open);
         Ok(Self {
@@ -105,8 +110,9 @@ impl Snapshot {
             categories: projects::categories(pool).await?,
             tasks: tasks::today(pool).await?,
             rhythms: tasks::rhythms(pool).await?,
-            settings: settings::load(pool).await?,
             points: focus::points_today(pool).await?,
+            settings,
+            challenges,
         })
     }
 }
