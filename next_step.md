@@ -1,8 +1,8 @@
 # Sıradaki adım: Aşama 4, Fikir bulutu ve challenge
 
-**Buradan başla:** [Adım 5: Kapanış](#adım-5-kapanış).
+**Buradan başla:** Aşama 4 bitti. Sırada Aşama 5 (Kasa: şifreli gizli alan) var, planı henüz yok. Önce Fatih'e kararları sor, sonra bu dosyayı o planla değiştir.
 
-**Durum (28 Aralık 2026):** Aşama 1, 2 ve 3 bitti. Aşama 4'te Adım 1 (Fikirler, `fcf4824`), Adım 2 (Hızlı yakalama, `d2dc73a`), Adım 3 (Günün görevleri, `21a29d4`) ve Adım 4 (Arama) bitti. Hiçbir şey push edilmedi, yeni paket yapılmadı.
+**Durum (28 Aralık 2026):** Aşama 1, 2 ve 3 bitti. Aşama 4'te Adım 1 (Fikirler, `fcf4824`), Adım 2 (Hızlı yakalama, `d2dc73a`), Adım 3 (Günün görevleri, `21a29d4`), Adım 4 (Arama, `d9ecdf7`) ve Adım 5 (Kapanış) bitti. Paket yapıldı (`dist/Algodit.app`). Hiçbir şey push edilmedi.
 
 **Süre:** toplam 45-75 dakika Claude çalışması, kaba tahmin. Fatih'in deneme ve karar zamanı buna dahil değil.
 
@@ -12,7 +12,7 @@
 | 2. Hızlı yakalama ✓ | Başka programdayken kısayolla fikir yazılır | 10-15 dk |
 | 3. Günün görevleri ✓ | Her gün 3 küçük görev, bitince bonus puan | 10-15 dk |
 | 4. `⌘O` arama ✓ | İş, fikir ve proje tek kutudan bulunur | 5-10 dk |
-| 5. Kapanış | README, ekran görüntüleri, paket | 5-10 dk |
+| 5. Kapanış ✓ | README, ekran görüntüleri, paket | 5-10 dk |
 
 Her adım çalışan bir programla biter ve ayrı commit olur. İstenirse Adım 2'den sonra durulabilir.
 
@@ -168,6 +168,8 @@ Tek kutu, altında en çok 20 sonuç: açık işler, fikirler, projeler, biten i
 **Tamam sayılır:** `ışık`, `IŞIK` ve notun içinden bir kelime doğru kaydı açar. Fikir bir işe bağlanır, işin detayında görünür.
 
 ## Adım 5: Kapanış
+
+**Durum:** 1, 2 ve 3 bitti. Yedek: `yedek-2026-12-28-asama4-oncesi.dump` ve `yedek-2026-12-28-asama4-oncesi-resimler`. 0003 ve 0004 yedeğin kopyasında denendi, işler ve oturumlar değişmedi.
 
 1. README: Fikirler, hızlı yakalama, günün görevleri, `⌘O`, değişen `⌘4` ve `⌘5`, yol haritasında işaret, ekran görüntüleri.
 2. `cargo fmt --all --check`, `cargo clippy --workspace --all-targets`, `cargo test --workspace`.

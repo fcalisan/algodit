@@ -4,7 +4,7 @@
 
 İşlerini süreyle yöneten, puanla motive eden kişisel masaüstü programı. Rust, [GPUI](https://www.gpui.rs) ve PostgreSQL ile yazıldı. Tek kullanıcı içindir; veriler bilgisayarından çıkmaz.
 
-> **English:** Algodit is a personal, single-user desktop app for macOS. You add tasks with a time estimate, organise them in projects as a kanban board or a list, work in focus rounds, take breaks and earn one point per focused minute. It is built with Rust, GPUI and PostgreSQL. The interface is in Turkish.
+> **English:** Algodit is a personal, single-user desktop app for macOS. You add tasks with a time estimate, organise them in projects as a kanban board or a list, work in focus rounds, take breaks and earn one point per focused minute. Ideas can be captured from any app with a shortcut and turned into tasks later. It is built with Rust, GPUI and PostgreSQL. The interface is in Turkish.
 
 | Bugün | Odak |
 |---|---|
@@ -13,6 +13,10 @@
 | Board | İş detayı |
 |---|---|
 | ![Board ekranı](assets/screenshots/board.png) | ![İş detayı penceresi](assets/screenshots/detay.png) |
+
+| Fikirler | Arama |
+|---|---|
+| ![Fikirler ekranı](assets/screenshots/fikirler.png) | ![Arama penceresi](assets/screenshots/arama.png) |
 
 ## Ne yapar
 
@@ -168,7 +172,7 @@ GPUI_KIT_DRIVER=stdin cargo run -p algodit --features driver < akis.txt
 - [x] **Çekirdek döngü:** iş, sayaç, mola, puan, Windows 95 teması
 - [x] **Board ve detay:** kanban ve liste görünümü, alt iş, kategori, özel alanlar
 - [x] **Blok editör:** iş detayında başlık, liste ve yapılacak kutulu notlar
-- [ ] **Fikir bulutu ve challenge:** hızlı fikir yakalama, günlük görevler
+- [x] **Fikir bulutu ve challenge:** hızlı fikir yakalama, günlük görevler, arama
 - [ ] **Kasa:** şifreli gizli alan
 - [ ] **Aktivite takibi:** hangi programda ne kadar süre geçti
 
