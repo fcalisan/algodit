@@ -36,6 +36,7 @@
     "title_to": "beyaz",
     "title_ink": "siyah",
     "accent": "siyah",
+    "accent_idle": "kursun",
     "accent_ink": "beyaz",
     "accent_line": "mavi",
     "edge_light": "siyah",

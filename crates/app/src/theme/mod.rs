@@ -8,13 +8,18 @@
 use std::{borrow::Cow, collections::HashMap};
 
 use algodit_editor::EditorTheme;
-use gpui_kit::{App, Global, Hsla, Pixels, Rgba, SharedString, component::Theme, px};
+use gpui_kit::{
+    App, Global, Hsla, Pixels, Rgba, SharedString,
+    component::{Theme, ThemeMode},
+    px,
+};
 use serde::Deserialize;
 
 /// Temaların kayıtlı adı ve dosyası, Ayarlar'daki sırayla. İlki varsayılandır.
-const FILES: [(&str, &str); 2] = [
+const FILES: [(&str, &str); 3] = [
     ("win95", include_str!("../../../../themes/win95.json")),
     ("mac", include_str!("../../../../themes/mac.json")),
+    ("fosfor", include_str!("../../../../themes/fosfor.json")),
 ];
 const FONTS: [&[u8]; 4] = [
     include_bytes!("../../../../assets/fonts/Arimo-Regular.ttf"),
@@ -52,6 +57,7 @@ pub struct Shape {
 pub enum Style {
     Win95,
     Mac,
+    Fosfor,
 }
 
 /// Renklerin görevleri.
@@ -70,6 +76,8 @@ pub struct Roles {
     pub title_ink: Rgba,
     /// Öne çıkan yüzey: board'da hedef sütunun başlığı.
     pub accent: Rgba,
+    /// Öteki sütunların başlığı.
+    pub accent_idle: Rgba,
     pub accent_ink: Rgba,
     /// Odak çerçevesi, bağlantı, seçili yazı ve sürükleme çizgisi.
     pub accent_line: Rgba,
@@ -246,6 +254,15 @@ pub fn apply(id: &str, cx: &mut App) {
 /// Kit'in giriş kutusu renklerini kendi temasından alır.
 fn paint_kit(cx: &mut App) {
     let skin = cx.skin().clone();
+    // Aşağıda yazılmayan renkler (kaydırma çubuğu gibi) kit'in kipinden gelir.
+    let mode = if Hsla::from(skin.roles.surface).l < 0.5 {
+        ThemeMode::Dark
+    } else {
+        ThemeMode::Light
+    };
+    if Theme::global(cx).mode != mode {
+        Theme::change(mode, None, cx);
+    }
     Theme::update(cx, |kit| {
         let roles = &skin.roles;
         kit.font_family = skin.font.family.clone();

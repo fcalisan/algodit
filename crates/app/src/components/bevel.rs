@@ -1,4 +1,4 @@
-//! Kenarlar: Windows 95'te yüzey kabartmalı, Klasik Mac'te tek siyah çizgidir.
+//! Kenarlar: Windows 95'te yüzey kabartmalı, öteki temalarda tek çizgidir.
 
 use gpui_kit::{BoxShadow, Rgba, Styled, point, px};
 
@@ -10,18 +10,19 @@ pub trait Bevel: Styled + Sized {
     fn raised(self, roles: &Roles) -> Self {
         self.shadow(match roles.style {
             Style::Win95 => bump(0., roles),
-            Style::Mac => vec![line(roles)],
+            Style::Mac | Style::Fosfor => vec![line(roles)],
         })
     }
 
     /// Ekrandaki asıl düğme: siyah çerçevenin içinde kalkık. Mac'te çerçeve
-    /// düğmenin dışında ve kalındır.
+    /// düğmenin dışında ve kalındır, Fosfor'da yazı kadar parlak.
     fn raised_primary(self, roles: &Roles) -> Self {
         self.border_1()
             .border_color(roles.ink)
             .shadow(match roles.style {
                 Style::Win95 => bump(1., roles),
                 Style::Mac => vec![around(4., roles.edge_dark), around(2., roles.surface)],
+                Style::Fosfor => vec![around(1., roles.ink)],
             })
     }
 
@@ -30,6 +31,8 @@ pub trait Bevel: Styled + Sized {
         self.shadow(match roles.style {
             Style::Win95 => bump(0., roles),
             Style::Mac => vec![dropped(2., roles.edge_dark), line(roles)],
+            // Koyu zeminde gölge seçilmez; çerçeve parlar.
+            Style::Fosfor => vec![around(1., roles.accent_line)],
         })
     }
 
@@ -37,7 +40,7 @@ pub trait Bevel: Styled + Sized {
     fn pushed(self, roles: &Roles) -> Self {
         match roles.style {
             Style::Win95 => self.sunken(roles),
-            Style::Mac => self.sunken(roles).bg(roles.empty),
+            Style::Mac | Style::Fosfor => self.sunken(roles).bg(roles.empty),
         }
     }
 
@@ -46,7 +49,7 @@ pub trait Bevel: Styled + Sized {
         let ringed = self.border_1().border_color(roles.accent_line);
         match roles.style {
             Style::Win95 => ringed,
-            Style::Mac => ringed.shadow(vec![around(2., roles.accent_line)]),
+            Style::Mac | Style::Fosfor => ringed.shadow(vec![around(2., roles.accent_line)]),
         }
     }
 
@@ -59,7 +62,7 @@ pub trait Bevel: Styled + Sized {
                 edge(1., roles.edge_shade),
                 edge(-1., roles.edge_light),
             ],
-            Style::Mac => vec![line(roles)],
+            Style::Mac | Style::Fosfor => vec![line(roles)],
         })
     }
 
@@ -67,7 +70,7 @@ pub trait Bevel: Styled + Sized {
     fn grooved(self, roles: &Roles) -> Self {
         self.shadow(match roles.style {
             Style::Win95 => vec![edge(1., roles.edge_shade), edge(-1., roles.edge_light)],
-            Style::Mac => vec![line(roles)],
+            Style::Mac | Style::Fosfor => vec![line(roles)],
         })
     }
 
@@ -76,7 +79,7 @@ pub trait Bevel: Styled + Sized {
         let heading = self.bg(roles.surface);
         match roles.style {
             Style::Win95 => heading.raised(roles),
-            Style::Mac => heading.border_b_1().border_color(roles.edge_dark),
+            Style::Mac | Style::Fosfor => heading.border_b_1().border_color(roles.edge_dark),
         }
     }
 
@@ -84,7 +87,7 @@ pub trait Bevel: Styled + Sized {
     fn joined(self, roles: &Roles) -> Self {
         match roles.style {
             Style::Win95 => self,
-            Style::Mac => self.gap(px(-1.)),
+            Style::Mac | Style::Fosfor => self.gap(px(-1.)),
         }
     }
 

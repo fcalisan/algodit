@@ -71,13 +71,17 @@ pub fn minute_field(track: &[Segment], width: f32, height: f32, roles: &Roles) -
     let columns: usize = blocks.iter().map(|block| block.columns).sum();
 
     let roles_copy = *roles;
+    let gutter = match roles.style {
+        Style::Fosfor => roles.surface,
+        Style::Win95 | Style::Mac => roles.edge_shade,
+    };
     div()
         .id("dakika-alani")
         .role(Role::Image)
         .aria_label(format!("{minutes} dakikalık alan, {opened} dakika geçti"))
         .flex_none()
         .sunken(roles)
-        .bg(roles.edge_shade)
+        .bg(gutter)
         .p(px(BORDER))
         .child(
             canvas(
@@ -138,7 +142,7 @@ impl Cell {
         let side = self.side;
         let face = if is_break { roles.rest } else { roles.surface };
         self.rect(0., 0., side, side, face, window);
-        if roles.style == Style::Mac {
+        if roles.style != Style::Win95 {
             // Komşu kareler aynı çizgiyi paylaşır.
             for at in [-1., side - 1.] {
                 self.rect(-1., at, side + 1., 1., roles.edge_dark, window);

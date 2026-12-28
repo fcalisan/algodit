@@ -202,7 +202,7 @@ docker compose exec -T postgres pg_dump -U postgres --format=custom algodit > al
 
 ### Tema
 
-**Ayarlar**'daki **Tema** kutusundan seçilir: Windows 95 ya da Klasik Mac. Hemen uygulanır, program yeniden açılınca da durur.
+**Ayarlar**'daki **Tema** kutusundan seçilir: Windows 95, Klasik Mac ya da Fosfor terminal. Hemen uygulanır, program yeniden açılınca da durur.
 
 ### Kısayollar
 
@@ -277,7 +277,7 @@ GPUI_KIT_DRIVER=stdin cargo run -p algodit --features driver < akis.txt
 Sonra eklenecek temalar:
 
 - [x] **Klasik Mac:** ince siyah çizgiler, çizgili başlık çubuğu, kâğıt beyazı
-- [ ] **Fosfor terminal:** koyu zemin, altın ve zümrüt, eş aralıklı yazı
+- [x] **Fosfor terminal:** koyu zemin, altın ve zümrüt, eş aralıklı yazı
 
 ## Lisans
 

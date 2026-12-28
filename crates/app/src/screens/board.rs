@@ -276,7 +276,7 @@ impl Shell {
             .bg(if is_target {
                 roles.accent
             } else {
-                roles.ink_muted
+                roles.accent_idle
             })
             .text_color(roles.accent_ink)
             .font_weight(FontWeight::BOLD)

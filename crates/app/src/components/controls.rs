@@ -4,7 +4,10 @@ use gpui_kit::{
     AnyElement, App, ClickEvent, ElementId, Entity, FontWeight, InteractiveElement as _,
     IntoElement, ParentElement, RenderOnce, Rgba, Role, SharedString,
     StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, Toggled, Window,
-    component::input::{Input, InputState},
+    component::{
+        input::{Input, InputState},
+        slider::{Slider, SliderState},
+    },
     div,
     prelude::FluentBuilder as _,
     px,
@@ -12,7 +15,7 @@ use gpui_kit::{
 
 use crate::{
     components::{bevel::Bevel as _, title_bar::child_title, window_frame::edge_width},
-    theme::{ActiveSkin as _, Roles},
+    theme::{ActiveSkin as _, Roles, Style},
 };
 
 type ClickHandler = Box<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
@@ -185,6 +188,16 @@ pub fn text_field(
                 .aria_label(label)
                 .text_size(px(skin.font.size)),
         )
+}
+
+/// Kaydıracın dolu kısmı ve tutamağı. Koyu zeminde yüzey rengindeki tutamak
+/// seçilmez, Fosfor'da ikisi de parlaktır.
+pub fn slider(state: &Entity<SliderState>, roles: &Roles) -> Slider {
+    let (bar, thumb) = match roles.style {
+        Style::Win95 | Style::Mac => (roles.selection, roles.surface),
+        Style::Fosfor => (roles.accent_line, roles.ink),
+    };
+    Slider::new(state).bg(bar).text_color(thumb)
 }
 
 /// Kategori renginin küçük karesi.

@@ -1,4 +1,4 @@
-//! Başlık çubuğu ve düğmeleri. Windows 95'te renk geçişli, ad solda, düğmeler
+//! Başlık çubuğu ve düğmeleri. Windows 95'te ve Fosfor'da ad solda, düğmeler
 //! sağdadır. Klasik Mac'te çizgilidir: ad ortada, kapatma kutusu solda.
 
 use gpui_kit::{
@@ -37,7 +37,7 @@ pub fn main_title(roles: &Roles) -> impl IntoElement + use<> {
     let zoom: OnClick = Box::new(|window, _| window.zoom_window());
     let close: OnClick = Box::new(|window, _| window.remove_window());
     match roles.style {
-        Style::Win95 => bar
+        Style::Win95 | Style::Fosfor => bar
             .px(px(5.))
             .gap(px(7.))
             .bg(linear_gradient(
@@ -97,7 +97,7 @@ pub fn child_title(
     let bar = bar(roles);
     let (id, label) = ("pencere-kapat", "Kapat");
     match roles.style {
-        Style::Win95 => bar
+        Style::Win95 | Style::Fosfor => bar
             .px(px(if on_close.is_some() { 5. } else { 7. }))
             .gap_2()
             .bg(roles.title_from)
@@ -131,15 +131,18 @@ fn bar(roles: &Roles) -> Div {
         .items_center()
         .text_color(roles.title_ink)
         .font_weight(FontWeight::BOLD)
-        .when(roles.style == Style::Mac, |this| {
-            this.relative()
+        .map(|this| match roles.style {
+            Style::Win95 => this,
+            Style::Mac => this
+                .relative()
                 .bg(roles.title_from)
                 .border_b_1()
-                .border_color(roles.title_ink)
+                .border_color(roles.title_ink),
+            Style::Fosfor => this.border_b_1().border_color(roles.edge_dark),
         })
 }
 
-// ----- Windows 95 -----
+// ----- Windows 95 ve Fosfor -----
 
 const MINIMIZE: [&str; 9] = [
     ".........",

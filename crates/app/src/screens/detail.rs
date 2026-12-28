@@ -10,13 +10,13 @@ use algodit_core::{
 use gpui_kit::{
     AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _,
     Role, SharedString, StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, Window,
-    component::slider::Slider, div, prelude::FluentBuilder as _, px,
+    div, prelude::FluentBuilder as _, px,
 };
 
 use crate::{
     components::{
         bevel::Bevel as _,
-        controls::{button, checkbox, chip, text_field},
+        controls::{self, button, checkbox, chip, text_field},
         dropdown::dropdown,
         image_toolbar::image_toolbar,
         note_toolbar::note_toolbar,
@@ -434,14 +434,9 @@ impl Shell {
                     .flex()
                     .items_center()
                     .gap_2()
-                    .child(
-                        div().flex_1().min_w_0().px(px(6.)).child(
-                            Slider::new(slider)
-                                .accessibility_label(field.name.clone())
-                                .bg(roles.selection)
-                                .text_color(roles.surface),
-                        ),
-                    )
+                    .child(div().flex_1().min_w_0().px(px(6.)).child(
+                        controls::slider(slider, &roles).accessibility_label(field.name.clone()),
+                    ))
                     .child(div().w(px(34.)).text_right().child(shown))
                     .child(small_close(
                         ("alan-temizle", id as u64),

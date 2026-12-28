@@ -42,6 +42,7 @@
     "title_to": "lacivert-acik",
     "title_ink": "beyaz",
     "accent": "lacivert",
+    "accent_idle": "kursun",
     "accent_ink": "beyaz",
     "accent_line": "lacivert-acik",
     "edge_light": "beyaz",

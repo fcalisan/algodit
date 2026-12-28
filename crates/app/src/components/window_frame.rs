@@ -35,7 +35,7 @@ pub fn window_frame(cx: &App) -> gpui_kit::Div {
 pub fn edge_width(roles: &Roles) -> Pixels {
     match roles.style {
         Style::Win95 => px(4.),
-        Style::Mac => px(1.),
+        Style::Mac | Style::Fosfor => px(1.),
     }
 }
 
@@ -76,7 +76,7 @@ pub fn tab_page(tabs: Vec<AnyElement>, content: AnyElement, cx: &App) -> impl In
         .flex_col()
         .map(|this| match roles.style {
             Style::Win95 => this.raised(&roles),
-            Style::Mac => this.border_t_1().border_color(roles.edge_dark),
+            Style::Mac | Style::Fosfor => this.border_t_1().border_color(roles.edge_dark),
         })
         .child(content);
     // Ters sıra: sekmeler sayfadan sonra çizilir ve üst kenarını örter.
@@ -145,7 +145,7 @@ pub fn tab(
                         .bottom_0()
                         .w(px(1.)),
                 ),
-            Style::Mac => this
+            Style::Mac | Style::Fosfor => this
                 .border_t_1()
                 .border_l_1()
                 .border_r_1()
@@ -166,7 +166,7 @@ pub fn status_bar(cells: Vec<SharedString>, danger: bool, cx: &App) -> impl Into
         .flex()
         .map(|this| match roles.style {
             Style::Win95 => this.mt(px(4.)).gap(px(3.)),
-            Style::Mac => this.border_t_1().border_color(roles.edge_dark),
+            Style::Mac | Style::Fosfor => this.border_t_1().border_color(roles.edge_dark),
         })
         .children(cells.into_iter().enumerate().map(|(index, text)| {
             div()
@@ -177,8 +177,8 @@ pub fn status_bar(cells: Vec<SharedString>, danger: bool, cx: &App) -> impl Into
                 .truncate()
                 .map(|this| match roles.style {
                     Style::Win95 => this.grooved(&roles),
-                    Style::Mac if index > 0 => this.border_l_1().border_color(roles.edge_dark),
-                    Style::Mac => this,
+                    _ if index > 0 => this.border_l_1().border_color(roles.edge_dark),
+                    _ => this,
                 })
                 .when(danger && index == 0, |this| this.text_color(roles.danger))
                 .child(text)
