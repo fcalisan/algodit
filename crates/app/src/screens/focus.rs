@@ -175,7 +175,7 @@ impl Shell {
                                     .justify_center()
                                     .bg(roles.surface)
                                     .raised(&roles)
-                                    .active(move |style| style.sunken(&roles))
+                                    .active(move |style| style.pushed(&roles))
                                     .cursor_pointer()
                                     .on_click(move |_, _, cx| {
                                         toggle.update(cx, |model, cx| model.toggle_pause(cx));

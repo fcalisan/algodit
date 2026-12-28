@@ -15,7 +15,7 @@ use gpui_kit::{
 use crate::{
     components::{
         bevel::Bevel as _,
-        controls::{Button, button, checkbox},
+        controls::{Button, button, checkbox, list_heading},
         window_frame::child_window,
     },
     model::{Period, today},
@@ -188,14 +188,7 @@ impl Shell {
                     .test_support()
             })
             .collect();
-        let heading = |label: &'static str| {
-            div()
-                .px(px(10.))
-                .py(px(6.))
-                .bg(roles.surface)
-                .raised(&roles)
-                .child(label)
-        };
+        let heading = |label| list_heading(label, &roles);
         div()
             .flex_1()
             .min_h_0()

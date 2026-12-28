@@ -8,4 +8,5 @@ pub mod image_toolbar;
 pub mod minute_field;
 pub mod note_toolbar;
 pub mod pixel;
+pub mod title_bar;
 pub mod window_frame;

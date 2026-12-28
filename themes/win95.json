@@ -1,5 +1,6 @@
 {
   "name": "Windows 95",
+  "style": "win95",
   "font": { "family": "Arimo", "mono": "Menlo", "size": 14, "size_small": 12, "size_title": 22 },
   "shape": { "radius": 0, "gap": 12, "pad": 16, "row": 36, "control": 34 },
   "palette": {

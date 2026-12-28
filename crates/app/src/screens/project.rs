@@ -14,7 +14,8 @@ use crate::{
         bevel::Bevel as _,
         controls::{button, text_field},
         dropdown::dropdown,
-        window_frame::{child_window, small_close},
+        title_bar::small_close,
+        window_frame::child_window,
     },
     screens::{
         Shell,

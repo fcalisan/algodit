@@ -16,7 +16,7 @@ use gpui_kit::{
 use crate::{
     components::{
         bevel::Bevel as _,
-        controls::{button, checkbox, checkbox_face, swatch, text_field},
+        controls::{button, checkbox, checkbox_face, list_heading, swatch, text_field},
         display::display,
         pixel::wheat,
     },
@@ -104,14 +104,7 @@ impl Shell {
 
     fn task_list(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let roles = cx.skin().roles;
-        let heading = |label: &'static str| {
-            div()
-                .px(px(10.))
-                .py(px(6.))
-                .bg(roles.surface)
-                .raised(&roles)
-                .child(label)
-        };
+        let heading = |label| list_heading(label, &roles);
         let tasks = self.model.read(cx).data.tasks.clone();
         let rows: Vec<_> = tasks.iter().map(|task| self.task_row(task, cx)).collect();
         div()

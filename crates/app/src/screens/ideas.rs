@@ -15,9 +15,10 @@ use gpui_kit::{
 use crate::{
     components::{
         bevel::Bevel as _,
-        controls::{button, chip, text_field},
+        controls::{button, chip, list_heading, text_field},
         dropdown::dropdown,
-        window_frame::{child_window, small_close},
+        title_bar::small_close,
+        window_frame::child_window,
     },
     screens::{
         Shell,
@@ -151,14 +152,7 @@ impl Shell {
 
     fn idea_list(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let roles = cx.skin().roles;
-        let heading = |label: &'static str| {
-            div()
-                .px(px(10.))
-                .py(px(6.))
-                .bg(roles.surface)
-                .raised(&roles)
-                .child(label)
-        };
+        let heading = |label| list_heading(label, &roles);
         let ideas = self.model.read(cx).data.ideas.clone();
         let rows: Vec<_> = ideas.iter().map(|idea| self.idea_row(idea, cx)).collect();
         div()

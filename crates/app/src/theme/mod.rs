@@ -46,9 +46,19 @@ pub struct Shape {
     pub control: f32,
 }
 
+/// Kenarların ve başlık çubuğunun nasıl çizileceği.
+#[derive(Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Style {
+    Win95,
+    Mac,
+}
+
 /// Renklerin görevleri.
 #[derive(Clone, Copy, Deserialize)]
 pub struct Roles {
+    /// Yalnızca `components/` bakar.
+    pub style: Style,
     pub surface: Rgba,
     pub field: Rgba,
     pub ink: Rgba,
@@ -121,6 +131,7 @@ impl Global for Skins {}
 #[derive(Deserialize)]
 struct File {
     name: SharedString,
+    style: String,
     font: Font,
     shape: Shape,
     palette: HashMap<String, String>,
@@ -135,11 +146,12 @@ impl Skin {
         let color = |name: String| {
             serde_json::Value::String(file.palette.get(&name).cloned().unwrap_or(name))
         };
-        let roles: serde_json::Map<_, _> = file
+        let mut roles: serde_json::Map<_, _> = file
             .roles
             .into_iter()
             .map(|(role, name)| (role, color(name)))
             .collect();
+        roles.insert("style".to_owned(), file.style.into());
         let tags: Vec<_> = file.tags.into_iter().map(color).collect();
         Ok(Self {
             id,

@@ -16,8 +16,9 @@ use gpui_kit::{
 use crate::{
     components::{
         bevel::Bevel as _,
-        controls::{button, text_field},
-        window_frame::{child_window, small_close},
+        controls::{button, list_heading, text_field},
+        title_bar::small_close,
+        window_frame::child_window,
     },
     model::VaultView,
     screens::{
@@ -170,14 +171,7 @@ impl Shell {
 
     pub(super) fn record_list(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let roles = cx.skin().roles;
-        let heading = |label: &'static str| {
-            div()
-                .px(px(10.))
-                .py(px(6.))
-                .bg(roles.surface)
-                .raised(&roles)
-                .child(label)
-        };
+        let heading = |label| list_heading(label, &roles);
         let empty = if self.model.read(cx).records().is_empty() {
             "Kasa boş. Yukarıdaki düğmelerle ilk kaydını ekle."
         } else {

@@ -11,7 +11,7 @@ use gpui_kit::{
 
 use crate::{
     components::{bevel::Bevel as _, controls::swatch},
-    theme::ActiveSkin as _,
+    theme::{ActiveSkin as _, Style},
 };
 
 actions!(acilir_liste, [CloseList]);
@@ -124,8 +124,9 @@ impl RenderOnce for Dropdown {
             .flex_none()
             .w(px(22.))
             .h_full()
-            .bg(roles.surface)
-            .raised(&roles)
+            .when(roles.style == Style::Win95, |this| {
+                this.bg(roles.surface).raised(&roles)
+            })
             .relative()
             .children((0..4).map(|row| {
                 div()

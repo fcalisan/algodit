@@ -20,7 +20,8 @@ use crate::{
         dropdown::dropdown,
         image_toolbar::image_toolbar,
         note_toolbar::note_toolbar,
-        window_frame::{child_window, small_close},
+        title_bar::small_close,
+        window_frame::child_window,
     },
     model::Model,
     screens::{

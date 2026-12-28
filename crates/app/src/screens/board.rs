@@ -227,6 +227,7 @@ impl Shell {
                 div()
                     .pl_1()
                     .flex()
+                    .joined(&cx.skin().roles)
                     .child(view_button("gorunum-kanban", "Kanban", View::Board))
                     .child(view_button("gorunum-liste", "Liste", View::List)),
             )
@@ -501,8 +502,7 @@ impl Shell {
                     .flex()
                     .items_center()
                     .gap_2()
-                    .bg(roles.surface)
-                    .raised(&roles)
+                    .list_heading(&roles)
                     .font_weight(FontWeight::BOLD)
                     .drag_over::<Dragged>(move |style, _, _, _| style.bg(roles.rest))
                     .on_drop(cx.listener(move |this, dragged: &Dragged, _, cx| {

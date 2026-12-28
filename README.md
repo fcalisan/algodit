@@ -252,7 +252,7 @@ crates/app     Pencere, ekranlar, menü çubuğu.
 themes/        Tema dosyaları: ham renkler ve görevleri.
 ```
 
-Yeni tema için `themes/` altına bir JSON eklenir ve `crates/app/src/theme/mod.rs` içindeki `FILES` listesine yazılır; Ayarlar'da kendiliğinden görünür. Pencere çerçevesi ve sayaç gibi biçime bağlı çizimler `crates/app/src/components/` içindedir.
+Yeni tema için `themes/` altına bir JSON eklenir ve `crates/app/src/theme/mod.rs` içindeki `FILES` listesine yazılır; Ayarlar'da kendiliğinden görünür. Dosyadaki `style`, kenarların ve başlık çubuğunun biçimini seçer; bu çizimler `crates/app/src/components/` içindedir.
 
 ```bash
 cargo test --workspace          # sayaç, mola, puan, görev, gün, şifreleme, aktivite, editör başlığı, site adı, metin ayıklama ve not biçimleri
@@ -276,7 +276,7 @@ GPUI_KIT_DRIVER=stdin cargo run -p algodit --features driver < akis.txt
 
 Sonra eklenecek temalar:
 
-- [ ] **Klasik Mac:** ince siyah çizgiler, çizgili başlık çubuğu, kâğıt beyazı
+- [x] **Klasik Mac:** ince siyah çizgiler, çizgili başlık çubuğu, kâğıt beyazı
 - [ ] **Fosfor terminal:** koyu zemin, altın ve zümrüt, eş aralıklı yazı
 
 ## Lisans

@@ -194,7 +194,7 @@ pub fn note_toolbar(
     cx: &App,
 ) -> AnyElement {
     let groups = groups().map(|tools| {
-        div().flex().children(
+        div().flex().joined(&cx.skin().roles).children(
             tools
                 .into_iter()
                 .map(|tool| format_button(tool, editor, cx)),
@@ -292,7 +292,7 @@ pub fn tool_button(
             }
         })
         .cursor_pointer()
-        .active(move |style| style.sunken(&roles))
+        .active(move |style| style.pushed(&roles))
         // Odak notta kalır: seçim kaybolmaz.
         .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
         .on_click(move |_, window, cx| on_click(window, cx))

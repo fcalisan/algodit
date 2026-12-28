@@ -6,7 +6,10 @@ use gpui_kit::{
     Role, StatefulInteractiveElement as _, Styled as _, Window, canvas, div, fill, point, px, size,
 };
 
-use crate::{components::bevel::Bevel as _, theme::Roles};
+use crate::{
+    components::bevel::Bevel as _,
+    theme::{Roles, Style},
+};
 
 const MAX_CELL: f32 = 40.;
 const MIN_CELL: f32 = 14.;
@@ -135,6 +138,14 @@ impl Cell {
         let side = self.side;
         let face = if is_break { roles.rest } else { roles.surface };
         self.rect(0., 0., side, side, face, window);
+        if roles.style == Style::Mac {
+            // Komşu kareler aynı çizgiyi paylaşır.
+            for at in [-1., side - 1.] {
+                self.rect(-1., at, side + 1., 1., roles.edge_dark, window);
+                self.rect(at, -1., 1., side + 1., roles.edge_dark, window);
+            }
+            return;
+        }
         self.rect(1., 1., side - 2., 1., roles.edge_soft, window);
         self.rect(1., 1., 1., side - 2., roles.edge_soft, window);
         self.rect(1., side - 2., side - 2., 1., roles.edge_shade, window);

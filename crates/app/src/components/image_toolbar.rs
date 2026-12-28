@@ -11,6 +11,7 @@ use gpui_kit::{
 
 use crate::{
     components::{
+        bevel::Bevel as _,
         controls::{button, text_field},
         note_toolbar::tool_button,
         pixel::pattern,
@@ -133,8 +134,10 @@ pub fn image_toolbar(
             },
         )
     };
+    let roles = cx.skin().roles;
     let aligns = div()
         .flex()
+        .joined(&roles)
         .child(align("resim-sola", "Sola yasla", &LEFT, Align::Left))
         .child(align("resim-ortaya", "Ortala", &CENTER, Align::Center))
         .child(align("resim-saga", "Sağa yasla", &RIGHT, Align::Right));
@@ -174,9 +177,14 @@ pub fn image_toolbar(
             });
         },
     );
-    let shape = image
-        .loaded
-        .then(|| div().flex().child(width).child(crop).into_any_element());
+    let shape = image.loaded.then(|| {
+        div()
+            .flex()
+            .joined(&roles)
+            .child(width)
+            .child(crop)
+            .into_any_element()
+    });
     bar.child(aligns)
         .children(shape)
         .child(delete)

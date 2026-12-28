@@ -10,7 +10,10 @@ use gpui_kit::{
     px,
 };
 
-use crate::{components::bevel::Bevel as _, theme::ActiveSkin as _};
+use crate::{
+    components::{bevel::Bevel as _, title_bar::child_title, window_frame::edge_width},
+    theme::{ActiveSkin as _, Roles},
+};
 
 type ClickHandler = Box<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
 
@@ -83,24 +86,22 @@ impl RenderOnce for Button {
             .tab_index(0)
             .flex_none()
             .h(px(skin.shape.control))
+            .rounded(px(skin.shape.radius))
             .bg(roles.surface)
             .raised(&roles)
             .when(self.primary, |this| {
-                this.font_weight(FontWeight::BOLD)
-                    .border_1()
-                    .border_color(roles.ink)
-                    .raised_inside(1., &roles)
+                this.font_weight(FontWeight::BOLD).raised_primary(&roles)
             })
             .when(self.pressed, |this| {
                 this.bg(roles.empty)
                     .sunken(&roles)
                     .aria_toggled(Toggled::True)
             })
-            .focus_visible(|style| style.border_1().border_color(roles.accent_line))
+            .focus_visible(|style| style.focused(&roles))
             .map(|this| match self.on_click {
                 Some(on_click) if !self.disabled => this
                     .cursor_pointer()
-                    .active(move |style| style.sunken(&roles))
+                    .active(move |style| style.pushed(&roles))
                     .on_click(on_click),
                 _ => this.text_color(roles.edge_shade),
             })
@@ -214,6 +215,15 @@ pub fn chip(text: impl Into<SharedString>, color: Option<Rgba>, cx: &App) -> gpu
         .child(div().min_w_0().truncate().child(text.into()))
 }
 
+/// Listenin sütun başlığı.
+pub fn list_heading(label: &'static str, roles: &Roles) -> gpui_kit::Div {
+    div()
+        .px(px(10.))
+        .py(px(6.))
+        .list_heading(roles)
+        .child(label)
+}
+
 /// Başlıklı grup.
 pub fn group(title: &'static str, cx: &App) -> gpui_kit::Div {
     let skin = cx.skin();
@@ -253,20 +263,10 @@ impl RenderOnce for Dialog {
         div()
             .w(px(440.))
             .max_w_full()
-            .p(px(4.))
+            .p(edge_width(&roles))
             .bg(roles.surface)
-            .raised(&roles)
-            .child(
-                div()
-                    .h(px(28.))
-                    .px_2()
-                    .flex()
-                    .items_center()
-                    .bg(roles.title_from)
-                    .text_color(roles.title_ink)
-                    .font_weight(FontWeight::BOLD)
-                    .child(self.title),
-            )
+            .floating(&roles)
+            .child(child_title(self.title, None, &roles))
             .child(
                 div()
                     .p(px(20.))

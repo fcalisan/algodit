@@ -13,7 +13,7 @@ use crate::{
     components::{
         controls::{button, chip, group, text_field},
         dropdown::dropdown,
-        window_frame::small_close,
+        title_bar::small_close,
     },
     model::{Backup, Model},
     screens::Shell,
