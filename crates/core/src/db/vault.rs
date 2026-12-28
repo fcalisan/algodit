@@ -1,0 +1,98 @@
+//! Kasanın tabloları. Burada hiçbir şey açılmaz: gelen de giden de kapalıdır.
+
+use sqlx::{FromRow, PgExecutor, PgPool};
+
+use super::{Error, run};
+use crate::vault::{Cost, Lock, Locks};
+
+const PASSWORD: &str = "password";
+const RECOVERY: &str = "recovery";
+
+#[derive(Clone, Debug)]
+pub enum VaultEdit {
+    /// Kasayı kurar. Kurulu kasanın üstüne yazmaz, hata verir.
+    Create(Locks),
+    SetPassword(Lock),
+    SetRecovery(Lock),
+}
+
+#[derive(FromRow)]
+struct Row {
+    kind: String,
+    salt: Vec<u8>,
+    memory_kib: i32,
+    passes: i32,
+    sealed_key: Vec<u8>,
+}
+
+/// Kasa kurulmadıysa boştur.
+pub async fn locks(pool: &PgPool) -> Result<Option<Locks>, Error> {
+    let rows: Vec<Row> =
+        sqlx::query_as("SELECT kind, salt, memory_kib, passes, sealed_key FROM vault_keys")
+            .fetch_all(pool)
+            .await?;
+    let lock = |kind| {
+        let row = rows.iter().find(|row| row.kind == kind)?;
+        Some(Lock {
+            salt: row.salt.clone(),
+            cost: Cost {
+                memory_kib: row.memory_kib.unsigned_abs(),
+                passes: row.passes.unsigned_abs(),
+            },
+            sealed_key: row.sealed_key.clone(),
+        })
+    };
+    let both = lock(PASSWORD).zip(lock(RECOVERY));
+    Ok(both.map(|(password, recovery)| Locks { password, recovery }))
+}
+
+impl VaultEdit {
+    pub(super) async fn apply(&self, pool: &PgPool) -> Result<(), Error> {
+        match self {
+            Self::Create(locks) => {
+                let mut tx = pool.begin().await?;
+                insert(&mut *tx, PASSWORD, &locks.password).await?;
+                insert(&mut *tx, RECOVERY, &locks.recovery).await?;
+                tx.commit().await
+            }
+            Self::SetPassword(lock) => replace(pool, PASSWORD, lock).await,
+            Self::SetRecovery(lock) => replace(pool, RECOVERY, lock).await,
+        }
+    }
+}
+
+async fn insert(db: impl PgExecutor<'_>, kind: &str, lock: &Lock) -> Result<(), Error> {
+    run!(
+        db,
+        "INSERT INTO vault_keys (kind, salt, memory_kib, passes, sealed_key)
+         VALUES ($1, $2, $3, $4, $5)",
+        kind,
+        &lock.salt,
+        count(lock.cost.memory_kib),
+        count(lock.cost.passes),
+        &lock.sealed_key,
+    )
+}
+
+async fn replace(pool: &PgPool, kind: &str, lock: &Lock) -> Result<(), Error> {
+    let done = sqlx::query(
+        "UPDATE vault_keys SET salt = $2, memory_kib = $3, passes = $4, sealed_key = $5
+         WHERE kind = $1",
+    )
+    .bind(kind)
+    .bind(&lock.salt)
+    .bind(count(lock.cost.memory_kib))
+    .bind(count(lock.cost.passes))
+    .bind(&lock.sealed_key)
+    .execute(pool)
+    .await?;
+    // Değişecek satır yoksa yeni parola ya da kod hiçbir yere yazılmamıştır.
+    if done.rows_affected() == 0 {
+        return Err(Error::RowNotFound);
+    }
+    Ok(())
+}
+
+fn count(number: u32) -> i32 {
+    i32::try_from(number).unwrap_or(i32::MAX)
+}

@@ -1,14 +1,14 @@
 # Sıradaki adım: Aşama 5, Kasa
 
-**Buradan başla:** [Adım 1](#adım-1-kasa-kurulur-ve-açılır). Fatih planı ve aşağıdaki seçimleri 28 Aralık 2026'da onayladı.
+**Buradan başla:** [Adım 2](#adım-2-kayıtlar). Fatih planı ve aşağıdaki seçimleri 28 Aralık 2026'da onayladı.
 
-**Durum (28 Aralık 2026):** Aşama 1, 2, 3 ve 4 bitti (`a9b498e`). Aşama 5'in kararları alındı, kod yazılmadı. Hiçbir şey push edilmedi.
+**Durum (28 Aralık 2026):** Aşama 1, 2, 3 ve 4 bitti (`a9b498e`). Aşama 5'te Adım 1 (kasa kurulur ve açılır) bitti. Hiçbir şey push edilmedi.
 
 **Süre:** toplam 55-80 dakika Claude çalışması. Aşama 4'te her adım 13-15 dakika sürdü, tahmin ona göre. Fatih'in deneme zamanı buna dahil değil.
 
 | Adım | Sonunda ne çalışır | Süre |
 |---|---|---|
-| 1. Kasa kurulur ve açılır | Ana parola, kurtarma kodu, elle kilitleme | 15-20 dk |
+| 1. Kasa kurulur ve açılır ✓ | Ana parola, kurtarma kodu, elle kilitleme | 15-20 dk |
 | 2. Kayıtlar | Giriş, Kişi ve Not kayıtları; gizli satır; süzme | 15-20 dk |
 | 3. Kendini koruma | Kendiliğinden kilit, panodan silme | 10-15 dk |
 | 4. Yedek düğmesi | Tek tıkla veritabanı ve resim yedeği | 5-10 dk |
@@ -43,6 +43,11 @@ Fatih 28 Aralık 2026'da seçti.
 ---
 
 ## Adım 1: Kasa kurulur ve açılır
+
+**Durum:** bitti, geçici veritabanında denendi. Plana eklenenler:
+- Kurulum, yeni parola ve yeni kod ancak veritabanından geri okununca "oldu" sayılır (`Writing`, `on_vault_loaded`). Yazılamazsa `Report::Lost` değişikliğin kendisini getirir ve ekran eskisinin geçerli olduğunu söyler. Adım 2'de `Save` ve `Delete` eklenince `on_vault_lost` onları da ele almalı.
+- Parola kutuları her denemeden sonra yeniden kurulur; yazılan parola kutunun geri alma geçmişinde kalmaz. Yalnızca yanlış kurtarma kodunda kutular durur, 32 karakter yeniden yazılmasın diye.
+- `vault_items` tablosu kuruldu ama henüz okunmuyor ve yazılmıyor.
 
 **Tablolar:** `crates/core/migrations/0005_kasa.sql`. Test veritabanında bir transaction içinde denendi ve geri alındı.
 

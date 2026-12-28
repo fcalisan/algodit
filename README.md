@@ -106,11 +106,22 @@ Aklına geleni **Fikirler** ekranına yazıp `Enter`'a basarsın, sonra detaylan
 - Büyük küçük harf ve `ı` ile `i` ayrılmaz: `ışık` yazınca `IŞIK` da bulunur.
 - Biten ve ileri tarihli işler de bulunur, alt işler aranmaz.
 
+### Kasa
+
+**Kasa** sekmesi gizli bilgilerin yeridir ve yalnızca ana parolayla açılır. İçindekiler veritabanına şifreli yazılır; parola hiçbir yerde saklanmaz.
+
+- Kasayı kurarken 32 karakterlik bir **kurtarma kodu** görünür. Kâğıda yaz: bir daha gösterilmez. Parolanı unutursan **Parolamı unuttum** ile bu kodu yazıp yeni parola koyarsın.
+- **Parolayı ve kodu birlikte kaybedersen kasa bir daha açılamaz.** Geri getirmenin yolu yoktur.
+- Kodu bulan da kasayı açabilir. Kaybolduysa kasa açıkken **Yeni kurtarma kodu** al, eskisi geçersiz olur.
+- Ana parola en az 10 karakterdir. Birkaç kelimelik bir cümle, kısa ve karışık bir paroladan daha güçlüdür.
+
+Şifreleme: paroladan Argon2id ile anahtar türetilir, veriler XChaCha20-Poly1305 ile kapatılır.
+
 ### Kısayollar
 
 | Tuş | Ne yapar |
 |---|---|
-| `⌘1` `⌘2` `⌘3` `⌘4` `⌘5` | Bugün, Board, Odak, Fikirler, Ayarlar |
+| `⌘1` `⌘2` `⌘3` `⌘4` `⌘5` `⌘6` | Bugün, Board, Odak, Fikirler, Kasa, Ayarlar |
 | `⌃⌥F` | Her programdayken hızlı fikir |
 | `⌘O` | Ara |
 | `⌘N` | Yeni iş; Fikirler'de yeni fikir |
@@ -157,7 +168,7 @@ themes/        Tema dosyaları: ham renkler ve görevleri.
 Yeni tema için `themes/` altına bir JSON eklenir. Pencere çerçevesi ve sayaç gibi biçime bağlı çizimler `crates/app/src/components/` içindedir.
 
 ```bash
-cargo test --workspace          # sayaç, mola, puan, görev, gün, metin ayıklama ve not biçimleri
+cargo test --workspace          # sayaç, mola, puan, görev, gün, şifreleme, metin ayıklama ve not biçimleri
 cargo clippy --workspace
 ```
 

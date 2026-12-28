@@ -12,6 +12,7 @@ mod project;
 mod search;
 mod settings;
 mod today;
+mod vault;
 
 use algodit_core::{day::format_day, focus::Phase};
 use gpui_kit::{
@@ -27,7 +28,10 @@ use crate::{
     },
     model::{Connection, Model, today},
     platform::window::{in_main_window, open_capture_window},
-    screens::{board::BoardState, ideas::IdeasState, overlay::Overlay, settings::SettingsForm},
+    screens::{
+        board::BoardState, ideas::IdeasState, overlay::Overlay, settings::SettingsForm,
+        vault::VaultForm,
+    },
 };
 
 pub use capture::Capture;
@@ -43,6 +47,7 @@ actions!(
         ShowBoard,
         ShowFocus,
         ShowIdeas,
+        ShowVault,
         ShowSettings,
         ShowDetail,
         OpenSearch,
@@ -56,6 +61,7 @@ pub enum Screen {
     Board,
     Focus,
     Ideas,
+    Vault,
     Settings,
 }
 
@@ -69,6 +75,7 @@ pub struct Shell {
     quick_add: Entity<InputState>,
     board: BoardState,
     ideas: IdeasState,
+    vault: VaultForm,
     overlay: Option<Overlay>,
     overlay_focus: FocusHandle,
     extra_minutes: Entity<InputState>,
@@ -88,7 +95,8 @@ pub fn bind_keys(cx: &mut App) {
         KeyBinding::new("cmd-2", ShowBoard, None),
         KeyBinding::new("cmd-3", ShowFocus, None),
         KeyBinding::new("cmd-4", ShowIdeas, None),
-        KeyBinding::new("cmd-5", ShowSettings, None),
+        KeyBinding::new("cmd-5", ShowVault, None),
+        KeyBinding::new("cmd-6", ShowSettings, None),
         KeyBinding::new("cmd-i", ShowDetail, None),
         KeyBinding::new("cmd-o", OpenSearch, None),
         KeyBinding::new("escape", CloseOverlay, None),
@@ -104,6 +112,7 @@ pub fn bind_keys(cx: &mut App) {
     cx.on_action(|_: &ShowBoard, cx| show_screen(Screen::Board, cx));
     cx.on_action(|_: &ShowFocus, cx| show_screen(Screen::Focus, cx));
     cx.on_action(|_: &ShowIdeas, cx| show_screen(Screen::Ideas, cx));
+    cx.on_action(|_: &ShowVault, cx| show_screen(Screen::Vault, cx));
     cx.on_action(|_: &ShowSettings, cx| show_screen(Screen::Settings, cx));
     // Odak silinen bir düğmede kalmış olsa da Escape en üstteki pencereyi kapatır.
     cx.on_action(|_: &CloseOverlay, cx| {
@@ -162,6 +171,7 @@ impl Shell {
         });
         let extra_minutes = cx.new(|cx| InputState::new(window, cx).default_value("15"));
         let settings = SettingsForm::new(window, cx);
+        let vault = VaultForm::new(window, cx);
 
         let subscriptions = vec![
             cx.observe_in(&model, window, Self::on_model_changed),
@@ -207,6 +217,7 @@ impl Shell {
             quick_add,
             board: BoardState::new(add_card, cx.focus_handle()),
             ideas: IdeasState::new(add_idea, cx.focus_handle()),
+            vault,
             overlay: None,
             overlay_focus: cx.focus_handle(),
             extra_minutes,
@@ -250,6 +261,7 @@ impl Shell {
             self.select_next_open(cx);
         }
         self.settings.sync(&self.model, window, cx);
+        self.sync_vault(window, cx);
         self.sync_overlay(window, cx);
         cx.notify();
     }
@@ -286,6 +298,7 @@ impl Shell {
             Screen::Today => window.focus(&self.list_focus, cx),
             Screen::Board => window.focus(&self.board.focus, cx),
             Screen::Ideas => window.focus(&self.ideas.focus, cx),
+            Screen::Vault => self.focus_vault(window, cx),
             _ => {}
         }
     }
@@ -308,6 +321,7 @@ impl Shell {
             ("sekme-board", "Board", Screen::Board),
             ("sekme-odak", "Odak", Screen::Focus),
             ("sekme-fikirler", "Fikirler", Screen::Ideas),
+            ("sekme-kasa", "Kasa", Screen::Vault),
             ("sekme-ayarlar", "Ayarlar", Screen::Settings),
         ]
         .into_iter()
@@ -329,6 +343,7 @@ impl Shell {
             Screen::Focus => self.focus_status(cx),
             Screen::Board => self.board_status(cx),
             Screen::Ideas => self.ideas_status(cx),
+            Screen::Vault => self.vault_status(cx),
             _ => self.today_status(cx),
         };
         cells.push(format_day(today(), today()).into());
@@ -347,6 +362,7 @@ impl Render for Shell {
             Screen::Board => self.board_screen(cx),
             Screen::Focus => self.focus_screen(window, cx).into_any_element(),
             Screen::Ideas => self.ideas_screen(cx).into_any_element(),
+            Screen::Vault => self.vault_screen(cx),
             Screen::Settings => self.settings_screen(cx).into_any_element(),
         };
         let tabs = self.tabs(cx);

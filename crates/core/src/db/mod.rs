@@ -10,6 +10,7 @@ pub mod recorder;
 pub mod search;
 pub mod settings;
 pub mod tasks;
+pub mod vault;
 
 use std::{str::FromStr, time::Duration};
 

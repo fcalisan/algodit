@@ -15,8 +15,9 @@ use super::{
     search::{self, Found, Search},
     settings,
     tasks::{self, RhythmRow, TaskRow},
+    vault,
 };
-use crate::{settings::Settings, task::Draft};
+use crate::{settings::Settings, task::Draft, vault::Locks};
 
 /// Penceresi açık olan iş ya da fikir. Ayrıntısı yalnızca bunun için okunur.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -87,6 +88,8 @@ pub struct Snapshot {
     pub ideas: Vec<IdeaRow>,
     pub idea: Option<OpenIdea>,
     pub found: Option<Found>,
+    /// Kasa kurulmadıysa boştur.
+    pub vault: Option<Locks>,
 }
 
 impl Snapshot {
@@ -123,6 +126,7 @@ impl Snapshot {
             tasks: tasks::today(pool).await?,
             rhythms: tasks::rhythms(pool).await?,
             points: focus::points_today(pool).await?,
+            vault: vault::locks(pool).await?,
             settings,
             challenges,
         })

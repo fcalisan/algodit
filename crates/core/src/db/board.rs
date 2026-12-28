@@ -12,6 +12,7 @@ use super::{
     projects::{self, ColumnRow, ProjectRow, View},
     run, secs,
     tasks::{self, Subtask, TaskRow},
+    vault::VaultEdit,
 };
 use crate::{
     fields::{Field, FieldKind, Value},
@@ -101,7 +102,7 @@ impl Detail {
     }
 }
 
-/// Board, detay ve fikir ekranlarından gelen değişiklik.
+/// Board, detay, fikir ve kasa ekranlarından gelen değişiklik.
 #[derive(Clone, Debug)]
 pub enum Edit {
     AddProject(String),
@@ -195,6 +196,7 @@ pub enum Edit {
     },
 
     Idea(IdeaEdit),
+    Vault(VaultEdit),
 }
 
 impl Edit {
@@ -305,6 +307,7 @@ impl Edit {
             }
 
             Self::Idea(edit) => edit.apply(pool).await,
+            Self::Vault(edit) => edit.apply(pool).await,
         }
     }
 }

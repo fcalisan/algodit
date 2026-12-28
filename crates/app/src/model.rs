@@ -4,6 +4,7 @@
 //! veritabanı sırasına yazar; ekran hiçbir zaman veritabanını beklemez.
 
 mod board;
+mod vault;
 
 use std::time::{Duration, Instant, SystemTime};
 
@@ -26,6 +27,7 @@ use smol::channel::{Receiver, Sender, unbounded};
 use crate::platform::{activity::KeepAwake, notify};
 
 pub use board::TypedKey;
+pub use vault::{Vault, VaultView};
 
 /// Program aniden kapanırsa en çok bu kadar süre kaybolur.
 const SAVE_EVERY: Duration = Duration::from_secs(15);
@@ -58,7 +60,10 @@ enum Job {
 
 enum Report {
     Loaded(Box<Snapshot>),
+    /// Okunamadı ya da bağlantı bekleniyor.
     Error(String),
+    /// Bu değişiklik yazılamadı ve bir daha denenmeyecek.
+    Lost(String, Box<Change>),
 }
 
 pub struct Model {
@@ -67,6 +72,7 @@ pub struct Model {
     pub active: Option<Active>,
     /// Son kayıt hatası. Kayıt başarılı olunca silinir.
     pub error: Option<SharedString>,
+    pub vault: Vault,
     /// `⌃⌥F` kurulamadıysa nedeni.
     pub hotkey_problem: Option<SharedString>,
     day: jiff::civil::Date,
@@ -87,6 +93,7 @@ impl Model {
             data: Snapshot::default(),
             active: None,
             error: None,
+            vault: Vault::default(),
             hotkey_problem: None,
             day: today(),
             jobs: None,
@@ -174,6 +181,7 @@ impl Model {
             Report::Loaded(snapshot) => {
                 self.data = *snapshot;
                 self.error = None;
+                self.on_vault_loaded();
                 // Süren işin adı detayda değişmiş olabilir.
                 let title = self.active.as_ref().and_then(|a| self.task(a.task_id));
                 let title = title.map(|task| task.title.clone());
@@ -182,6 +190,12 @@ impl Model {
                 }
             }
             Report::Error(message) => self.error = Some(message.into()),
+            Report::Lost(message, change) => {
+                self.error = Some(message.into());
+                if let Change::Edit(Edit::Vault(edit)) = *change {
+                    self.on_vault_lost(&edit);
+                }
+            }
         }
         cx.notify();
     }
@@ -622,7 +636,7 @@ async fn write_loop(mut recorder: Recorder, jobs: Receiver<Job>, reports: Sender
                 while let Err(error) = recorder.apply(&change).await {
                     failed = true;
                     if !is_connection_error(&error) {
-                        lost = Some(error.to_string());
+                        lost = Some((error.to_string(), Box::new(change.clone())));
                         break;
                     }
                     reports.send(Report::Error(error.to_string())).await.ok();
@@ -640,8 +654,8 @@ async fn write_loop(mut recorder: Recorder, jobs: Receiver<Job>, reports: Sender
             Err(error) => Report::Error(error.to_string()),
         };
         reports.send(report).await.ok();
-        if let Some(message) = lost {
-            reports.send(Report::Error(message)).await.ok();
+        if let Some((message, change)) = lost {
+            reports.send(Report::Lost(message, change)).await.ok();
         }
     }
 }
