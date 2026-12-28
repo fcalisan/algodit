@@ -144,6 +144,18 @@ Parola ve kurtarma kodu:
 
 Şifreleme: paroladan Argon2id ile anahtar türetilir, veriler XChaCha20-Poly1305 ile kapatılır. Veritabanını açan biri kaç kayıt olduğunu ve yaklaşık boylarını görür; başlıklar dahil içlerini göremez.
 
+### Aktivite
+
+**Aktivite** sekmesi, seçtiğin programlarda bugün ne kadar süre geçtiğini gösterir. Başta hiçbir program seçili değildir: **Programlar** düğmesiyle süresi sayılacakları işaretle.
+
+- Yalnızca öndeki program sayılır. 5 saniyede bir bakılır, bu yüzden birkaç saniyelik geçişler gözden kaçabilir.
+- 5 dakika tuşa ya da fareye dokunmazsan süre durur ve son dokunuşuna geri alınır. Video izlerken de böyledir. Bilgisayar uyurken süre işlemez.
+- Algodit açık olduğu sürece sayar, penceresi kapalıyken de.
+- Takibi durdurmak için programın işaretini kaldır. Eski süreleri durur.
+- Aktivite puan kazandırmaz; puan yalnızca odak süresinden gelir.
+
+**Ne kaydedilir:** seçtiğin programın adı, kimliği ve hangi saatler arasında önde olduğu. Seçmediğin programların adı hiçbir yere yazılmaz. Yazdıkların, pencere başlıkları ve ekran görüntüsü alınmaz; macOS izni gerekmez. Bu kayıtlar veritabanında ve yedekte **şifresiz** durur.
+
 ### Yedek
 
 **Ayarlar**'daki **Yedek al**, veritabanını ve not resimlerini `~/Library/Application Support/Algodit/yedekler/<tarih-saat>` klasörüne kopyalar. İçinde `algodit.dump` ve `resimler` durur; yarıda kalan yedek bu adla görünmez.
@@ -171,7 +183,7 @@ docker compose exec -T postgres pg_dump -U postgres --format=custom algodit > al
 
 | Tuş | Ne yapar |
 |---|---|
-| `⌘1` `⌘2` `⌘3` `⌘4` `⌘5` `⌘6` | Bugün, Board, Odak, Fikirler, Kasa, Ayarlar |
+| `⌘1` `⌘2` `⌘3` `⌘4` `⌘5` `⌘6` `⌘7` | Bugün, Board, Odak, Fikirler, Kasa, Aktivite, Ayarlar |
 | `⌃⌥F` | Her programdayken hızlı fikir |
 | `⌘O` | Ara |
 | `⌘N` | Yeni iş; Fikirler'de yeni fikir, Kasa'da yeni giriş |
@@ -218,7 +230,7 @@ themes/        Tema dosyaları: ham renkler ve görevleri.
 Yeni tema için `themes/` altına bir JSON eklenir. Pencere çerçevesi ve sayaç gibi biçime bağlı çizimler `crates/app/src/components/` içindedir.
 
 ```bash
-cargo test --workspace          # sayaç, mola, puan, görev, gün, şifreleme, metin ayıklama ve not biçimleri
+cargo test --workspace          # sayaç, mola, puan, görev, gün, şifreleme, aktivite, metin ayıklama ve not biçimleri
 cargo clippy --workspace
 ```
 

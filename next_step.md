@@ -1,14 +1,14 @@
 # Sıradaki adım: Aşama 6, Aktivite takibi
 
-**Buradan başla:** [Adım 1](#adım-1-süre-toplanır). Fatih planı ve aşağıdaki seçimleri 28 Aralık 2026'da onayladı.
+**Buradan başla:** [Adım 2](#adım-2-aktivite-sekmesi). Fatih planı ve aşağıdaki seçimleri 28 Aralık 2026'da onayladı.
 
-**Durum (28 Aralık 2026):** Aşama 1-5 bitti ve paketlendi (`30aacfa`). Aşama 6 için kod yazılmadı. Hiçbir şey push edilmedi.
+**Durum (28 Aralık 2026):** Aşama 1-5 bitti ve paketlendi (`30aacfa`). Aşama 6'da Adım 1 (süre toplanır) bitti. Hiçbir şey push edilmedi.
 
 **Süre:** toplam 60-110 dakika Claude çalışması. Aşama 5'in adımları 14-30 dakika sürdü, tahmin ona göre. Fatih'in deneme zamanı buna dahil değil.
 
 | Adım | Sonunda ne çalışır | İzin | Süre |
 |---|---|---|---|
-| 1. Süre toplanır | Seçilen programların süresi kaydedilir | Yok | 15-25 dk |
+| 1. Süre toplanır ✓ | Seçilen programların süresi kaydedilir | Yok | 15-25 dk |
 | 2. Aktivite sekmesi | Günün ve son 7 günün dökümü | Yok | 15-25 dk |
 | 3. Editör | Proje ve dil | Erişilebilirlik | 10-20 dk |
 | 4. Tarayıcı | Site | Otomasyon, tarayıcı başına | 10-20 dk |
@@ -63,9 +63,21 @@ Denemeler izni olan terminalden yapıldı. **Algodit'in kendi paketinden denenme
 
 ## Adım 1: Süre toplanır
 
-**Önce izin denemesi:** öndeki programı ve boşta geçen süreyi yazan küçük bir deneme, izinsiz ve ayrı kimlikli bir `.app` içinden açılır. macOS izin isterse dur ve Fatih'e söyle: "izinsiz" varsayımı düşmüştür.
+**Durum:** bitti, geçici veritabanında denendi. Plana eklenenler ve değişenler:
+- İzin denemesi geçti: ayrı kimlikli, izinsiz bir `.app` öndeki programı, açık programları ve boşta geçen süreyi okudu; macOS izin sormadı.
+- Sekme bu adımda geldi (`⌘6`, Ayarlar `⌘7`): program seçimi ve bugünün düz listesi. Gün seçimi, çubuklar ve ayrıntı Adım 2'de.
+- Aralık `(program, başlangıç)` anahtarıyla yazılır, aynı satır uzar. Kayıt sırasından geçmez: bağlantı koparsa her aralığın yalnızca son hâli bekler ve `Snapshot` yeniden okunmaz.
+- Ölçüldü, **program değiştirmeden**: 45 saniyede Algodit 45,1, bağımsız sayaç 45,0 saniye buldu. Sunucu 12 saniye kapatıldı, süre kaybolmadı.
+- Pencere kapalıyken de sayar: `⌘W` sonrası yaklaşık 22 saniye daha beklendi, 26,2 saniyenin tamamı tek aralık olarak yazıldı.
+- `jiff` 1.1'de saat dilimli an `ZonedDateTime` adını taşır.
 
-**Tablolar:** `crates/core/migrations/0006_aktivite.sql`. Deneme veritabanında bir transaction içinde denendi ve geri alındı.
+**Fatih elle deneyecek** (sürücü öndeki programı değiştiremez):
+- İki seçili program arasında 2 dakika gidip gel; toplam en çok 10 saniye sapmalı.
+- 6 dakika hiçbir şeye dokunma; süre son dokunuşta durmalı.
+
+**Denenmeyen:** gerçek uyku ve gece yarısı. İkisi de yalnızca çekirdek testinde.
+
+**Tablolar:** `crates/core/migrations/0006_aktivite.sql`. Deneme veritabanında programla uygulandı.
 
 ```sql
 -- Aktivite takibi: seçilen programlar ve kesintisiz çalışılan aralıklar.
@@ -89,11 +101,12 @@ CREATE TABLE activity_spans (
     project    text CHECK (project <> ''),
     language   text CHECK (language <> ''),
     site       text CHECK (site <> ''),
-    CHECK (ended_at >= started_at)
+    CHECK (ended_at >= started_at),
+    -- Süren aralık yazıldıkça aynı satır uzar.
+    UNIQUE (app_id, started_at)
 );
 
 CREATE INDEX activity_spans_started ON activity_spans (started_at);
-CREATE INDEX activity_spans_app ON activity_spans (app_id);
 ```
 
 Uygulandıktan sonra dosya değişmez.
@@ -120,17 +133,15 @@ Uygulandıktan sonra dosya değişmez.
 
 ## Adım 2: Aktivite sekmesi
 
-`screens/activity.rs`. `overlay.rs` 767 satır, buraya kod eklenmez.
+`screens/activity.rs`. `overlay.rs` 770 satır, buraya kod eklenmez. **Programlar** düğmesi ve boş ekran yazıları Adım 1'de yapıldı.
 - Üstte gün seçimi: önceki, bugün, sonraki; yanında **Son 7 gün**.
 - Listede program, süre ve süreyle orantılı çubuk. Programa tıklayınca ayrıntısı açılır: editörde proje ve dil, tarayıcıda site.
-- **Programlar** düğmesi takip edilecekleri seçtirir. Hiç program seçilmediyse ekran bunu söyler ve düğmeyi gösterir.
 - Bir programın kayıtlarını silmek ayrı bir düğmedir ve önce sorar.
 - Özet yalnızca sekme açıkken okunur, `Snapshot`'a girmez.
-- `screens/capture.rs` bütün `Show*` kısayollarını tek tek susturuyor. `ShowActivity` oraya da eklenir.
 
 **Tamam sayılır:** ekrandaki toplam, aynı günün SQL toplamıyla aynıdır. Boş gün, tek program ve 12 program düzgün görünür.
 
-**README:** sekme, `⌘6` ve `⌘7`.
+**README:** gün seçimi ve ayrıntı. Kısayollar Adım 1'de yazıldı.
 
 ## Adım 3: Editör
 

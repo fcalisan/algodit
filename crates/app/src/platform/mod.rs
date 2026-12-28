@@ -2,6 +2,7 @@
 
 pub mod activity;
 pub mod clipboard;
+pub mod front_app;
 pub mod hotkey;
 pub mod notify;
 pub mod tray;

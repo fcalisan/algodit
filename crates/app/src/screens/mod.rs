@@ -1,5 +1,6 @@
 //! Pencerenin içeriği: sekmeler ve seçili ekran.
 
+mod activity;
 mod board;
 mod capture;
 mod connection;
@@ -31,8 +32,8 @@ use crate::{
     model::{Connection, Model, today},
     platform::window::{in_main_window, open_capture_window},
     screens::{
-        board::BoardState, ideas::IdeasState, overlay::Overlay, records::RecordsState,
-        settings::SettingsForm, vault::VaultForm,
+        activity::ActivityState, board::BoardState, ideas::IdeasState, overlay::Overlay,
+        records::RecordsState, settings::SettingsForm, vault::VaultForm,
     },
 };
 
@@ -50,6 +51,7 @@ actions!(
         ShowFocus,
         ShowIdeas,
         ShowVault,
+        ShowActivity,
         ShowSettings,
         ShowDetail,
         OpenSearch,
@@ -64,6 +66,7 @@ pub enum Screen {
     Focus,
     Ideas,
     Vault,
+    Activity,
     Settings,
 }
 
@@ -79,6 +82,7 @@ pub struct Shell {
     ideas: IdeasState,
     vault: VaultForm,
     records: RecordsState,
+    activity: ActivityState,
     overlay: Option<Overlay>,
     overlay_focus: FocusHandle,
     extra_minutes: Entity<InputState>,
@@ -99,7 +103,8 @@ pub fn bind_keys(cx: &mut App) {
         KeyBinding::new("cmd-3", ShowFocus, None),
         KeyBinding::new("cmd-4", ShowIdeas, None),
         KeyBinding::new("cmd-5", ShowVault, None),
-        KeyBinding::new("cmd-6", ShowSettings, None),
+        KeyBinding::new("cmd-6", ShowActivity, None),
+        KeyBinding::new("cmd-7", ShowSettings, None),
         KeyBinding::new("cmd-i", ShowDetail, None),
         KeyBinding::new("cmd-o", OpenSearch, None),
         KeyBinding::new("escape", CloseOverlay, None),
@@ -116,6 +121,7 @@ pub fn bind_keys(cx: &mut App) {
     cx.on_action(|_: &ShowFocus, cx| show_screen(Screen::Focus, cx));
     cx.on_action(|_: &ShowIdeas, cx| show_screen(Screen::Ideas, cx));
     cx.on_action(|_: &ShowVault, cx| show_screen(Screen::Vault, cx));
+    cx.on_action(|_: &ShowActivity, cx| show_screen(Screen::Activity, cx));
     cx.on_action(|_: &ShowSettings, cx| show_screen(Screen::Settings, cx));
     // Odak silinen bir düğmede kalmış olsa da Escape en üstteki pencereyi kapatır.
     cx.on_action(|_: &CloseOverlay, cx| {
@@ -235,6 +241,7 @@ impl Shell {
             ideas: IdeasState::new(add_idea, cx.focus_handle()),
             vault,
             records,
+            activity: ActivityState::default(),
             overlay: None,
             overlay_focus: cx.focus_handle(),
             extra_minutes,
@@ -287,7 +294,7 @@ impl Shell {
         let asks = matches!(phase, Some(Phase::AskDone | Phase::Ready));
         let began = self.last_phase.is_none() && phase.is_some();
         if began || (asks && self.last_phase != phase) {
-            self.screen = Screen::Focus;
+            self.turn_to(Screen::Focus, cx);
         }
         if self.last_phase != phase && self.screen == Screen::Focus && phase.is_some() {
             // Sorulan soru açık bir pencerenin altında kalmasın.
@@ -334,8 +341,18 @@ impl Shell {
         }
     }
 
-    fn show(&mut self, screen: Screen, window: &mut Window, cx: &mut Context<Self>) {
+    /// Aktivitenin süreleri yalnızca sekmesi açıkken okunur.
+    fn turn_to(&mut self, screen: Screen, cx: &mut Context<Self>) {
+        if (self.screen == Screen::Activity) != (screen == Screen::Activity) {
+            let shown = screen == Screen::Activity;
+            self.model
+                .update(cx, |model, cx| model.show_activity(shown, cx));
+        }
         self.screen = screen;
+    }
+
+    fn show(&mut self, screen: Screen, window: &mut Window, cx: &mut Context<Self>) {
+        self.turn_to(screen, cx);
         self.close_overlay(window, cx);
         self.focus_screen_keys(window, cx);
         cx.notify();
@@ -371,6 +388,7 @@ impl Shell {
             ("sekme-odak", "Odak", Screen::Focus),
             ("sekme-fikirler", "Fikirler", Screen::Ideas),
             ("sekme-kasa", "Kasa", Screen::Vault),
+            ("sekme-aktivite", "Aktivite", Screen::Activity),
             ("sekme-ayarlar", "Ayarlar", Screen::Settings),
         ]
         .into_iter()
@@ -393,6 +411,7 @@ impl Shell {
             Screen::Board => self.board_status(cx),
             Screen::Ideas => self.ideas_status(cx),
             Screen::Vault => self.vault_status(cx),
+            Screen::Activity => self.activity_status(cx),
             _ => self.today_status(cx),
         };
         cells.push(format_day(today(), today()).into());
@@ -412,6 +431,7 @@ impl Render for Shell {
             Screen::Focus => self.focus_screen(window, cx).into_any_element(),
             Screen::Ideas => self.ideas_screen(cx).into_any_element(),
             Screen::Vault => self.vault_screen(cx),
+            Screen::Activity => self.activity_screen(cx).into_any_element(),
             Screen::Settings => self.settings_screen(cx).into_any_element(),
         };
         let tabs = self.tabs(cx);

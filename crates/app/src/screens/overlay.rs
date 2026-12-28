@@ -67,6 +67,8 @@ pub(super) enum Kind {
     /// Kasadaki kayıt.
     Secret(i64),
     DeleteSecret(i64),
+    /// Süresi sayılacak programlar.
+    Apps,
 }
 
 /// Proje özelliklerinde silinmeden önce sorulanlar.
@@ -685,6 +687,7 @@ impl Shell {
             Kind::Search | Kind::LinkTask(_) => self.search_window(window, cx)?,
             Kind::Secret(id) => self.record_window(id, window, cx)?,
             Kind::DeleteSecret(id) => self.delete_record_window(id, cx)?,
+            Kind::Apps => self.apps_window(cx),
         };
         Some(
             div()

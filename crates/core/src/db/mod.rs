@@ -1,5 +1,6 @@
 //! PostgreSQL bağlantısı ve sorgular.
 
+pub mod activity;
 pub mod board;
 pub mod challenges;
 pub mod fields;

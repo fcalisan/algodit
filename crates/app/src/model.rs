@@ -3,6 +3,7 @@
 //! Ekranlar bu modeli okur ve yöntemlerini çağırır. Model değişiklikleri
 //! veritabanı sırasına yazar; ekran hiçbir zaman veritabanını beklemez.
 
+mod activity;
 mod backup;
 mod board;
 mod guard;
@@ -30,6 +31,7 @@ use smol::channel::{Receiver, Sender, unbounded};
 
 use crate::platform::{activity::KeepAwake, notify};
 
+use activity::Activity;
 use guard::Guard;
 
 pub use backup::Backup;
@@ -89,8 +91,9 @@ pub struct Model {
     pub hotkey_problem: Option<SharedString>,
     /// Son yedek. Program açıldığından beri alınmadıysa boştur.
     pub backup: Option<Backup>,
+    pub activity: Activity,
     day: jiff::civil::Date,
-    /// Yedek için; değişiklikler `jobs` sırasından geçer.
+    /// Yedek ve aktivite için; değişiklikler `jobs` sırasından geçer.
     pool: Option<db::Pool>,
     jobs: Option<Sender<Job>>,
     ticker: Option<Task<()>>,
@@ -118,6 +121,7 @@ impl Model {
             guard: Guard::default(),
             hotkey_problem: None,
             backup: None,
+            activity: Activity::default(),
             day: today(),
             pool: None,
             jobs: None,
@@ -195,6 +199,7 @@ impl Model {
         self._tasks.extend([writer, reader, day_check]);
         self.connection = Connection::Ready;
         self.data = snapshot;
+        self.on_apps_loaded(cx);
         if let Some(unfinished) = unfinished {
             self.restore(unfinished, cx);
         }
@@ -207,6 +212,7 @@ impl Model {
                 self.data = *snapshot;
                 self.error = None;
                 self.on_vault_loaded();
+                self.on_apps_loaded(cx);
                 // Süren işin adı detayda değişmiş olabilir.
                 let title = self.active.as_ref().and_then(|a| self.task(a.task_id));
                 let title = title.map(|task| task.title.clone());
@@ -267,11 +273,16 @@ impl Model {
         }
         let (done, flushed) = unbounded();
         self.send(Job::Flush(done));
+        let spans = self.activity.unsaved();
+        let pool = self.pool.clone();
         // GPUI kapanışta yalnızca 200 ms bekler; yavaş bir anda son yazılanlar
         // kaybolmasın diye burada beklenir.
         smol::block_on(smol::future::or(
             async {
                 flushed.recv().await.ok();
+                if let Some(pool) = pool {
+                    activity::save_all(&pool, &spans).await.ok();
+                }
             },
             async {
                 smol::Timer::after(QUIT_WAIT).await;

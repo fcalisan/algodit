@@ -54,7 +54,10 @@ fn main() {
             let model = model.clone();
             move |cx, id| {
                 if is_main_window(id, cx) {
-                    model.update(cx, |model, cx| model.lock_vault(cx));
+                    model.update(cx, |model, cx| {
+                        model.lock_vault(cx);
+                        model.show_activity(false, cx);
+                    });
                 }
             }
         })

@@ -7,6 +7,7 @@ use sqlx::PgPool;
 
 use super::{
     Error,
+    activity::{self, TrackedApp},
     board::{Board, Detail, Edit},
     challenges::{self, DayChallenge},
     focus,
@@ -70,6 +71,13 @@ pub enum Change {
         rest_min: i32,
     },
     DeleteRhythm(i64),
+
+    /// Programın süresi sayılsın mı?
+    SetTracked {
+        bundle_id: String,
+        name: String,
+        enabled: bool,
+    },
 }
 
 /// Ekranların gösterdiği her şey.
@@ -90,6 +98,8 @@ pub struct Snapshot {
     pub found: Option<Found>,
     /// Kasa kurulmadıysa boştur.
     pub vault: Option<Locks>,
+    /// Süresi sayılan ya da eskiden sayılmış programlar.
+    pub apps: Vec<TrackedApp>,
 }
 
 impl Snapshot {
@@ -127,6 +137,7 @@ impl Snapshot {
             rhythms: tasks::rhythms(pool).await?,
             points: focus::points_today(pool).await?,
             vault: vault::locks(pool).await?,
+            apps: activity::apps(pool).await?,
             settings,
             challenges,
         })
@@ -176,6 +187,11 @@ impl Recorder {
                 tasks::add_rhythm(pool, *work_min, *rest_min).await
             }
             Change::DeleteRhythm(id) => tasks::delete_rhythm(pool, *id).await,
+            Change::SetTracked {
+                bundle_id,
+                name,
+                enabled,
+            } => activity::set_tracked(pool, bundle_id, name, *enabled).await,
             Change::SaveSession { .. }
             | Change::FinishSession { .. }
             | Change::SaveBreak { .. }
