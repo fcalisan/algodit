@@ -48,13 +48,31 @@ Pencereyi kapatınca sayaç menü çubuğunda sürer. Program kapanırsa oturum 
 - Alt işler tek seviyedir ve Bugün listesine girmez.
 - Kategoriler bütün projelerde ortaktır, **Ayarlar**'da eklenir.
 
+**Notlar** bloklardan oluşur: başlık, liste, yapılacak kutusu, alıntı, kod. Satır başında `/` yazınca blok menüsü açılır; `/baslik` ya da `/yap` gibi yazarak süzersin. Şu kısaltmalar da çalışır:
+
+| Yazdığın | Ne olur |
+|---|---|
+| `# `, `## `, `### ` | Başlık |
+| `- `, `1. `, `[ ] ` | Madde, numara, yapılacak kutusu |
+| `> `, ` ``` ` ve `Enter`, `---` ve `Enter` | Alıntı, kod, ayırıcı çizgi |
+| `**kalın**`, `*eğik*`, `` `kod` ``, `~~çizili~~` | Yazı biçimi |
+
+- Liste içinde `Tab` maddeyi içeri alır, `⇧Tab` dışarı. Satır başında `Backspace` işareti kaldırır, boş satırda `Enter` listeden ya da alıntıdan çıkar.
+- Madde, numara ve yapılacak arasında geçince bütün liste değişir.
+- Yapıştırdığın adres bağlantı olur; önce yazı seçersen o yazıya bağlanır. `⌘` ile tıklayınca tarayıcıda açılır.
+- Notlar veritabanında Markdown olarak durur. Art arda boş satırlar kayıtta tek boşluğa iner.
+
 ### Kısayollar
 
 | Tuş | Ne yapar |
 |---|---|
 | `⌘1` `⌘2` `⌘3` `⌘4` | Bugün, Board, Odak, Ayarlar |
 | `⌘N` | Yeni iş |
-| `⌘I` | Seçili işin detayı |
+| `⌘I` | Seçili işin detayı; not yazarken eğik yazı |
+| `⌘B` `⌘U` `⌘E` | Notta kalın, altı çizili, kod |
+| `⌘⌥1` `⌘⌥2` `⌘⌥3` | Notta başlık |
+| `⌘⌥4` `⌘⌥5` `⌘⌥6` | Notta yapılacak, madde, numara |
+| `⌘Enter` | Nottaki yapılacağı işaretle |
 | Ok tuşları, `Enter`, `Boşluk` | Seç, başlat, bitir |
 | `Esc` | Açık pencereyi kapat |
 | `⌘W`, `⌘Q` | Pencereyi kapat, çık |
@@ -82,6 +100,7 @@ Bildirimler için programı bu paketten aç; izin ilk **Başla**'da istenir. `ca
 
 ```
 crates/core    İş kuralları ve veritabanı. Arayüzü bilmez.
+crates/editor  Not editörü. Dışarıdan alındı, farkları src/lib.rs başında yazar.
 crates/app     Pencere, ekranlar, menü çubuğu.
 themes/        Tema dosyaları: ham renkler ve görevleri.
 ```
@@ -89,7 +108,7 @@ themes/        Tema dosyaları: ham renkler ve görevleri.
 Yeni tema için `themes/` altına bir JSON eklenir. Pencere çerçevesi ve sayaç gibi biçime bağlı çizimler `crates/app/src/components/` içindedir.
 
 ```bash
-cargo test                      # sayaç, mola, puan, gün ve metin ayıklama
+cargo test --workspace          # sayaç, mola, puan, gün, metin ayıklama ve not biçimleri
 cargo clippy --workspace
 ```
 
@@ -103,7 +122,7 @@ GPUI_KIT_DRIVER=stdin cargo run -p algodit --features driver < akis.txt
 
 - [x] **Çekirdek döngü:** iş, sayaç, mola, puan, Windows 95 teması
 - [x] **Board ve detay:** kanban ve liste görünümü, alt iş, kategori, özel alanlar
-- [ ] **Blok editör:** iş detayında yumuşak bir yazı alanı
+- [x] **Blok editör:** iş detayında başlık, liste ve yapılacak kutulu notlar
 - [ ] **Fikir bulutu ve challenge:** hızlı fikir yakalama, günlük görevler
 - [ ] **Kasa:** şifreli gizli alan
 - [ ] **Aktivite takibi:** hangi programda ne kadar süre geçti
@@ -115,4 +134,4 @@ Sonra eklenecek temalar:
 
 ## Lisans
 
-[MIT](LICENSE). Arimo yazı tipi [SIL Open Font License](assets/fonts/Arimo-OFL.txt) ile dağıtılır.
+[MIT](LICENSE). Not editörü [gpui-editor-ui](https://github.com/mattrbdr/gpui-editor-ui) kaynağından uyarlandı, o da [MIT](crates/editor/LICENSE) lisanslıdır. Arimo yazı tipi [SIL Open Font License](assets/fonts/Arimo-OFL.txt) ile dağıtılır.

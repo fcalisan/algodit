@@ -8,20 +8,23 @@ use algodit_core::{
     fields::{Field, FieldKind, Value, format_number, parse_names, parse_number, parse_range},
     task::{format_estimate, parse_estimate},
 };
+use algodit_editor::{EditorEvent, EditorView, document::Node};
 use gpui_kit::{
     AnyElement, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
     ParentElement as _, SharedString, Styled as _, Subscription, Window,
     base::FocusTrapElement as _,
     component::{
-        input::{InputEvent, InputState, TextareaState},
+        input::{InputEvent, InputState},
         slider::{SliderEvent, SliderState},
     },
     div,
 };
 
 use crate::{
+    components::controls::checkbox_face,
     model::today,
     screens::{Screen, Shell},
+    theme::ActiveSkin as _,
 };
 
 /// Bir giriş kutusunun neyi değiştirdiği.
@@ -67,7 +70,7 @@ struct Line {
 
 pub(super) struct Overlay {
     pub(super) kind: Kind,
-    pub(super) body: Option<Entity<TextareaState>>,
+    pub(super) body: Option<Entity<EditorView>>,
     lines: HashMap<Slot, Line>,
     sliders: HashMap<i64, (Entity<SliderState>, Subscription)>,
     /// Elle değiştirilen ama henüz bırakılmayan kutular.
@@ -236,20 +239,29 @@ impl Shell {
         overlay.sliders.retain(|field, _| known(*field));
 
         if overlay.body.is_none() {
+            let note = Node::from_markdown(&detail.body);
             let body = cx.new(|cx| {
-                TextareaState::new(window, cx)
-                    .placeholder("Notlar")
-                    .default_value(detail.body.clone())
+                let mut editor = EditorView::new(note, cx.skin().editor(), cx);
+                editor.set_accessible_label("Notlar", cx);
+                editor.set_placeholder("Notlar. Blok eklemek için / yaz.", cx);
+                editor.set_checkbox(
+                    |checked, cx| checkbox_face(checked, cx).into_any_element(),
+                    cx,
+                );
+                editor
             });
-            let subscription = cx.subscribe(&body, move |this, body, event, cx| {
-                if matches!(event, InputEvent::Change) {
+            let subscription = cx.subscribe(&body, move |this, body, event, cx| match event {
+                // Açılışta gelmez: not yalnızca değiştirilince yazılır.
+                EditorEvent::Changed => {
                     let edit = Edit::SetBody {
                         task: id,
-                        body: body.read(cx).value().to_string(),
+                        body: body.read(cx).doc().to_markdown(),
                     };
                     this.model
                         .update(cx, |model, cx| model.edit_typed(("not", id, 0), edit, cx));
                 }
+                EditorEvent::LinkClicked(url) if is_web_link(url) => cx.open_url(url),
+                _ => {}
             });
             overlay.body = Some(body);
             overlay.subscriptions.push(subscription);
@@ -606,6 +618,13 @@ impl Shell {
                 .into_any_element(),
         )
     }
+}
+
+/// Nottaki bağlantı yalnızca tarayıcıda ya da postada açılır; dosya ve program açmaz.
+fn is_web_link(url: &str) -> bool {
+    ["https://", "http://", "mailto:"]
+        .iter()
+        .any(|scheme| url.starts_with(scheme))
 }
 
 fn read_day(text: &str) -> Result<Option<jiff::civil::Date>, &'static str> {

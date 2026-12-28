@@ -10,10 +10,7 @@ use algodit_core::{
 use gpui_kit::{
     AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _,
     SharedString, StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, Window,
-    component::{input::Textarea, slider::Slider},
-    div,
-    prelude::FluentBuilder as _,
-    px,
+    component::slider::Slider, div, prelude::FluentBuilder as _, px,
 };
 
 use crate::{
@@ -85,20 +82,16 @@ impl Shell {
                 .font_weight(FontWeight::BOLD)
                 .into_any_element()
         });
-        let body = body.map(|state| {
+        let body = body.map(|editor| {
             div()
+                .id("notlar")
                 .flex_1()
                 .min_h_0()
-                .p(px(4.))
+                .p(px(2.))
                 .bg(skin.roles.field)
                 .sunken(&skin.roles)
-                .child(
-                    Textarea::new(state)
-                        .appearance(false)
-                        .aria_label("Notlar")
-                        .h_full()
-                        .text_size(px(skin.font.size)),
-                )
+                .child(editor.clone())
+                .test_support()
                 .into_any_element()
         });
         title.into_iter().chain(body).collect()

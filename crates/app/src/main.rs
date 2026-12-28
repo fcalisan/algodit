@@ -36,6 +36,7 @@ fn main() {
         gpui_kit::init(cx);
         theme::install(cx);
         screens::bind_keys(cx);
+        algodit_editor::bind_keys(cx);
         cx.set_menus(vec![
             Menu::new("Algodit").items([MenuItem::action("Algodit'ten çık", screens::Quit)]),
         ]);

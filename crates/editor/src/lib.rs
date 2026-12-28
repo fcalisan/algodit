@@ -1,0 +1,31 @@
+//! Blok editör: Markdown okur, biçimli gösterir, Markdown yazar.
+//!
+//! `github.com/mattrbdr/gpui-editor-ui` (MIT, commit `6bff992`) buraya alınıp
+//! Algodit'e uyarlandı. `document/` özgün `gpui-editor-core` crate'idir ve
+//! arayüzü bilmez; kalanı `gpui-editor-ui` crate'idir.
+//!
+//! Özgün koddan farkları:
+//! - Mac kısayolları, Türkçe yazılar, Türkçe klavyedeki ölü tuşlar.
+//! - Düz köşeler, gölgesiz ve pencereden taşmayan menüler; öğe yokken açılmayan
+//!   `[[` menüsü; imleç başka yere gidince kapanan `/` menüsü.
+//! - Markdown'a yazılan her biçim geri okunur: altı çizili, üst üste binen ve
+//!   harfe bitişik biçimler. `markdown.rs` yazdığını okuyup denetler. Bilinen
+//!   tek istisna: içi yalnızca ters tırnak olan koda bitişik ikinci bir kod.
+//! - Art arda gelen iki liste birleşmez; ikincisi `*` ya da `1)` ile yazılır.
+//! - Boş satırda Enter ve satır başında Backspace listeden, alıntıdan çıkarır;
+//!   dışarı alınan madde sırasını korur.
+//! - Bölünen uzun satırlarda imleç doğru satırda durur.
+//! - Bağlantı ekleme kısayolu (`⌘K`) yok; yapıştırılan adres bağlantı olur.
+
+mod a11y;
+pub mod document;
+mod keys;
+mod render;
+mod view;
+mod visible;
+
+pub use keys::bind_keys;
+pub use view::{
+    CheckboxView, EditorEvent, EditorLabels, EditorTheme, EditorView, EmbedCard, ImageResolver,
+    MentionItem,
+};

@@ -117,8 +117,7 @@ pub fn checkbox(
     cx: &App,
     on_click: impl Fn(&mut Window, &mut App) + 'static,
 ) -> AnyElement {
-    let roles = cx.skin().roles;
-    div()
+    checkbox_face(checked, cx)
         .id(id.into())
         .role(Role::CheckBox)
         .aria_label(label)
@@ -127,18 +126,24 @@ pub fn checkbox(
         } else {
             Toggled::False
         })
-        .flex_none()
-        .size(px(18.))
-        .bg(roles.field)
-        .sunken(&roles)
         .cursor_pointer()
         .on_click(move |_, window, cx| {
             cx.stop_propagation();
             on_click(window, cx);
         })
-        .when(checked, |this| this.child(check_mark(roles.ink)))
         .test_support()
         .into_any_element()
+}
+
+/// Onay kutusunun görünüşü.
+pub fn checkbox_face(checked: bool, cx: &App) -> gpui_kit::Div {
+    let roles = cx.skin().roles;
+    div()
+        .flex_none()
+        .size(px(18.))
+        .bg(roles.field)
+        .sunken(&roles)
+        .when(checked, |this| this.child(check_mark(roles.ink)))
 }
 
 fn check_mark(color: gpui_kit::Rgba) -> impl IntoElement {

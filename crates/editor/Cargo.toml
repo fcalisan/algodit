@@ -1,0 +1,23 @@
+[package]
+name = "algodit-editor"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Blok editör. Kaynağı: github.com/mattrbdr/gpui-editor-ui, commit 6bff992"
+
+[lib]
+# Belgelerdeki örnekler özgün crate adlarını kullanır.
+doctest = false
+
+[features]
+# Özgün deponun pencere testleri için `*_for_tests` yardımcıları.
+test-support = []
+
+[dependencies]
+# gpui-kit 1.1.0 ile aynı sürüm olmalı.
+gpui = "=0.3.0"
+pulldown-cmark = { version = "0.13", default-features = false }
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
+unicode-normalization = "0.1"
+unicode-segmentation = "1"

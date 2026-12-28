@@ -6,18 +6,25 @@
 
 use std::{borrow::Cow, collections::HashMap};
 
+use algodit_editor::EditorTheme;
 use gpui_kit::{App, Global, Hsla, Pixels, Rgba, SharedString, component::Theme, px};
 use serde::Deserialize;
 
 const WIN95: &str = include_str!("../../../../themes/win95.json");
-const FONTS: [&[u8]; 2] = [
+const FONTS: [&[u8]; 4] = [
     include_bytes!("../../../../assets/fonts/Arimo-Regular.ttf"),
     include_bytes!("../../../../assets/fonts/Arimo-Bold.ttf"),
+    include_bytes!("../../../../assets/fonts/Arimo-Italic.ttf"),
+    include_bytes!("../../../../assets/fonts/Arimo-BoldItalic.ttf"),
 ];
+/// Seçili yazının arkasındaki rengin koyuluğu.
+const SELECTION_OPACITY: f32 = 0.35;
 
 #[derive(Clone, Deserialize)]
 pub struct Font {
     pub family: SharedString,
+    /// Notlardaki kod için eş aralıklı yazı tipi.
+    pub mono: SharedString,
     pub size: f32,
     pub size_small: f32,
     pub size_title: f32,
@@ -127,6 +134,28 @@ impl Skin {
         self.tags[usize::try_from(index).unwrap_or(0).min(self.tags.len() - 1)]
     }
 
+    /// Not editörünün renkleri ve yazısı.
+    pub fn editor(&self) -> EditorTheme {
+        let roles = &self.roles;
+        EditorTheme {
+            font_family: self.font.family.clone(),
+            mono_family: self.font.mono.clone(),
+            font_size: px(self.font.size),
+            line_height: px((self.font.size * 1.5).round()),
+            background: roles.field.into(),
+            text: roles.ink.into(),
+            muted: roles.ink_muted.into(),
+            caret: roles.ink.into(),
+            selection: Hsla::from(roles.title_to).opacity(SELECTION_OPACITY),
+            active: roles.selection.into(),
+            active_text: roles.selection_ink.into(),
+            link: roles.title_to.into(),
+            code_background: roles.empty.into(),
+            border: roles.edge_shade.into(),
+            ..EditorTheme::default()
+        }
+    }
+
     pub fn gap(&self) -> Pixels {
         px(self.shape.gap)
     }
@@ -155,7 +184,7 @@ pub fn install(cx: &mut App) {
     kit.foreground = roles.ink.into();
     kit.muted_foreground = roles.ink_muted.into();
     kit.caret = roles.ink.into();
-    kit.selection = Hsla::from(roles.title_to).opacity(0.35);
+    kit.selection = Hsla::from(roles.title_to).opacity(SELECTION_OPACITY);
 
     cx.set_global(skin);
 }

@@ -11,6 +11,7 @@ driver = ["gpui-kit/driver"]
 
 [dependencies]
 algodit-core = { path = "../core" }
+algodit-editor = { path = "../editor" }
 gpui-kit = "=1.1.0"
 jiff = "1.1.1"
 serde = { version = "1.0.230", features = ["derive"] }
