@@ -10,8 +10,8 @@
 |---|---|---|---|
 | 1. Süre toplanır | Seçilen programların süresi kaydedilir | Yok | 15-25 dk |
 | 2. Aktivite sekmesi | Günün ve son 7 günün dökümü | Yok | 15-25 dk |
-| 3. Editör | Proje, dosya ve dil | Erişilebilirlik | 10-20 dk |
-| 4. Tarayıcı | Site ve sekme başlığı | Otomasyon, tarayıcı başına | 10-20 dk |
+| 3. Editör | Proje ve dil | Erişilebilirlik | 10-20 dk |
+| 4. Tarayıcı | Site | Otomasyon, tarayıcı başına | 10-20 dk |
 | 5. Kapanış | README, ekran görüntüleri, paket | | 10-20 dk |
 
 Her adım çalışan bir programla biter ve ayrı commit olur. README aynı commit'te güncellenir. **Adım 2'den sonra durulabilir:** oraya kadar hiçbir izin gerekmez.
@@ -32,16 +32,11 @@ Fatih 28 Aralık 2026'da seçti.
 
 | Soru | Seçilen | Sonucu |
 |---|---|---|
-| Sekmeden ne saklansın? | Site **ve sekme başlığı** | Açılan sayfaların adı veritabanında ve yedekte şifresiz durur. README bunu açıkça yazar |
-| Editörden ne saklansın? | Proje, dil **ve dosya adı** | Döküm uzar; ayrıntı programa tıklayınca açılır |
-| İzinler nasıl kalıcı olsun? | Paket **imza kimliğiyle** imzalanır | İzin her pakette sıfırlanmamalı. Kimliğin adı programın içinde görünür |
+| Sekmeden ne saklansın? | Yalnızca site (`github.com`) | Sayfa adı ve tam adres hiçbir yere yazılmaz |
+| Editörden ne saklansın? | Proje ve dil | Dosya adı yalnızca dili bulmak için okunur, saklanmaz |
+| İzinler nasıl kalıcı olsun? | Her paketten sonra elle yenilenir, 1-2 dakika | İmza kimliği kullanılmaz, paket şimdiki gibi kimliksiz kalır |
 
-**İmza nasıl yapılacak:** şimdiki paket kimliksiz imzalı, macOS onu `cdhash` ile tanıyor (`codesign -d -r-`) ve bu özet her derlemede değişiyor.
-- Bu Mac'te iki kimlik var. Kendi bilgisayarında kullanım için olanı `Apple Development`; `Apple Distribution` mağaza içindir, kullanılmaz.
-- `Cargo.toml` içinde `signing-identity = "-"` kalır. Repo herkese açılabilir, oraya ad ve takım numarası yazılmaz.
-- Paketten sonra yeniden imzalanır: `codesign --force -s "Apple Development" dist/Algodit.app`. Denenmedi. Anahtar Zinciri izin sorabilir, o an Fatih başında olmalı.
-- Kontrol: iki ayrı derlemede `codesign -d -r-` aynı satırı vermeli ve içinde `cdhash` geçmemeli.
-- `cargo-packager` kendi imzasında `runtime` seçeneğini açıyor. Yukarıdaki komut açmaz; açılırsa Otomasyon için ayrıca yetki dosyası gerekir.
+Üçüncü sorunun sebebi: paket kimliksiz imzalı ve macOS onu `cdhash` ile tanıyor (`codesign -d -r-`). Bu özet her derlemede değişir, bu yüzden iznin her pakette düşmesi beklenir. Adım 3'te denenecek.
 
 **Claude'un seçtikleri** (Fatih onayladı):
 - Aktivite sekmesi `⌘6` olur, Ayarlar `⌘6`'dan `⌘7`'ye kayar.
@@ -90,13 +85,10 @@ CREATE TABLE activity_spans (
     app_id     bigint NOT NULL REFERENCES tracked_apps ON DELETE CASCADE,
     started_at timestamptz NOT NULL,
     ended_at   timestamptz NOT NULL,
-    -- Editörde proje, dosya ve dil; tarayıcıda site ve sekme başlığı.
-    -- Okunamadıysa boştur. Şifrelenmez.
+    -- Editörde proje klasörü ve dil, tarayıcıda site. Okunamadıysa boştur.
     project    text CHECK (project <> ''),
-    file       text CHECK (file <> ''),
     language   text CHECK (language <> ''),
     site       text CHECK (site <> ''),
-    title      text CHECK (title <> ''),
     CHECK (ended_at >= started_at)
 );
 
@@ -130,7 +122,7 @@ Uygulandıktan sonra dosya değişmez.
 
 `screens/activity.rs`. `overlay.rs` 767 satır, buraya kod eklenmez.
 - Üstte gün seçimi: önceki, bugün, sonraki; yanında **Son 7 gün**.
-- Listede program, süre ve süreyle orantılı çubuk. Programa tıklayınca ayrıntısı açılır: editörde proje, altında dosyalar; tarayıcıda site, altında başlıklar.
+- Listede program, süre ve süreyle orantılı çubuk. Programa tıklayınca ayrıntısı açılır: editörde proje ve dil, tarayıcıda site.
 - **Programlar** düğmesi takip edilecekleri seçtirir. Hiç program seçilmediyse ekran bunu söyler ve düğmeyi gösterir.
 - Bir programın kayıtlarını silmek ayrı bir düğmedir ve önce sorar.
 - Özet yalnızca sekme açıkken okunur, `Snapshot`'a girmez.
@@ -142,43 +134,43 @@ Uygulandıktan sonra dosya değişmez.
 
 ## Adım 3: Editör
 
-Erişilebilirlik izniyle öndeki pencerenin başlığı okunur (`objc2-application-services`, 0.3.2 crates.io'da var). Çekirdekte saf bir fonksiyon başlıktan projeyi ve dosyayı, uzantıdan dili çıkarır.
+Erişilebilirlik izniyle öndeki pencerenin başlığı okunur (`objc2-application-services`, 0.3.2 crates.io'da var). Çekirdekte saf bir fonksiyon başlıktan projeyi, uzantıdan dili çıkarır.
 
-**Bu adımda ilk imzalı paket yapılır:** izin ancak onunla denenebilir. `cargo run` ile açılan program terminalin iznini kullanır, sonucu yanıltır.
+**İzin yalnızca paketle denenir:** `cargo run` ile açılan program terminalin iznini kullanır, sonucu yanıltır.
 
 - Parçaların sırası editöre ve ayara göre değişebilir. Sıraya değil, uzantısı olan parçaya bakılır.
 - İzin program açılınca değil, ilk editör seçilince istenir. İzin yoksa süre yine sayılır, ayrıntı boş kalır ve ekran bunu söyler.
+- Yeni paketten sonra Sistem Ayarları'nda izin açık görünüp çalışmayabilir. Denenir; öyleyse listeden silip yeniden eklemek README'ye yazılır. Program iznin düştüğünü ekranda söyler.
 - Okuma arka planda yapılır, en çok 1 saniye beklenir. Donmuş program Algodit'i dondurmamalı.
 
 **Testler:** başlık ayıklama: iki sıra, uzantısız dosya, kaydedilmemiş dosya, içinde ` — ` geçen ad, kaydedilmemiş işareti (`●`).
 
-**Tamam sayılır:** Fatih izni verir; iki dilde birer dakika çalışınca iki dosya da dökümde görünür. Yeniden paketleyince izin durur. İzin geri alınınca program çalışmayı sürdürür.
+**Tamam sayılır:** Fatih izni verir; iki dilde birer dakika çalışınca ikisi de dökümde görünür. Veritabanında dosya adı hiçbir satırda yoktur. İzin geri alınınca program çalışmayı sürdürür.
 
-**README:** hangi iznin neden istendiği ve nasıl geri alınacağı.
+**README:** hangi iznin neden istendiği, yeni paketten sonra nasıl yenileneceği ve nasıl geri alınacağı.
 
 ## Adım 4: Tarayıcı
 
-Dia, Chrome ve Safari'den açık sekmenin adresi ve başlığı AppleScript ile istenir. Adresten yalnızca site adı alınır, gerisi hemen bırakılır.
+Dia, Chrome ve Safari'den açık sekmenin adresi AppleScript ile istenir. Adresten yalnızca site adı alınır, gerisi hemen bırakılır.
 
 - `Info.plist` içine izin açıklaması gerekir (`NSAppleEventsUsageDescription`). `cargo-packager`'da bunun için `info-plist-path` ayarı var, denenmedi.
 - macOS izni her tarayıcı için ayrı sorar. İzin verilmezse yalnızca süre sayılır.
-- **Gizli pencerenin başlığı ve sitesi kaydedilmez.** Tarayıcının bunu bildirip bildirmediği önce denenir. Dia'nın AppleScript tanımında gizli pencereyi anlatan bir özellik görünmedi. Ayırt edilemeyen tarayıcı için ne yapılacağı Fatih'e sorulur; sorulana kadar o tarayıcıda yalnızca süre sayılır.
-- **Durmadan değişen başlık** (`(3) Gelen kutusu`, sayaçlı sayfalar) her seferinde yeni satır açar. Baştaki `(3)` atılır ve başlık 300 karakterde kesilir. Bir saatlik kullanımda kaç satır oluştuğu ölçülür.
+- **Gizli pencerenin sitesi kaydedilmez.** Tarayıcının bunu bildirip bildirmediği önce denenir. Dia'nın AppleScript tanımında gizli pencereyi anlatan bir özellik görünmedi. Ayırt edilemeyen tarayıcı için ne yapılacağı Fatih'e sorulur; sorulana kadar o tarayıcıda yalnızca süre sayılır.
 - Yanıt vermeyen tarayıcı beklenmez; süre sınırı konur.
 - Firefox adresini vermez, yalnızca süresi sayılır.
 
-**Testler:** adresten site: `www.`, port, yerel dosya, boş sekme, tarayıcının kendi sayfaları. Başlıktan: baştaki sayı, uzun başlık.
+**Testler:** adresten site: `www.`, port, yerel dosya, boş sekme, tarayıcının kendi sayfaları.
 
-**Tamam sayılır:** iki sitede birer dakika kalınca ikisi de başlığıyla dökümde görünür. Veritabanında tam adres hiçbir satırda yoktur.
+**Tamam sayılır:** iki sitede birer dakika kalınca ikisi de dökümde görünür. Veritabanında tam adres ya da sayfa adı hiçbir satırda yoktur.
 
-**README:** hangi tarayıcıların desteklendiği; site ve sayfa adlarının veritabanında ve yedekte **şifresiz** durduğu; kayıtların nasıl silineceği.
+**README:** hangi tarayıcıların desteklendiği; site adlarının veritabanında ve yedekte **şifresiz** durduğu; kayıtların nasıl silineceği.
 
 ## Adım 5: Kapanış
 
 1. README: ekran görüntüleri (uydurma verilerle), İngilizce özet, yol haritasında işaret.
 2. `cargo fmt --all --check`, `cargo clippy --workspace --all-targets`, `cargo test --workspace`.
 3. Gerçek veritabanının yedeği, 0006'nın yedeğin kopyasında programla denenmesi.
-4. Paket: `pgrep -fl Algodit.app` boşsa `cd crates/app && cargo packager --release`, ardından yeniden imzalama.
+4. Paket: `pgrep -fl Algodit.app` boşsa `cd crates/app && cargo packager --release`. Fatih izinleri yeniler.
 5. Yol haritasında aşama kalmıyor. Bu dosyanın yerine ne geleceği Fatih'e sorulur; README'de iki tema bekliyor.
 
 ---
@@ -190,7 +182,7 @@ Dia, Chrome ve Safari'den açık sekmenin adresi ve başlığı AppleScript ile 
 - **Uygulanan migration değiştirilmez.** `sqlx` sağlama toplamına bakar ve program açılmaz. Düzeltme yeni dosyayla yapılır.
 - **Deneme** yalnızca geçici veritabanı ve geçici `HOME` ile yapılır. Denemede Fatih'in gerçek pencere başlıkları ve adresleri ekrana ya da dosyaya yazdırılmaz.
 - Sürücüde `⌘C`, `⌘X`, `⌘V`, **Kopyala** düğmesi ve `foreground on` kullanılmaz: Fatih'in panosuna ve ekranına dokunur.
-- Commit, push ve silme için önce sorulur. İmza kimliği Aşama 6 paketleri için onaylandı, başka iş için yine sorulur. Commit mesajı Türkçe, Claude satırı yok.
+- Commit, push, silme ve imza kimliği için önce sorulur. Commit mesajı Türkçe, Claude satırı yok.
 - Test yalnızca saf hesaplara yazılır. Ekran kodu ham renk kullanmaz (`theme::Roles`).
 
 ## Bu aşamada yapılmayacaklar
