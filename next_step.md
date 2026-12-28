@@ -1,8 +1,8 @@
 # Sıradaki adım: Aşama 6, Aktivite takibi
 
-**Buradan başla:** [Adım 4](#adım-4-tarayıcı): Fatih'in paketle denemesi kaldı. Fatih planı ve aşağıdaki seçimleri 28 Aralık 2026'da onayladı.
+**Aşama 6 bitti.** Fatih planı ve aşağıdaki seçimleri 28 Aralık 2026'da onayladı.
 
-**Durum (28 Aralık 2026):** Aşama 1-5 bitti. `dist/Algodit.app` Aşama 6 Adım 3'ün koduyla paketlendi (`1cb0732`). Aşama 6'da Adım 1 ve 2 bitti; Adım 3 ve 4'ün kodu bitti, izinleri paketle denenmedi. Hiçbir şey push edilmedi.
+**Durum (28 Aralık 2026):** Aşama 1-6 bitti. `dist/Algodit.app` `7bbc7ed` koduyla paketlendi, sonrasında kod değişmedi. Hiçbir şey push edilmedi.
 
 **Süre:** toplam 60-110 dakika Claude çalışması. Aşama 5'in adımları 14-30 dakika sürdü, tahmin ona göre. Fatih'in deneme zamanı buna dahil değil.
 
@@ -10,9 +10,9 @@
 |---|---|---|---|
 | 1. Süre toplanır ✓ | Seçilen programların süresi kaydedilir | Yok | 15-25 dk |
 | 2. Aktivite sekmesi ✓ | Günün ve son 7 günün dökümü | Yok | 15-25 dk |
-| 3. Editör | Proje ve dil | Erişilebilirlik | 10-20 dk |
-| 4. Tarayıcı | Site | Otomasyon, tarayıcı başına | 10-20 dk |
-| 5. Kapanış | README, ekran görüntüleri, paket | | 10-20 dk |
+| 3. Editör ✓ | Proje ve dil | Erişilebilirlik | 10-20 dk |
+| 4. Tarayıcı ✓ | Site | Otomasyon, tarayıcı başına | 10-20 dk |
+| 5. Kapanış ✓ | README, ekran görüntüleri, paket | | 10-20 dk |
 
 Her adım çalışan bir programla biter ve ayrı commit olur. README aynı commit'te güncellenir. **Adım 2'den sonra durulabilir:** oraya kadar hiçbir izin gerekmez.
 
@@ -162,15 +162,13 @@ Erişilebilirlik izniyle öndeki pencerenin başlığı okunur (`objc2-applicati
 - Yeni paketten sonra Sistem Ayarları'nda izin açık görünüp çalışmayabilir. Denenir; öyleyse listeden silip yeniden eklemek README'ye yazılır. Program iznin düştüğünü ekranda söyler.
 - Okuma arka planda yapılır, en çok 1 saniye beklenir. Donmuş program Algodit'i dondurmamalı.
 
-**Durum:** kod bitti, izin **paketle henüz denenmedi**. Bilinenler:
+**Durum:** bitti. Fatih 28 Aralık'ta paketle denedi, Erişilebilirlik izni çalıştı: üç aralıkta proje yazıldı, dosya adı yok. **Dil paketle görülmedi**, yalnızca geliştirme kopyasında görüldü. Bilinenler:
 - 28 Aralık'ta geliştirme kopyası deneme veritabanıyla elle kullanıldı: Rust 130, Markdown 157 saniye, projeyle birlikte kaydedildi. O kopya terminalin iznini kullanır, paketin iznini kanıtlamaz.
 - Başlığı `core/src/editor_title.rs` ayırır, `platform/accessibility.rs` okur. Donmuş sahte bir pencere 0,5 saniyede bırakıldı, normal pencere 31 ms sürdü.
 - Antigravity IDE'nin başlığı `proje — sekme`. Sekme çoğu zaman dosya değildir ve uzantısı yoktur; uzantıya bakan kural projeyi kaçırıyordu. Bu editörde ilk parça proje sayılır (`PROJECT_FIRST`). Öteki editörlerde uzantı aranır ya da daha önce okunan proje tanınır.
 - İzni olmayan, ayrı kimlikli bir kopya süreyi saydı, ayrıntıyı boş bıraktı ve ekranda uyardı.
 - Denenmeyen: macOS'un izin penceresi, iznin geri alınması, yeni paketten sonra düşen izin. Klasör açılmamış Antigravity penceresinin başlığı da ölçülmedi: iki parçalıysa ilk parça yanlışlıkla proje sayılır.
 - Denemede başlık yazdırılmaz; yalnızca maskelenmiş kalıbına ya da `project = 'algodit'` sonucuna bakılır.
-
-**Fatih paketle deneyecek:** izni verir, iki dilde birer dakika çalışır, sonra izni geri alır.
 
 **Testler:** başlık ayıklama: iki sıra, uzantısız dosya, kaydedilmemiş dosya, içinde ` — ` geçen ad, kaydedilmemiş işareti (`●`).
 
@@ -182,18 +180,16 @@ Erişilebilirlik izniyle öndeki pencerenin başlığı okunur (`objc2-applicati
 
 Dia, Chrome ve Safari'den açık sekmenin adresi AppleScript ile istenir. Adresten yalnızca site adı alınır, gerisi hemen bırakılır.
 
-**Durum:** kod bitti, izin **paketle henüz denenmedi**. Bilinenler:
+**Durum:** bitti. Fatih 28 Aralık'ta paketle denedi, Otomasyon izni çalıştı: Chrome'da bir site yazıldı, adresin gerisi yok. İkinci site ve gizli pencere veritabanından doğrulanamadı. Bilinenler:
 - Siteyi `core/src/site.rs` ayırır, `platform/browser.rs` okur. Kendi açtığım görünmez Chrome'larla denendi: iki site ayrı ayrı kaydedildi, gizli pencerede site boş kaldı, izinsiz tarayıcıda ekran uyardı. Veritabanında yol, port ve parola yok.
 - Önce pencerenin kipi sorulur. `normal` değilse adres hiç istenmez.
 - Donmuş tarayıcı 0,5 saniyede bırakıldı. `AEDeterminePermissionToAutomateTarget` donmuş tarayıcıda süresiz bekler, bu yüzden yalnızca izin istenirken çağrılır.
 - Yalnızca Chrome ve Brave okunur. **Dia ve Safari** gizli pencereyi AppleScript tanımlarında bildirmiyor, onlarda yalnızca süre sayılır. Fatih'in takip ettiği tarayıcılar Dia ve Chrome.
-- Paket artık açıklama metnini (`macos/Info.plist`) ve `automation.apple-events` yetkisini (`macos/entitlements.plist`) taşır; deneme paketinde ikisi de görüldü. Yetkinin işe yaradığı denenmedi: sormadan bakınca yetkili ve yetkisiz kopya aynı yanıtı (-1744) verdi.
+- Paket artık açıklama metnini (`macos/Info.plist`) ve `automation.apple-events` yetkisini (`macos/entitlements.plist`) taşır; deneme paketinde ikisi de görüldü. İzin sorulmadan bakınca yetkili ve yetkisiz kopya aynı yanıtı (-1744) verir; yetki ancak paketteki gerçek izinle anlaşılır.
 - Süren aralık 15 saniyede bir yazılır, bu yüzden yeni site ekrana en çok 15 saniye geç gelir.
-- Denenmeyen: macOS'un izin penceresi, iznin reddi ve geri alınması, Brave, görünür bir Chrome penceresi.
+- Denenmeyen: iznin reddi, Brave.
 
 **Karar (Fatih, 28 Aralık 2026):** Dia'da yalnızca süre sayılır. Gizli pencereyi ayırt etmenin başka yolu aranmadı.
-
-**Fatih paketle deneyecek:** Chrome'a izin verir, iki sitede birer dakika kalır, bir de gizli pencere açar.
 
 - `Info.plist` içine izin açıklaması gerekir (`NSAppleEventsUsageDescription`).
 - macOS izni her tarayıcı için ayrı sorar. İzin verilmezse yalnızca süre sayılır.
@@ -208,6 +204,11 @@ Dia, Chrome ve Safari'den açık sekmenin adresi AppleScript ile istenir. Adrest
 **README:** hangi tarayıcıların desteklendiği; site adlarının veritabanında ve yedekte **şifresiz** durduğu; kayıtların nasıl silineceği.
 
 ## Adım 5: Kapanış
+
+**Durum:** bitti.
+- 10 ekran görüntüsü uydurma verilerle çekildi: sekmeler değiştiği için eski 8'i yenilendi, 2 Aktivite görüntüsü eklendi.
+- 0006 gerçek veritabanında zaten uygulanmış (salt okunur bakıldı). Yedek: `yedek-2026-12-28-asama6-adim4-oncesi`.
+- Yeniden paketlenmedi: kod `7bbc7ed`'den beri aynı, yeni paket Fatih'in verdiği izinleri düşürebilirdi.
 
 1. README: ekran görüntüleri (uydurma verilerle), İngilizce özet, yol haritasında işaret.
 2. `cargo fmt --all --check`, `cargo clippy --workspace --all-targets`, `cargo test --workspace`.

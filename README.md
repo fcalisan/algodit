@@ -4,7 +4,7 @@
 
 İşlerini süreyle yöneten, puanla motive eden kişisel masaüstü programı. Rust, [GPUI](https://www.gpui.rs) ve PostgreSQL ile yazıldı. Tek kullanıcı içindir; veriler bilgisayarından çıkmaz.
 
-> **English:** Algodit is a personal, single-user desktop app for macOS. You add tasks with a time estimate, organise them in projects as a kanban board or a list, work in focus rounds, take breaks and earn one point per focused minute. Ideas can be captured from any app with a shortcut and turned into tasks later. An encrypted vault keeps passwords, contacts and private notes behind a master password, and one click backs up the database and the images. It is built with Rust, GPUI and PostgreSQL. The interface is in Turkish.
+> **English:** Algodit is a personal, single-user desktop app for macOS. You add tasks with a time estimate, organise them in projects as a kanban board or a list, work in focus rounds, take breaks and earn one point per focused minute. Ideas can be captured from any app with a shortcut and turned into tasks later. An encrypted vault keeps passwords, contacts and private notes behind a master password, and one click backs up the database and the images. It can also track how long you spend in the apps you choose, with project and language for code editors and the site name for Chrome and Brave; nothing leaves your computer. It is built with Rust, GPUI and PostgreSQL. The interface is in Turkish.
 
 | Bugün | Odak |
 |---|---|
@@ -21,6 +21,10 @@
 | Kasa | Kasa kaydı |
 |---|---|
 | ![Açık kasanın kayıt listesi](assets/screenshots/kasa.png) | ![Parolası noktalı duran kasa kaydı](assets/screenshots/kasa-kaydi.png) |
+
+| Aktivite | Programın ayrıntısı |
+|---|---|
+| ![Bugün hangi programda ne kadar süre geçtiği](assets/screenshots/aktivite.png) | ![Kod editöründe proje ve dile göre süre](assets/screenshots/aktivite-ayrinti.png) |
 
 ## Ne yapar
 
@@ -264,7 +268,7 @@ GPUI_KIT_DRIVER=stdin cargo run -p algodit --features driver < akis.txt
 - [x] **Blok editör:** iş detayında başlık, liste ve yapılacak kutulu notlar
 - [x] **Fikir bulutu ve challenge:** hızlı fikir yakalama, günlük görevler, arama
 - [x] **Kasa:** şifreli gizli alan, tek tıkla yedek
-- [ ] **Aktivite takibi:** hangi programda ne kadar süre geçti
+- [x] **Aktivite takibi:** seçilen programların süresi, editörde proje ve dil, tarayıcıda site
 
 Sonra eklenecek temalar:
 
