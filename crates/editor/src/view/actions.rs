@@ -2,7 +2,7 @@
 
 use gpui::{ClipboardItem, Context, TextLayout, Window, point};
 /// Clipboard metadata marking Markdown copied by an editor.
-const MARKDOWN: &str = "gpui-editor-markdown";
+pub(super) const MARKDOWN: &str = "gpui-editor-markdown";
 
 use crate::document::{Editor, Format, Kind, MarkKind, Pos, Selection, looks_like_markdown};
 
@@ -567,12 +567,10 @@ impl EditorView {
     // --- Clipboard ---
 
     /// Puts the selection on the clipboard: Markdown when plain text would lose formatting.
-    fn copy_selection(&self, cx: &mut Context<Self>) {
+    fn copy_selection(&mut self, cx: &mut Context<Self>) {
         if let Some(markdown) = self.image_markdown() {
-            cx.write_to_clipboard(ClipboardItem::new_string_with_metadata(
-                markdown,
-                MARKDOWN.into(),
-            ));
+            let item = ClipboardItem::new_string_with_metadata(markdown, MARKDOWN.into());
+            self.write_to_clipboard(item, cx);
             return;
         }
         if self.editor.selection().is_collapsed() {
@@ -582,7 +580,7 @@ impl EditorView {
             Some(markdown) => ClipboardItem::new_string_with_metadata(markdown, MARKDOWN.into()),
             None => ClipboardItem::new_string(self.editor.selected_text()),
         };
-        cx.write_to_clipboard(item);
+        self.write_to_clipboard(item, cx);
     }
 
     pub(crate) fn on_copy(&mut self, _: &keys::Copy, _: &mut Window, cx: &mut Context<Self>) {
@@ -634,7 +632,8 @@ impl EditorView {
             && line.ends_with(')')
             && line.contains("](")
             && !line.contains('\n');
-        let own = item.metadata().is_some_and(|metadata| metadata == MARKDOWN);
+        let own = item.metadata().is_some_and(|metadata| metadata == MARKDOWN)
+            || self.copied_markdown == item.text();
         if !raw && (own || named_link || looks_like_markdown(&text)) {
             self.edit(cx, |e| e.paste_markdown(&text));
         } else {

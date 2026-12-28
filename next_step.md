@@ -1,8 +1,8 @@
 # Sıradaki adım: Aşama 5, Kasa
 
-**Buradan başla:** [Adım 3](#adım-3-kendini-koruma). Fatih planı ve aşağıdaki seçimleri 28 Aralık 2026'da onayladı.
+**Buradan başla:** [Adım 4](#adım-4-yedek-düğmesi). Fatih planı ve aşağıdaki seçimleri 28 Aralık 2026'da onayladı.
 
-**Durum (28 Aralık 2026):** Aşama 1, 2, 3 ve 4 bitti (`a9b498e`). Aşama 5'te Adım 1 (kasa kurulur ve açılır) ve Adım 2 (kayıtlar) bitti. Hiçbir şey push edilmedi.
+**Durum (28 Aralık 2026):** Aşama 1, 2, 3 ve 4 bitti (`a9b498e`). Aşama 5'te Adım 1 (kasa kurulur ve açılır), Adım 2 (kayıtlar) ve Adım 3 (kendini koruma) bitti. Hiçbir şey push edilmedi.
 
 **Süre:** toplam 55-80 dakika Claude çalışması. Aşama 4'te her adım 13-15 dakika sürdü, tahmin ona göre. Fatih'in deneme zamanı buna dahil değil.
 
@@ -10,7 +10,7 @@
 |---|---|---|
 | 1. Kasa kurulur ve açılır ✓ | Ana parola, kurtarma kodu, elle kilitleme | 15-20 dk |
 | 2. Kayıtlar ✓ | Giriş, Kişi ve Not kayıtları; gizli satır; süzme | 15-20 dk |
-| 3. Kendini koruma | Kendiliğinden kilit, panodan silme | 10-15 dk |
+| 3. Kendini koruma ✓ | Kendiliğinden kilit, panodan silme | 10-15 dk |
 | 4. Yedek düğmesi | Tek tıkla veritabanı ve resim yedeği | 5-10 dk |
 | 5. Kapanış | README, ekran görüntüleri, paket | 10-15 dk |
 
@@ -101,7 +101,7 @@ CREATE TABLE vault_items (
 - Açılamayan kayıt atılmaz: veritabanında kalır, sayısı durum çubuğunda yazar.
 - Hiçbir şey yazılmayan yeni kayıt pencere kapanınca unutulur (`drop_draft`).
 - Satırın gizliliği sonradan değişmez; onun yerine iki düğme var: **Satır ekle** ve **Gizli satır ekle**.
-- Kilitlenince süzme kutusu silinir (`sync_vault`), açık kayıt penceresi de kapanmalı (`sync_record`). Pencere açıkken kilitleyen bir yol henüz olmadığı için ikincisi **denenmedi**, Adım 3'te denenir.
+- Kilitlenince süzme kutusu silinir (`sync_vault`), açık kayıt penceresi de kapanmalı (`sync_record`). İkincisi Adım 3'te denendi.
 - Kod: `vault/record.rs` (çekirdek), `model/records.rs`, `screens/records.rs`.
 
 **Denenmeyen, Fatih elle dener:** nota resim yapıştırma ve sürükleme ("Kasaya resim eklenemez" yazmalı), **Kopyala** düğmesi. Sürücü bunları yapamaz.
@@ -140,6 +140,16 @@ CREATE TABLE vault_items (
 
 ## Adım 3: Kendini koruma
 
+**Durum:** bitti. Geçici veritabanında denendi: 5 dakikalık gerçek bekleme, uyku bildirimi ve `⌘W`. Plana eklenenler:
+- Süreyi ve panoyu tek bekçi izler (`model/guard.rs`), saniyede bir bakar. Kasa kilitlense de pano silinene kadar sürer.
+- Dokunuş yalnızca Kasa sekmesindeyken sayılır: tuş, tıklama, kaydırma (`Shell::on_touched`).
+- Uykuda ve çıkışta pano 30 saniye beklenmeden silinir.
+- Parola ve kurtarma kodu kutularından hiçbir şey kopyalanmaz.
+- Pano kodu ayrı bir deneme panosunda denendi, gerçek panoya dokunulmadı.
+- Korumalı pano editörün biçim işaretini taşımaz. Editör son kopyaladığını hatırlar: kalın yazı aynı nota kalın, başka nota yıldızlarıyla yapışır.
+
+**Denenmeyen, Fatih elle dener:** **Kopyala** ve 30 saniye, satırda ve notta `⌘C` ile `⌘X`, notta kalın yazıyı kesip yapıştırma, sağ tıkla kopyalama, bilgisayarı gerçekten uyutma.
+
 **Kilit:** tek yer `Model::lock_vault`. Önce bekleyen yazılar kaydedilir, sonra anahtar ve kayıtlar bellekten silinir (`zeroize`). Editörün ve kutuların kendi belleği bırakılır ama üstüne yazılmaz, bunu değiştiremiyoruz. `Shell` kilidi görünce açık kayıt penceresini ve süzme kutusunu kapatır.
 
 5 dakikanın dolup dolmadığını çekirdekte saf bir fonksiyon söyler, testi yazılır.
@@ -152,14 +162,19 @@ Kilitleyenler: **Kilitle** düğmesi, 5 dakika, uyku (`cx.on_system_sleep`), pen
 - 30 saniye sonra `changeCount` hâlâ bizimkiyse pano boşaltılır. Panonun içi okunmaz; araya başka bir şey kopyalandıysa ona dokunulmaz.
 - Yazı panoya **ilk seferde** korumalı yazılmalı. Önce düz yazıp sonra düzeltmek işe yaramaz, pano geçmişi tutan program ilkini görmüş olur.
 - **Not:** editör panoya üç yerde yazıyor: `copy_selection` içinde iki, `copy_code_block` içinde bir. Üçü de programın verdiği yazıcıdan geçer; kasa korumalı olanı, iş ve fikir şimdikini verir. Fark `crates/editor/src/lib.rs` başına yazılır.
-- **Kopyala düğmesi:** şimdilik düz yazıyor (`copy_record_line`), korumalı yazıcıya bağlanır. Basınca kopyalandığını ve 30 saniyede silineceğini söylemeli; şu an hiçbir şey söylemiyor.
+- **Kopyala düğmesi:** korumalı yazıcıya bağlı (`Model::copy_secret`). Basınca pencerenin altında kopyalandığı ve 30 saniyede silineceği yazar.
 - **Satırlar:** noktalı satır zaten kopyalanmıyor. Açık satırda kutunun `Copy` ve `Cut` eylemleri kasa penceresinde önce yakalanır (`capture_action`), seçili yazı korumalı yazılır. **Denenmedi.**
+
+**Kaynaktan doğrulananlar (GPUI 0.3.0, `gpui-base` 1.1.0):**
+- `capture_action` içinde `cx.stop_propagation()` şart: yoksa kutunun kendi `copy`'si de çalışır, `clearContents` ile korumalı yazıyı ezer ve 30 saniyelik silme hiç çalışmaz.
+- Kasa iki yerde açılır (`on_vault_loaded` ve `on_vault_read`); ikisinde de süre işlemeli.
+- Pano sayacı `Vault` içinde duramaz: kilitlenince `Vault` yeniden kurulur, pano yine de silinmeli.
+- Açılan pencere (`overlay`) alttaki çerçeveyi örter; dokunuş çerçevenin `on_mouse_down`'ı ile değil, pencere genelindeki `window.on_mouse_event` ile yakalanır.
+- `cx.on_window_closed` hızlı yakalama penceresinde de gelir, numarası karşılaştırılmalı.
 
 **Tuzak:** arka plandaki programın zamanlayıcısını macOS geciktirebilir (App Nap). Parola tam da başka programa geçerken kopyalanır. Kasa açıkken ve pano beklerken `KeepAwake` tutulur; açıklama yazısı parametre olur. Uyku sonrası için süre `SystemTime` ile ölçülür, `Instant` uykuda ilerlemiyor.
 
 **Tamam sayılır:** test geçer; sürücü arka planda 5 dakika gerçekten bekler ve kasa kilitlenir; yazarken kilitlenirse son yazı kayıtlıdır.
-
-**Fatih elle dener:** Kopyala ve 30 saniye, `⌘C`, bilgisayarı uyutma, pencereyi kapatma. Sürücü bunları yapamaz.
 
 **README:** ne zaman kilitlendiği, panonun 30 saniyede boşaldığı, kasa açıkken bilgisayarı ele geçiren bir programa karşı korumadığı.
 

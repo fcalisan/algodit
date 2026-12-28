@@ -120,6 +120,9 @@ pub type CheckboxView = Rc<dyn Fn(bool, &App) -> AnyElement>;
 /// Resolves the `src` attribute of an image block into something GPUI can load.
 pub type ImageResolver = Rc<dyn Fn(&str) -> Option<ImageSource>>;
 
+/// Puts what was copied on the clipboard, see [`EditorView::set_clipboard_writer`].
+pub type ClipboardWriter = Rc<dyn Fn(ClipboardItem, &mut App)>;
+
 /// Default image resolution: `file://` URLs and absolute paths; anything else stays a marker.
 fn default_image_source(src: &str) -> Option<ImageSource> {
     let path = src.strip_prefix("file://").unwrap_or(src);
@@ -344,6 +347,11 @@ pub struct EditorView {
     pub(crate) image_resolver: Option<ImageResolver>,
     /// The `/` menu offers images, see [`EditorView::offer_images`].
     offers_images: bool,
+    /// Replaces the plain clipboard, see [`EditorView::set_clipboard_writer`].
+    clipboard_writer: Option<ClipboardWriter>,
+    /// Markdown given to `clipboard_writer`, which does not keep the metadata: pasting it back
+    /// here restores the formats.
+    copied_markdown: Option<String>,
     /// The image files of the document, by address.
     pictures: std::collections::HashMap<String, images::Picture>,
     /// Revision of the document `pictures` was filled for.
@@ -451,6 +459,8 @@ impl EditorView {
             embeds: std::collections::HashMap::new(),
             image_resolver: None,
             offers_images: true,
+            clipboard_writer: None,
+            copied_markdown: None,
             pictures: std::collections::HashMap::new(),
             pictures_at: None,
             scale: 1.0,
@@ -605,6 +615,20 @@ impl EditorView {
         cx.notify();
     }
 
+    /// Everything copied or cut goes through `write` instead of the plain clipboard.
+    pub fn set_clipboard_writer(&mut self, write: impl Fn(ClipboardItem, &mut App) + 'static) {
+        self.clipboard_writer = Some(Rc::new(write));
+    }
+
+    pub(crate) fn write_to_clipboard(&mut self, item: ClipboardItem, cx: &mut App) {
+        let Some(write) = &self.clipboard_writer else {
+            return cx.write_to_clipboard(item);
+        };
+        let markdown = item.metadata().is_some_and(|m| m == actions::MARKDOWN);
+        self.copied_markdown = item.text().filter(|_| markdown);
+        write(item, cx);
+    }
+
     /// Sets how the task boxes are drawn, so that they look like the ones of the application.
     pub fn set_checkbox(
         &mut self,
@@ -693,7 +717,7 @@ impl EditorView {
         if block >= self.editor.block_count() {
             return;
         }
-        cx.write_to_clipboard(ClipboardItem::new_string(self.editor.block_text(block)));
+        self.write_to_clipboard(ClipboardItem::new_string(self.editor.block_text(block)), cx);
         self.copied = Some(block);
         cx.notify();
         cx.spawn(async move |this, cx| {

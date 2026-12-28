@@ -22,6 +22,9 @@
 //!   Çift tıklanan resmi uygulama büyük gösterir (`view/preview.rs`).
 //!   Yazının arasındaki resim çizilmez, işaret olarak kalır. `offer_images`
 //!   resmi `/` menüsünden kaldırır: kasa notunda resim yoktur.
+//! - Kopyalanan ve kesilen her şey `set_clipboard_writer` ile verilen yazıcıdan
+//!   geçer; verilmezse panoya düz yazılır. O yazıcı biçim işaretini taşımaz: biçimli
+//!   yazı yalnızca kopyalandığı nota biçimiyle geri yapıştırılır.
 //! - Bağlantı ekleme kısayolu (`⌘K`) yok; yapıştırılan adres bağlantı olur.
 
 mod a11y;
@@ -33,6 +36,6 @@ mod visible;
 
 pub use keys::bind_keys;
 pub use view::{
-    CheckboxView, EditorEvent, EditorLabels, EditorTheme, EditorView, EmbedCard, ImageInput,
-    ImagePreview, ImageResolver, MentionItem, SelectedImage,
+    CheckboxView, ClipboardWriter, EditorEvent, EditorLabels, EditorTheme, EditorView, EmbedCard,
+    ImageInput, ImagePreview, ImageResolver, MentionItem, SelectedImage,
 };

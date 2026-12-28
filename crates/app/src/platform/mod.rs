@@ -1,6 +1,7 @@
 //! macOS'a özgü parçalar.
 
 pub mod activity;
+pub mod clipboard;
 pub mod hotkey;
 pub mod notify;
 pub mod tray;

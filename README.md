@@ -119,10 +119,17 @@ Her kaydın başlığı, satırları ve notu vardır. Üç hazır şablondan bir
 | **Yeni not** | Yok, yalnızca not |
 
 - Gizli satır noktalı durur, **Göster** açar. Başka bir satırı gizlemek için **Gizli satır ekle**'yi kullan.
-- **Kopyala** satırın değerini panoya koyar; gizli satırı göstermeden de çalışır.
+- **Kopyala** satırın değerini panoya koyar; gizli satırı göstermeden de çalışır. Yazı 30 saniye sonra panodan silinir.
 - Yazdıkların kendiliğinden kaydedilir. Hiçbir şey yazmadan kapattığın yeni kayıt saklanmaz.
 - **Süz** kutusu başlığa, açık satırların değerine ve nota bakar; gizli satırların içinde aramaz. `⌘O` ise kasada hiç aramaz.
 - Not, iş detayındaki editörün aynısıdır ama resim almaz: resimler şifresiz bir klasörde durur.
+
+Kasa kendini korur:
+
+- **Kendiliğinden kilitlenir:** kasaya 5 dakika dokunmazsan, bilgisayar uyuyunca, pencere kapanınca ve programdan çıkınca. Başka sekmede ya da programda çalışmak süreyi uzatmaz. Yazdığın son şey önce kaydedilir.
+- **Kopyalanan yazı korunur:** kasadan `⌘C` ve `⌘X` ile alınan da 30 saniye sonra, program kapanırsa ya da bilgisayar uyursa hemen silinir. Araya başka bir şey kopyaladıysan ona dokunulmaz.
+- Kopyalanan yazı iPhone'una gitmez. Pano geçmişi tutan programlara gizli olduğu bildirilir; çoğu buna uyar, uymayan yazıyı saklayabilir.
+- **Koruyamadığı şey:** kasa açıkken bilgisayarı ele geçiren bir program. Kilitlenince anahtar bellekten silinir, ama ekranda açtığın yazıların izi Algodit kapanana kadar bellekte kalabilir.
 
 Parola ve kurtarma kodu:
 

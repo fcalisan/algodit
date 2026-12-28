@@ -3,7 +3,7 @@
 
 use gpui_kit::{
     AnyWindowHandle, App, AppContext as _, Bounds, Context, DisplayId, Entity, Global, WeakEntity,
-    Window, WindowBounds, WindowKind, WindowOptions, px, size,
+    Window, WindowBounds, WindowId, WindowKind, WindowOptions, px, size,
 };
 
 use crate::{
@@ -61,6 +61,12 @@ pub fn open_main_window(model: &Entity<Model>, cx: &mut App) {
     })
     .detach();
     cx.activate(true);
+}
+
+/// Kapanan pencere ana pencere mi?
+pub fn is_main_window(id: WindowId, cx: &App) -> bool {
+    cx.try_global::<MainWindow>()
+        .is_some_and(|main| main.handle.window_id() == id)
 }
 
 /// Hızlı yakalama penceresini farenin olduğu ekranda açar. Algodit öne gelmez;

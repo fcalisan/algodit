@@ -6,6 +6,8 @@
 
 mod record;
 
+use std::time::{Duration, SystemTime};
+
 use argon2::{Algorithm, Argon2, Params, Version};
 use chacha20poly1305::{
     XChaCha20Poly1305, XNonce,
@@ -17,6 +19,10 @@ use zeroize::Zeroizing;
 pub use record::{Line, Record, Template, Text, new_id};
 
 pub const SHORTEST_PASSWORD: usize = 10;
+/// Kasaya bu kadar süre dokunulmazsa kilitlenir.
+pub const LOCK_AFTER: Duration = Duration::from_secs(5 * 60);
+/// Kasadan kopyalanan yazı bu kadar sonra panodan silinir.
+pub const CLEAR_AFTER: Duration = Duration::from_secs(30);
 
 /// Kasa anahtarının kendisi bu numarayla kapatılır; kayıtların numarası sıfırdan büyüktür.
 const KEY_ID: i64 = 0;
@@ -40,6 +46,16 @@ impl Cost {
         memory_kib: 256 * 1024,
         passes: 3,
     };
+}
+
+/// `since` anından beri `limit` kadar geçti mi? Uyku da sayılsın diye duvar saati
+/// kullanılır. Saat geri alındıysa aradaki fark geçmiş sayılır: yoksa kasa, saat
+/// yeniden yetişene kadar açık kalırdı.
+pub fn is_over(since: SystemTime, limit: Duration, now: SystemTime) -> bool {
+    let passed = now
+        .duration_since(since)
+        .unwrap_or_else(|error| error.duration());
+    passed >= limit
 }
 
 /// Kilidi açan yazı: ana parola ya da kurtarma kodu.
@@ -215,6 +231,18 @@ mod tests {
         }
         assert!(key.open(7, &sealed[..20]).is_none());
         assert!(key.open(7, &[]).is_none());
+    }
+
+    #[test]
+    fn sure_dolunca_kilitlenir() {
+        let now = SystemTime::now();
+        let second = Duration::from_secs(1);
+        assert!(!is_over(now, LOCK_AFTER, now));
+        assert!(!is_over(now, LOCK_AFTER, now + LOCK_AFTER - second));
+        assert!(is_over(now, LOCK_AFTER, now + LOCK_AFTER));
+        // Saat biraz düzeltildiyse kilitlenmez, çok geri alındıysa kilitlenir.
+        assert!(!is_over(now, LOCK_AFTER, now - second));
+        assert!(is_over(now, LOCK_AFTER, now - LOCK_AFTER));
     }
 
     #[test]

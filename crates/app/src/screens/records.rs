@@ -3,11 +3,11 @@
 use algodit_core::vault::{Line, Record, Template, Text};
 use algodit_editor::{EditorEvent, EditorView};
 use gpui_kit::{
-    AnyElement, App, AppContext as _, ClickEvent, ClipboardItem, Context, Entity, FocusHandle,
+    AnyElement, App, AppContext as _, ClickEvent, Context, Entity, FocusHandle, Focusable as _,
     InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Role, ScrollHandle,
     SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, TestSupportExt as _,
     Window,
-    component::input::{InputEvent, InputState},
+    component::input::{Copy, Cut, InputEvent, InputState},
     div,
     prelude::FluentBuilder as _,
     px,
@@ -29,6 +29,7 @@ use crate::{
 
 const TITLE_WIDTH: f32 = 340.;
 const NAME_WIDTH: f32 = 150.;
+const COPIED: &str = "Kopyalandı. 30 saniye sonra panodan silinir.";
 /// Beş satır; fazlası kaydırılır, nota yer kalsın.
 const LINES_HEIGHT: f32 = 180.;
 
@@ -346,6 +347,15 @@ impl Shell {
             self.push_record_line(line, window, cx);
         }
         let body = note_view(&record.note, false, cx);
+        let model = self.model.downgrade();
+        body.update(cx, |body, _| {
+            body.set_clipboard_writer(move |item, cx| {
+                let text = Text::new(item.text().unwrap_or_default());
+                model
+                    .update(cx, |model, cx| model.copy_secret(&text, cx))
+                    .ok();
+            });
+        });
         let subscription = cx.subscribe(&body, move |this, body, event, cx| {
             this.on_record_note(id, &body, event, cx);
         });
@@ -489,7 +499,37 @@ impl Shell {
             .and_then(|o| o.record_lines.get(index));
         if let Some(line) = line {
             let value = line.value.read(cx).value();
-            cx.write_to_clipboard(ClipboardItem::new_string(value.to_string()));
+            self.model
+                .update(cx, |model, cx| model.copy_secret(&value, cx));
+        }
+    }
+
+    /// Kutudan `⌘C`, `⌘X` ya da sağ tıkla kopyalanan da korumalı yazılır. Kutunun
+    /// kendi eylemi durdurulmazsa panoya bir de düz yazardı.
+    fn copy_from_input(&mut self, cut: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(overlay) = &self.overlay else {
+            return;
+        };
+        let lines = overlay.record_lines.iter();
+        let input = lines
+            .flat_map(|line| [&line.name, &line.value])
+            .chain(overlay.input(Slot::Title))
+            .find(|input| input.focus_handle(cx).is_focused(window))
+            .cloned();
+        // Nottaysa editör kendi yazıcısını kullanır.
+        let Some(input) = input else {
+            return;
+        };
+        cx.stop_propagation();
+        // Noktalı satır kopyalanmaz.
+        if !input.read(cx).is_copyable() {
+            return;
+        }
+        let text = Text::new(input.read(cx).selected_value().to_string());
+        self.model
+            .update(cx, |model, cx| model.copy_secret(&text, cx));
+        if cut {
+            input.update(cx, |input, cx| input.replace("", window, cx));
         }
     }
 
@@ -511,6 +551,12 @@ impl Shell {
         })
         .w((view.width - px(48.)).min(px(720.)))
         .h((view.height - px(48.)).min(px(640.)))
+        .capture_action(cx.listener(|this, _: &Copy, window, cx| {
+            this.copy_from_input(false, window, cx);
+        }))
+        .capture_action(cx.listener(|this, _: &Cut, window, cx| {
+            this.copy_from_input(true, window, cx);
+        }))
         .child(
             div()
                 .flex_1()
@@ -603,12 +649,18 @@ impl Shell {
 
     fn record_buttons(&self, id: i64, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let skin = cx.skin();
-        let (pad, danger) = (skin.pad(), skin.roles.danger);
+        let (pad, roles) = (skin.pad(), skin.roles);
+        let model = self.model.read(cx);
         let refused = self.overlay.as_ref().and_then(|o| o.problem.clone());
-        let lost = match &self.model.read(cx).vault.note {
+        let lost = match &model.vault.note {
             Some((note, true)) => Some(note.clone()),
             _ => None,
         };
+        let copied = model
+            .has_copied_secret()
+            .then(|| COPIED.into())
+            .map(|note| (note, roles.ink_muted));
+        let note = refused.or(lost).map(|note| (note, roles.danger));
         div()
             .flex_none()
             .px(pad)
@@ -625,8 +677,9 @@ impl Shell {
                     .min_w_0()
                     .px_2()
                     .truncate()
-                    .text_color(danger)
-                    .children(refused.or(lost)),
+                    .when_some(note.or(copied), |this, (note, color)| {
+                        this.text_color(color).child(note)
+                    }),
             )
             .child(
                 button("kayit-kapat", "Kapat")

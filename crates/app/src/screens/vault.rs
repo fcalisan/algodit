@@ -5,7 +5,7 @@ use gpui_kit::{
     AnyElement, App, AppContext as _, Context, Entity, FontWeight, InteractiveElement as _,
     IntoElement, ParentElement as _, SharedString, Styled as _, Subscription, TestSupportExt as _,
     Window,
-    component::input::{InputEvent, InputState},
+    component::input::{Copy, Cut, InputEvent, InputState},
     div,
     prelude::FluentBuilder as _,
     px,
@@ -285,6 +285,9 @@ impl Shell {
             .flex()
             .items_center()
             .justify_center()
+            // Kurtarma kodu kutusu noktalı değildir; panoya düz yazılmasın.
+            .capture_action(|_: &Copy, _, cx| cx.stop_propagation())
+            .capture_action(|_: &Cut, _, cx| cx.stop_propagation())
             .child(content)
             .into_any_element()
     }

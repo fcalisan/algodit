@@ -4,6 +4,7 @@
 //! veritabanı sırasına yazar; ekran hiçbir zaman veritabanını beklemez.
 
 mod board;
+mod guard;
 mod records;
 mod vault;
 
@@ -27,6 +28,8 @@ use gpui_kit::{AppContext as _, Context, SharedString, Task};
 use smol::channel::{Receiver, Sender, unbounded};
 
 use crate::platform::{activity::KeepAwake, notify};
+
+use guard::Guard;
 
 pub use board::TypedKey;
 pub use vault::{Vault, VaultView};
@@ -79,6 +82,7 @@ pub struct Model {
     /// Son kayıt hatası. Kayıt başarılı olunca silinir.
     pub error: Option<SharedString>,
     pub vault: Vault,
+    guard: Guard,
     /// `⌃⌥F` kurulamadıysa nedeni.
     pub hotkey_problem: Option<SharedString>,
     day: jiff::civil::Date,
@@ -94,12 +98,18 @@ pub struct Model {
 impl Model {
     pub fn new(cx: &mut Context<Self>) -> Self {
         cx.on_app_quit(Self::on_quit).detach();
+        let model = cx.weak_entity();
+        cx.on_system_sleep(move |cx| {
+            model.update(cx, Self::on_sleep).ok();
+        })
+        .detach();
         let mut model = Self {
             connection: Connection::Connecting,
             data: Snapshot::default(),
             active: None,
             error: None,
             vault: Vault::default(),
+            guard: Guard::default(),
             hotkey_problem: None,
             day: today(),
             jobs: None,
@@ -226,8 +236,16 @@ impl Model {
         }
     }
 
+    /// Uyuyan bilgisayarda süre de işlemez: ikisi de şimdi yapılır.
+    fn on_sleep(&mut self, cx: &mut Context<Self>) {
+        self.lock_vault(cx);
+        self.clear_copied();
+    }
+
     fn on_quit(&mut self, _: &mut Context<Self>) -> impl Future<Output = ()> + use<> {
         self.flush_typed();
+        self.vault = Vault::default();
+        self.clear_copied();
         if let Some(active) = &mut self.active
             && matches!(active.focus.phase(), Phase::Focus | Phase::Paused)
         {
@@ -509,7 +527,7 @@ impl Model {
             self.ticker = None;
             self.keep_awake = None;
         } else if self.ticker.is_none() {
-            self.keep_awake = Some(KeepAwake::begin());
+            self.keep_awake = Some(KeepAwake::begin("Odak sayacı çalışıyor"));
             self.ticker = Some(cx.spawn(async move |this, cx| {
                 while let Ok(wait) = this.update(cx, |this, _| this.until_next_second()) {
                     cx.background_executor().timer(wait).await;

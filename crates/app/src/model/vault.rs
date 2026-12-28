@@ -65,6 +65,14 @@ impl Vault {
         self.trying.is_some() || self.writing.is_some() || self.opening.is_some()
     }
 
+    /// Kasanın anahtarı bellekte mi?
+    pub(super) fn holds_key(&self) -> bool {
+        self.open.is_some()
+            || self.opening.is_some()
+            || self.new_code.is_some()
+            || matches!(self.writing, Some(Writing::Create(..)))
+    }
+
     pub fn shown_code(&self) -> Option<&str> {
         self.new_code.as_ref().map(|code| code.text.as_str())
     }
@@ -246,6 +254,9 @@ impl Model {
 
     fn on_vault_tried(&mut self, tried: Result<Tried, &'static str>, cx: &mut Context<Self>) {
         self.vault.trying = None;
+        // Anahtar belleğe yalnızca burada girer; kasa bundan sonra açılır.
+        self.touch_vault();
+        self.watch_vault(cx);
         match tried {
             Ok(Tried::Opened(key)) => self.enter_vault(key),
             Ok(Tried::PasswordChanged(key, lock)) => {

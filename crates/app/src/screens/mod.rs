@@ -18,7 +18,8 @@ mod vault;
 use algodit_core::{day::format_day, focus::Phase, vault::Template};
 use gpui_kit::{
     AnyElement, App, AppContext as _, Context, Entity, FocusHandle, IntoElement, KeyBinding,
-    ParentElement as _, Render, ScrollHandle, SharedString, Subscription, Window, actions,
+    MouseDownEvent, ParentElement as _, Render, ScrollEvent, ScrollHandle, SharedString,
+    Styled as _, Subscription, Window, actions, canvas,
     component::input::{InputEvent, InputState},
 };
 
@@ -182,6 +183,7 @@ impl Shell {
         let vault = VaultForm::new(window, cx);
         let records = RecordsState::new(window, cx);
 
+        let (shell, main_window) = (cx.weak_entity(), window.window_handle());
         let subscriptions = vec![
             cx.observe_in(&model, window, Self::on_model_changed),
             cx.subscribe_in(&quick_add, window, |this, _, event, window, cx| {
@@ -215,6 +217,11 @@ impl Shell {
                 this.model
                     .update(cx, |model, _| model.reload_if_day_changed());
             }),
+            cx.intercept_keystrokes(move |_, window, cx| {
+                if window.window_handle() == main_window {
+                    shell.update(cx, Self::on_touched).ok();
+                }
+            }),
         ];
 
         let mut shell = Self {
@@ -240,6 +247,37 @@ impl Shell {
             .quick_add
             .update(cx, |input, cx| input.focus(window, cx));
         shell
+    }
+
+    /// Kasa ekranındaki her tuş, tıklama ve kaydırma kilidi 5 dakika öteler.
+    fn on_touched(&mut self, cx: &mut Context<Self>) {
+        if self.screen == Screen::Vault {
+            self.model.update(cx, |model, _| model.touch_vault());
+        }
+    }
+
+    /// Fareyi pencerenin her yerinde dinler: açılan pencere alttakileri örter,
+    /// onların kendi dinleyicisi tıklamayı görmez.
+    fn mouse_watch(cx: &Context<Self>) -> impl IntoElement + use<> {
+        let shell = cx.weak_entity();
+        canvas(
+            |_, _, _| (),
+            move |_, (), window, _| {
+                let on_click = shell.clone();
+                window.on_mouse_event(move |_: &MouseDownEvent, phase, _, cx| {
+                    if phase.capture() {
+                        on_click.update(cx, Self::on_touched).ok();
+                    }
+                });
+                window.on_mouse_event(move |_: &ScrollEvent, phase, _, cx| {
+                    if phase.capture() {
+                        shell.update(cx, Self::on_touched).ok();
+                    }
+                });
+            },
+        )
+        .absolute()
+        .size_0()
     }
 
     fn on_model_changed(&mut self, _: Entity<Model>, window: &mut Window, cx: &mut Context<Self>) {
@@ -380,6 +418,7 @@ impl Render for Shell {
         let (cells, failed) = self.status(cx);
         let overlay = self.overlay_layer(window, cx);
         frame
+            .child(Self::mouse_watch(cx))
             .child(tab_page(tabs, content, cx))
             .child(status_bar(cells, failed, cx))
             .children(overlay)

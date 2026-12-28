@@ -10,7 +10,12 @@ use gpui_kit::{App, AppContext as _, Entity, Global, Menu, MenuItem};
 
 use crate::{
     model::Model,
-    platform::{hotkey::Hotkey, is_driven, tray::Tray, window::open_main_window},
+    platform::{
+        hotkey::Hotkey,
+        is_driven,
+        tray::Tray,
+        window::{is_main_window, open_main_window},
+    },
 };
 
 /// Pencere kapansa da yaşayan parçalar.
@@ -44,6 +49,16 @@ fn main() {
         cx.on_system_notification_response(|_, cx| reopen_window(cx));
 
         let model = cx.new(Model::new);
+        // Program menü çubuğunda açık kalır; kasa kalmaz.
+        cx.on_window_closed({
+            let model = model.clone();
+            move |cx, id| {
+                if is_main_window(id, cx) {
+                    model.update(cx, |model, cx| model.lock_vault(cx));
+                }
+            }
+        })
+        .detach();
         // Simge olmadan da çalışılabilir; pencere yeterli.
         let tray = Tray::install(&model, cx)
             .inspect_err(|error| eprintln!("menü çubuğu simgesi eklenemedi: {error}"))
