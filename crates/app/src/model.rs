@@ -600,7 +600,7 @@ async fn open_database() -> Result<(db::Pool, Snapshot, Option<Unfinished>), Str
     let open = async {
         let pool = db::connect(&url).await?;
         let unfinished = db::focus::unfinished(&pool).await?;
-        let snapshot = Snapshot::load(&pool, None).await?;
+        let snapshot = Snapshot::load(&pool, None, None).await?;
         Ok((pool, snapshot, unfinished))
     };
     open.await.map_err(|error: db::Error| error.to_string())

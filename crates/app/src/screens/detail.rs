@@ -9,14 +9,14 @@ use algodit_core::{
 };
 use gpui_kit::{
     AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _,
-    SharedString, StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, Window,
+    Role, SharedString, StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, Window,
     component::slider::Slider, div, prelude::FluentBuilder as _, px,
 };
 
 use crate::{
     components::{
         bevel::Bevel as _,
-        controls::{button, checkbox, text_field},
+        controls::{button, checkbox, chip, text_field},
         dropdown::dropdown,
         image_toolbar::image_toolbar,
         note_toolbar::note_toolbar,
@@ -283,6 +283,9 @@ impl Shell {
         rows.extend(line(Slot::Estimate, "Süre").map(|input| row("Süre", input)));
         rows.push(row("Ritim", rhythm));
         rows.extend(line(Slot::Day, "Gün").map(|input| row("Gün", input)));
+        if !detail.ideas.is_empty() {
+            rows.push(row("Fikirler", self.linked_ideas(detail, cx)));
+        }
         rows.extend(detail.fields.iter().filter_map(|field| {
             Some(row(
                 field.name.clone(),
@@ -301,6 +304,23 @@ impl Shell {
             .grooved(&cx.skin().roles)
             .children(rows)
             .test_support()
+    }
+
+    /// İşe bağlı fikirler; tıklanınca açılır.
+    fn linked_ideas(&self, detail: &Detail, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let chips = detail.ideas.iter().map(|idea| {
+            let id = idea.id;
+            div()
+                .id(("is-fikri", id as u64))
+                .role(Role::Button)
+                .aria_label(format!("Fikri aç: {}", idea.title))
+                .max_w_full()
+                .cursor_pointer()
+                .child(chip(idea.title.clone(), None, cx))
+                .on_click(cx.listener(move |this, _, window, cx| this.open_idea(id, window, cx)))
+                .test_support()
+        });
+        div().flex().flex_wrap().gap(px(4.)).children(chips)
     }
 
     fn column_picker(&self, detail: &Detail, columns: &[ColumnRow]) -> impl IntoElement + use<> {
@@ -473,17 +493,16 @@ impl Shell {
             )
     }
 
-    pub(super) fn delete_task_window(&self, id: i64, cx: &mut Context<Self>) -> AnyElement {
-        let task = self.model.read(cx).task(id);
-        let title = task.map(|task| task.title.clone()).unwrap_or_default();
-        let subtasks = task.map_or(0, |task| task.subtasks);
-        let loss = match (task.is_some_and(|task| task.has_notes), subtasks) {
+    pub(super) fn delete_task_window(&self, id: i64, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let task = self.model.read(cx).task(id)?;
+        let title = task.title.clone();
+        let loss = match (task.has_notes, task.subtasks) {
             (true, 0) => "Notları da silinir.".to_owned(),
             (true, count) => format!("Notları ve {count} alt işi de silinir."),
             (false, count) => format!("{count} alt işi de silinir."),
         };
         let message = format!("“{title}” silinsin mi? {loss}");
-        self.confirm_delete("İşi sil", message, move |model| model.delete_task(id), cx)
+        Some(self.confirm_delete("İşi sil", message, move |model| model.delete_task(id), cx))
     }
 
     /// Silmeden önce sorulan pencere.

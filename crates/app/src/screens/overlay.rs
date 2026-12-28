@@ -24,7 +24,7 @@ use gpui_kit::{
 use crate::{
     components::controls::checkbox_face,
     model::{TypedKey, today},
-    screens::{Screen, Shell, note_images::Preview},
+    screens::{Screen, Shell, note_images::Preview, search::SearchState},
     theme::ActiveSkin as _,
 };
 
@@ -39,6 +39,7 @@ pub(super) enum Slot {
     Value(i64),
     /// Nottaki seçili resmin alt yazısı.
     Caption,
+    Search,
 
     ProjectName,
     Column(i64),
@@ -60,6 +61,9 @@ pub(super) enum Kind {
     DeleteIdea(i64),
     NewProject,
     Project(i64),
+    Search,
+    /// Fikre bağlanacak iş aranıyor.
+    LinkTask(i64),
 }
 
 /// Proje özelliklerinde silinmeden önce sorulanlar.
@@ -88,6 +92,7 @@ pub(super) struct Overlay {
     pub(super) doomed: Option<Doomed>,
     /// Nottaki resmin önizlemesi.
     pub(super) preview: Option<Preview>,
+    pub(super) search: SearchState,
     subscriptions: Vec<Subscription>,
 }
 
@@ -141,6 +146,7 @@ impl Shell {
             new_kind: 0,
             doomed: None,
             preview: None,
+            search: SearchState::default(),
             subscriptions: Vec::new(),
         });
         window.focus(&self.overlay_focus, cx);
@@ -156,7 +162,11 @@ impl Shell {
         let Some(overlay) = &self.overlay else {
             return;
         };
-        let shows = matches!(overlay.kind, Kind::Task(_) | Kind::Idea(_));
+        let shows = matches!(
+            overlay.kind,
+            Kind::Task(_) | Kind::Idea(_) | Kind::DeleteTask(_)
+        );
+        let searches = matches!(overlay.kind, Kind::Search | Kind::LinkTask(_));
         for slot in overlay.dirty.clone() {
             self.commit(slot, window, cx);
         }
@@ -166,9 +176,20 @@ impl Shell {
             if shows {
                 model.show(None);
             }
+            if searches {
+                model.search(None);
+            }
         });
         self.focus_screen_keys(window, cx);
         cx.notify();
+    }
+
+    /// Kullanıcı pencereyi kapattı. Fikre iş aramaktan vazgeçince fikre dönülür.
+    pub(super) fn cancel_overlay(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        match self.overlay.as_ref().map(|overlay| overlay.kind) {
+            Some(Kind::LinkTask(idea)) => self.open_idea(idea, window, cx),
+            _ => self.close_overlay(window, cx),
+        }
     }
 
     /// İşi siler; notu ya da alt işi varsa önce sorar.
@@ -181,7 +202,11 @@ impl Shell {
             .task(id)
             .is_some_and(|task| task.has_notes || task.subtasks > 0)
         {
-            return self.open_overlay(Kind::DeleteTask(id), window, cx);
+            self.open_overlay(Kind::DeleteTask(id), window, cx);
+            // Aramayla açılan iş hiçbir listede olmayabilir; adı ayrıntısından okunur.
+            return self
+                .model
+                .update(cx, |model, _| model.show(Some(Shown::Task(id))));
         }
         self.close_overlay(window, cx);
         self.model.update(cx, |model, _| model.delete_task(id));
@@ -193,6 +218,7 @@ impl Shell {
             Some(Kind::Task(id)) => self.sync_task(id, window, cx),
             Some(Kind::Idea(id)) => self.sync_idea(id, window, cx),
             Some(Kind::Project(id)) => self.sync_project(id, window, cx),
+            Some(Kind::Search | Kind::LinkTask(_)) => self.sync_search(window, cx),
             _ => {}
         }
     }
@@ -424,6 +450,9 @@ impl Shell {
         if slot == Slot::Caption {
             return self.on_caption(event, window, cx);
         }
+        if slot == Slot::Search {
+            return self.on_search(event, window, cx);
+        }
         match event {
             InputEvent::Change => {
                 if let Some(overlay) = &mut self.overlay {
@@ -645,11 +674,12 @@ impl Shell {
     ) -> Option<AnyElement> {
         let content = match self.overlay.as_ref()?.kind {
             Kind::Task(id) => self.task_window(id, window, cx)?,
-            Kind::DeleteTask(id) => self.delete_task_window(id, cx),
+            Kind::DeleteTask(id) => self.delete_task_window(id, cx)?,
             Kind::Idea(id) => self.idea_window(id, window, cx)?,
             Kind::DeleteIdea(id) => self.delete_idea_window(id, cx),
             Kind::NewProject => self.new_project_window(cx),
             Kind::Project(id) => self.project_window(id, window, cx)?,
+            Kind::Search | Kind::LinkTask(_) => self.search_window(window, cx)?,
         };
         Some(
             div()

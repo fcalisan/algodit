@@ -1,8 +1,8 @@
 # Sıradaki adım: Aşama 4, Fikir bulutu ve challenge
 
-**Buradan başla:** [Adım 4: `⌘O` arama](#adım-4-o-arama).
+**Buradan başla:** [Adım 5: Kapanış](#adım-5-kapanış).
 
-**Durum (28 Aralık 2026):** Aşama 1, 2 ve 3 bitti. Aşama 4'te Adım 1 (Fikirler, `fcf4824`), Adım 2 (Hızlı yakalama, `d2dc73a`) ve Adım 3 (Günün görevleri) bitti. Hiçbir şey push edilmedi, yeni paket yapılmadı.
+**Durum (28 Aralık 2026):** Aşama 1, 2 ve 3 bitti. Aşama 4'te Adım 1 (Fikirler, `fcf4824`), Adım 2 (Hızlı yakalama, `d2dc73a`), Adım 3 (Günün görevleri, `21a29d4`) ve Adım 4 (Arama) bitti. Hiçbir şey push edilmedi, yeni paket yapılmadı.
 
 **Süre:** toplam 45-75 dakika Claude çalışması, kaba tahmin. Fatih'in deneme ve karar zamanı buna dahil değil.
 
@@ -11,7 +11,7 @@
 | 1. Fikirler ✓ | Fikir yazılır, notu tutulur, projeye bağlanır, işe çevrilir | 15-25 dk |
 | 2. Hızlı yakalama ✓ | Başka programdayken kısayolla fikir yazılır | 10-15 dk |
 | 3. Günün görevleri ✓ | Her gün 3 küçük görev, bitince bonus puan | 10-15 dk |
-| 4. `⌘O` arama | İş, fikir ve proje tek kutudan bulunur | 5-10 dk |
+| 4. `⌘O` arama ✓ | İş, fikir ve proje tek kutudan bulunur | 5-10 dk |
 | 5. Kapanış | README, ekran görüntüleri, paket | 5-10 dk |
 
 Her adım çalışan bir programla biter ve ayrı commit olur. İstenirse Adım 2'den sonra durulabilir.
@@ -151,6 +151,12 @@ CREATE TABLE challenges (
 **Tamam sayılır:** testler geçer. Test veritabanında bir iş bitirilince görev dolar ve puan bonus kadar artar. İş yeniden açılınca puan düşmez, program kapanıp açılınca görevler aynı kalır.
 
 ## Adım 4: `⌘O` arama
+
+**Durum:** bitti, test veritabanında denendi. Plandan farkı:
+- Önce başlığında, sonra yalnızca notunda geçenler sıralanır; yoksa notunda geçen işler, adı tutan projeyi 20 sonucun dışına iterdi.
+- `LIKE` yerine `strpos` kullanıldı, `%` ve `_` kaçırmak gerekmedi. Türkçe büyük harflerin hepsi elle çevrilir, sonuç veritabanının diline bağlı değildir.
+- Fikirdeki iş bağı, yanındaki çarpıyla kaldırılır.
+- İşe bağlı fikirler çoksa alt satıra geçer; tek satırda adları okunmuyordu.
 
 Tek kutu, altında en çok 20 sonuç: açık işler, fikirler, projeler, biten işler. Ok tuşlarıyla seçilir, `Enter` açar. İş ve fikir penceresi, proje Board'da açılır.
 

@@ -12,6 +12,7 @@ use super::{
     focus,
     ideas::{self, IdeaRow, OpenIdea},
     projects::{self, CategoryRow, ProjectRow},
+    search::{self, Found, Search},
     settings,
     tasks::{self, RhythmRow, TaskRow},
 };
@@ -39,6 +40,8 @@ pub enum Change {
     Edit(Edit),
     /// Değişiklik değildir, neyin ayrıntısının okunacağını seçer.
     Show(Option<Shown>),
+    /// Bu da değişiklik değildir: neyin aranacağını seçer.
+    Search(Option<Search>),
 
     StartSession {
         task_id: i64,
@@ -83,11 +86,16 @@ pub struct Snapshot {
     pub detail: Option<Detail>,
     pub ideas: Vec<IdeaRow>,
     pub idea: Option<OpenIdea>,
+    pub found: Option<Found>,
 }
 
 impl Snapshot {
     /// Günün görevlerini de kurar ve denetler; bonus aynı okumada puana girer.
-    pub async fn load(pool: &PgPool, shown: Option<Shown>) -> Result<Self, Error> {
+    pub async fn load(
+        pool: &PgPool,
+        shown: Option<Shown>,
+        search: Option<&Search>,
+    ) -> Result<Self, Error> {
         let settings = settings::load(pool).await?;
         let challenges = challenges::today(pool, &settings).await?;
         let (projects, open) = projects::all(pool).await?;
@@ -104,6 +112,10 @@ impl Snapshot {
             idea: match shown {
                 Some(Shown::Idea(id)) => ideas::open(pool, id).await?,
                 _ => None,
+            },
+            found: match search {
+                Some(search) => Some(search::find(pool, search).await?),
+                None => None,
             },
             ideas: ideas::all(pool).await?,
             projects,
@@ -122,6 +134,7 @@ pub struct Recorder {
     /// Son başlayan oturum. Mola da bu oturuma yazılır.
     session: Option<i64>,
     shown: Option<Shown>,
+    search: Option<Search>,
 }
 
 impl Recorder {
@@ -130,6 +143,7 @@ impl Recorder {
             pool,
             session,
             shown: None,
+            search: None,
         }
     }
 
@@ -143,6 +157,10 @@ impl Recorder {
             Change::Edit(edit) => edit.apply(pool).await,
             Change::Show(shown) => {
                 self.shown = *shown;
+                Ok(())
+            }
+            Change::Search(search) => {
+                self.search = search.clone();
                 Ok(())
             }
             Change::StartSession { task_id, planned } => {
@@ -165,7 +183,7 @@ impl Recorder {
     }
 
     pub async fn snapshot(&self) -> Result<Snapshot, Error> {
-        Snapshot::load(&self.pool, self.shown).await
+        Snapshot::load(&self.pool, self.shown, self.search.as_ref()).await
     }
 }
 

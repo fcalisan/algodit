@@ -7,6 +7,7 @@ use algodit_core::{
         board::{Board, Detail, Edit},
         ideas::{IdeaEdit, IdeaRow, OpenIdea},
         recorder::{Change, Shown},
+        search::Search,
         tasks::TaskRow,
     },
     task::Draft,
@@ -108,6 +109,11 @@ impl Model {
     pub fn show(&mut self, shown: Option<Shown>) {
         self.flush_typed();
         self.change(Change::Show(shown));
+    }
+
+    /// Sonuç `data.found` içine gelir. `None` aramayı bırakır.
+    pub fn search(&mut self, search: Option<Search>) {
+        self.change(Change::Search(search));
     }
 
     pub fn add_card(&mut self, column: i64, draft: Draft) {

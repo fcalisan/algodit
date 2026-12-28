@@ -8,7 +8,7 @@ use sqlx::PgPool;
 use super::{
     Error,
     fields::{self, Values},
-    ideas::IdeaEdit,
+    ideas::{self, IdeaEdit, LinkedIdea},
     projects::{self, ColumnRow, ProjectRow, View},
     run, secs,
     tasks::{self, Subtask, TaskRow},
@@ -62,6 +62,7 @@ pub struct Detail {
     pub task: TaskRow,
     pub body: String,
     pub subtasks: Vec<Subtask>,
+    pub ideas: Vec<LinkedIdea>,
     /// İşin projesinin sütunları ve alanları; projesiz işte boştur.
     pub columns: Vec<ColumnRow>,
     pub fields: Vec<Field>,
@@ -87,6 +88,7 @@ impl Detail {
         Ok(Some(Self {
             body: body.unwrap_or_default(),
             subtasks: tasks::subtasks(pool, id).await?,
+            ideas: ideas::of_task(pool, id).await?,
             values: fields::values(pool, &[id]).await?,
             columns,
             fields,

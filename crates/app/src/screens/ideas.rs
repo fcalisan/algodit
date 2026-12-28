@@ -2,7 +2,7 @@
 
 use algodit_core::db::{
     board::Edit,
-    ideas::{IdeaEdit, IdeaRow},
+    ideas::{IdeaEdit, IdeaRow, LinkedTask},
     projects::ProjectRow,
 };
 use gpui_kit::{
@@ -15,9 +15,9 @@ use gpui_kit::{
 use crate::{
     components::{
         bevel::Bevel as _,
-        controls::{button, text_field},
+        controls::{button, chip, text_field},
         dropdown::dropdown,
-        window_frame::child_window,
+        window_frame::{child_window, small_close},
     },
     screens::{
         Shell,
@@ -322,7 +322,7 @@ impl Shell {
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
         let model = self.model.read(cx);
-        model.open_idea(id)?;
+        let tasks = model.open_idea(id)?.tasks.clone();
         let idea = model.idea(id)?.clone();
         let skin = cx.skin();
         let (gap, pad) = (skin.gap(), skin.pad());
@@ -342,7 +342,8 @@ impl Shell {
                 .flex_col()
                 .gap(gap)
                 .children(self.title_and_body(cx))
-                .child(self.idea_projects(&idea, cx)),
+                .child(self.idea_projects(&idea, cx))
+                .child(self.idea_tasks(id, &tasks, cx)),
         )
         .child(self.idea_buttons(&idea, cx));
         Some(content.into_any_element())
@@ -382,6 +383,73 @@ impl Shell {
         .items(names)
         .multiple(linked);
         row.child(div().flex_1().min_w_0().child(list))
+    }
+
+    /// Fikrin bağlı olduğu işler; tıklanınca açılır.
+    fn idea_tasks(
+        &self,
+        idea: i64,
+        tasks: &[LinkedTask],
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
+        let shell = cx.entity();
+        let linked: Vec<_> = tasks
+            .iter()
+            .map(|task| {
+                let (id, shell) = (task.id, shell.clone());
+                div()
+                    .min_w_0()
+                    .flex()
+                    .items_center()
+                    .gap(px(4.))
+                    .child(
+                        div()
+                            .id(("fikir-isi", id as u64))
+                            .role(Role::Button)
+                            .aria_label(format!("İşi aç: {}", task.title))
+                            .min_w_0()
+                            .max_w(px(220.))
+                            .cursor_pointer()
+                            .when(task.done, |this| this.line_through())
+                            .child(chip(task.title.clone(), None, cx))
+                            .on_click(cx.listener(move |this, _, window, cx| {
+                                this.open_task(id, window, cx);
+                            }))
+                            .test_support(),
+                    )
+                    .child(small_close(
+                        ("fikir-isi-ayir", id as u64),
+                        format!("Bağı kaldır: {}", task.title),
+                        cx,
+                        move |_, cx| {
+                            shell.update(cx, |this, cx| this.link_task(idea, id, false, cx));
+                        },
+                    ))
+            })
+            .collect();
+        div()
+            .flex_none()
+            .flex()
+            .items_center()
+            .gap_2()
+            .child("İşler:")
+            .child(
+                div()
+                    .id("fikir-isleri")
+                    .flex_1()
+                    .min_w_0()
+                    .max_h(px(52.))
+                    .overflow_y_scroll()
+                    .flex()
+                    .flex_wrap()
+                    .gap(px(6.))
+                    .children(linked),
+            )
+            .child(button("fikir-ise-bagla", "İşe bağla").on_click(cx.listener(
+                move |this, _, window, cx| {
+                    this.open_search(Some(idea), window, cx);
+                },
+            )))
     }
 
     fn idea_buttons(&self, idea: &IdeaRow, cx: &mut Context<Self>) -> impl IntoElement + use<> {

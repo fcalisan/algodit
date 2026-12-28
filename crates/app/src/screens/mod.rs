@@ -9,6 +9,7 @@ mod ideas;
 mod note_images;
 mod overlay;
 mod project;
+mod search;
 mod settings;
 mod today;
 
@@ -44,6 +45,7 @@ actions!(
         ShowIdeas,
         ShowSettings,
         ShowDetail,
+        OpenSearch,
         CloseOverlay
     ]
 );
@@ -88,6 +90,7 @@ pub fn bind_keys(cx: &mut App) {
         KeyBinding::new("cmd-4", ShowIdeas, None),
         KeyBinding::new("cmd-5", ShowSettings, None),
         KeyBinding::new("cmd-i", ShowDetail, None),
+        KeyBinding::new("cmd-o", OpenSearch, None),
         KeyBinding::new("escape", CloseOverlay, None),
     ]);
     dropdown::bind_keys(cx);
@@ -106,9 +109,12 @@ pub fn bind_keys(cx: &mut App) {
     cx.on_action(|_: &CloseOverlay, cx| {
         in_main_window(cx, |shell, window, cx| {
             if !shell.close_preview(window, cx) {
-                shell.close_overlay(window, cx);
+                shell.cancel_overlay(window, cx);
             }
         });
+    });
+    cx.on_action(|_: &OpenSearch, cx| {
+        in_main_window(cx, |shell, window, cx| shell.open_search(None, window, cx));
     });
     cx.on_action(|_: &ShowDetail, cx| {
         in_main_window(cx, |shell, window, cx| {

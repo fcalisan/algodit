@@ -8,8 +8,8 @@ use gpui_kit::{
 };
 
 use super::{
-    CloseOverlay, CloseWindow, NewTask, ShowBoard, ShowDetail, ShowFocus, ShowIdeas, ShowSettings,
-    ShowToday,
+    CloseOverlay, CloseWindow, NewTask, OpenSearch, ShowBoard, ShowDetail, ShowFocus, ShowIdeas,
+    ShowSettings, ShowToday,
 };
 use crate::{
     components::{controls::text_field, window_frame::child_window},
@@ -92,6 +92,7 @@ impl Render for Capture {
             // Yakalanmayan kısayol arkadaki ana pencereyi değiştirirdi.
             .on_action(|_: &NewTask, _, _| {})
             .on_action(|_: &ShowDetail, _, _| {})
+            .on_action(|_: &OpenSearch, _, _| {})
             .on_action(|_: &ShowToday, _, _| {})
             .on_action(|_: &ShowBoard, _, _| {})
             .on_action(|_: &ShowFocus, _, _| {})

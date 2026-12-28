@@ -92,6 +92,15 @@ Aklına geleni **Fikirler** ekranına yazıp `Enter`'a basarsın, sonra detaylan
 
 - Fikir tek projeye bağlıysa iş o projenin ilk sütununa, değilse **Bugün**'e gider. Nereye gideceği düğmelerin yanında yazar.
 - Birden çok projeye bağlı fikir işe çevrilince proje bağları silinir, çünkü bir iş tek projede durur.
+- **İşe bağla** fikri var olan işlere bağlar. Bağlı fikirler işin detayında görünür, tıklayınca açılır. Fikir işe çevrilince bu bağlar da silinir.
+
+### Arama
+
+`⌘O` işleri, fikirleri ve projeleri tek kutuda arar; başlığa da nota da bakar. Ok tuşlarıyla seçip `Enter`'a basarsın: iş ve fikir kendi penceresinde, proje Board'da açılır.
+
+- Önce başlığında, sonra yalnızca notunda geçenler gelir. En çok 20 sonuç görünür.
+- Büyük küçük harf ve `ı` ile `i` ayrılmaz: `ışık` yazınca `IŞIK` da bulunur.
+- Biten ve ileri tarihli işler de bulunur, alt işler aranmaz.
 
 ### Kısayollar
 
@@ -99,6 +108,7 @@ Aklına geleni **Fikirler** ekranına yazıp `Enter`'a basarsın, sonra detaylan
 |---|---|
 | `⌘1` `⌘2` `⌘3` `⌘4` `⌘5` | Bugün, Board, Odak, Fikirler, Ayarlar |
 | `⌃⌥F` | Her programdayken hızlı fikir |
+| `⌘O` | Ara |
 | `⌘N` | Yeni iş; Fikirler'de yeni fikir |
 | `⌘I` | Seçili işin ya da fikrin detayı; not yazarken eğik yazı |
 | `⌘B` `⌘U` `⌘⇧X` `⌘E` | Notta kalın, altı çizili, üstü çizili, kod |

@@ -26,11 +26,27 @@ impl IdeaRow {
     }
 }
 
-/// Penceresi açık olan fikir. Başlığı ve bağları listede durur.
-#[derive(Clone, Debug, FromRow)]
+/// Penceresi açık olan fikir. Başlığı ve projeleri listede durur.
+#[derive(Clone, Debug)]
 pub struct OpenIdea {
     pub id: i64,
     pub body: String,
+    pub tasks: Vec<LinkedTask>,
+}
+
+/// Fikrin bağlı olduğu iş.
+#[derive(Clone, Debug, FromRow)]
+pub struct LinkedTask {
+    pub id: i64,
+    pub title: String,
+    pub done: bool,
+}
+
+/// İşe bağlı fikir.
+#[derive(Clone, Debug, FromRow)]
+pub struct LinkedIdea {
+    pub id: i64,
+    pub title: String,
 }
 
 /// Fikirler ekranından gelen değişiklik.
@@ -50,7 +66,12 @@ pub enum IdeaEdit {
         project: i64,
         linked: bool,
     },
-    /// Notu işe geçirir, sonra fikri siler.
+    SetTask {
+        idea: i64,
+        task: i64,
+        linked: bool,
+    },
+    /// Notu işe geçirir, sonra fikri siler. İşlerle bağı da silinir.
     ToTask {
         idea: i64,
         draft: Draft,
@@ -73,10 +94,33 @@ pub async fn all(pool: &PgPool) -> Result<Vec<IdeaRow>, Error> {
 }
 
 pub async fn open(pool: &PgPool, id: i64) -> Result<Option<OpenIdea>, Error> {
-    sqlx::query_as("SELECT id, body_md AS body FROM ideas WHERE id = $1")
+    let body = sqlx::query_scalar("SELECT body_md FROM ideas WHERE id = $1")
         .bind(id)
         .fetch_optional(pool)
-        .await
+        .await?;
+    let Some(body) = body else {
+        return Ok(None);
+    };
+    let tasks = sqlx::query_as(
+        "SELECT t.id, t.title, t.completed_at IS NOT NULL AS done
+         FROM idea_links l JOIN tasks t ON t.id = l.task_id
+         WHERE l.idea_id = $1 ORDER BY t.id",
+    )
+    .bind(id)
+    .fetch_all(pool)
+    .await?;
+    Ok(Some(OpenIdea { id, body, tasks }))
+}
+
+pub async fn of_task(pool: &PgPool, task: i64) -> Result<Vec<LinkedIdea>, Error> {
+    sqlx::query_as(
+        "SELECT i.id, i.title
+         FROM idea_links l JOIN ideas i ON i.id = l.idea_id
+         WHERE l.task_id = $1 ORDER BY i.id",
+    )
+    .bind(task)
+    .fetch_all(pool)
+    .await
 }
 
 impl IdeaEdit {
@@ -115,6 +159,23 @@ impl IdeaEdit {
                 "DELETE FROM idea_links WHERE idea_id = $1 AND project_id = $2",
                 idea,
                 project
+            ),
+            Self::SetTask {
+                idea,
+                task,
+                linked: true,
+            } => run!(
+                pool,
+                "INSERT INTO idea_links (idea_id, task_id) VALUES ($1, $2)
+                 ON CONFLICT DO NOTHING",
+                idea,
+                task
+            ),
+            Self::SetTask { idea, task, .. } => run!(
+                pool,
+                "DELETE FROM idea_links WHERE idea_id = $1 AND task_id = $2",
+                idea,
+                task
             ),
             Self::ToTask {
                 idea,
