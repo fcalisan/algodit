@@ -22,10 +22,8 @@ use crate::{
         note_toolbar::note_toolbar,
         window_frame::{child_window, small_close},
     },
-    screens::{
-        Shell,
-        overlay::{Kind, Slot},
-    },
+    model::Model,
+    screens::{Shell, overlay::Slot},
     theme::ActiveSkin as _,
 };
 
@@ -73,7 +71,7 @@ impl Shell {
         Some(content.into_any_element())
     }
 
-    fn title_and_body(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
+    pub(super) fn title_and_body(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let roles = cx.skin().roles;
         let overlay = self.overlay.as_ref();
         let title = overlay.and_then(|overlay| overlay.input(Slot::Title));
@@ -475,8 +473,7 @@ impl Shell {
             )
     }
 
-    pub(super) fn delete_window(&self, id: i64, cx: &mut Context<Self>) -> AnyElement {
-        let pad = cx.skin().pad();
+    pub(super) fn delete_task_window(&self, id: i64, cx: &mut Context<Self>) -> AnyElement {
         let task = self.model.read(cx).task(id);
         let title = task.map(|task| task.title.clone()).unwrap_or_default();
         let subtasks = task.map_or(0, |task| task.subtasks);
@@ -485,8 +482,21 @@ impl Shell {
             (true, count) => format!("Notları ve {count} alt işi de silinir."),
             (false, count) => format!("{count} alt işi de silinir."),
         };
+        let message = format!("“{title}” silinsin mi? {loss}");
+        self.confirm_delete("İşi sil", message, move |model| model.delete_task(id), cx)
+    }
+
+    /// Silmeden önce sorulan pencere.
+    pub(super) fn confirm_delete(
+        &self,
+        title: &'static str,
+        message: String,
+        delete: impl Fn(&mut Model) + 'static,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let pad = cx.skin().pad();
         let shell = cx.entity();
-        child_window("İşi sil", cx, move |window, cx| {
+        child_window(title, cx, move |window, cx| {
             shell.update(cx, |this, cx| this.close_overlay(window, cx));
         })
         .w(px(440.))
@@ -496,7 +506,7 @@ impl Shell {
                 .flex()
                 .flex_col()
                 .gap(pad)
-                .child(format!("“{title}” silinsin mi? {loss}"))
+                .child(message)
                 .child(
                     div()
                         .flex()
@@ -507,12 +517,8 @@ impl Shell {
                         ))
                         .child(button("sil-onay", "Sil").primary().on_click(cx.listener(
                             move |this, _, window, cx| {
-                                debug_assert!(matches!(
-                                    this.overlay.as_ref().map(|o| o.kind),
-                                    Some(Kind::DeleteTask(_))
-                                ));
                                 this.close_overlay(window, cx);
-                                this.model.update(cx, |model, _| model.delete_task(id));
+                                this.model.update(cx, |model, _| delete(model));
                             },
                         ))),
                 ),

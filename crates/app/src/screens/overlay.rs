@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet};
 
 use algodit_core::{
     day::{format_day, parse_day},
-    db::board::Edit,
+    db::{board::Edit, ideas::IdeaEdit, recorder::Shown},
     fields::{Field, FieldKind, Value, format_number, parse_names, parse_number, parse_range},
     images,
     task::{format_estimate, parse_estimate},
@@ -23,7 +23,7 @@ use gpui_kit::{
 
 use crate::{
     components::controls::checkbox_face,
-    model::today,
+    model::{TypedKey, today},
     screens::{Screen, Shell, note_images::Preview},
     theme::ActiveSkin as _,
 };
@@ -55,6 +55,9 @@ pub(super) enum Kind {
     Task(i64),
     /// Notu ya da alt işi olan iş silinmeden önce sorulur.
     DeleteTask(i64),
+    Idea(i64),
+    /// Notu olan fikir silinmeden önce sorulur.
+    DeleteIdea(i64),
     NewProject,
     Project(i64),
 }
@@ -116,7 +119,14 @@ impl Shell {
     pub(super) fn open_task(&mut self, id: i64, window: &mut Window, cx: &mut Context<Self>) {
         self.open_overlay(Kind::Task(id), window, cx);
         // Kutular, iş okununca `sync_overlay` içinde kurulur.
-        self.model.update(cx, |model, _| model.show_task(Some(id)));
+        self.model
+            .update(cx, |model, _| model.show(Some(Shown::Task(id))));
+    }
+
+    pub(super) fn open_idea(&mut self, id: i64, window: &mut Window, cx: &mut Context<Self>) {
+        self.open_overlay(Kind::Idea(id), window, cx);
+        self.model
+            .update(cx, |model, _| model.show(Some(Shown::Idea(id))));
     }
 
     pub(super) fn open_overlay(&mut self, kind: Kind, window: &mut Window, cx: &mut Context<Self>) {
@@ -146,15 +156,15 @@ impl Shell {
         let Some(overlay) = &self.overlay else {
             return;
         };
-        let is_task = matches!(overlay.kind, Kind::Task(_));
+        let shows = matches!(overlay.kind, Kind::Task(_) | Kind::Idea(_));
         for slot in overlay.dirty.clone() {
             self.commit(slot, window, cx);
         }
         self.overlay = None;
         self.model.update(cx, |model, _| {
             model.flush_typed();
-            if is_task {
-                model.show_task(None);
+            if shows {
+                model.show(None);
             }
         });
         self.focus_screen_keys(window, cx);
@@ -181,6 +191,7 @@ impl Shell {
     pub(super) fn sync_overlay(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         match self.overlay.as_ref().map(|overlay| overlay.kind) {
             Some(Kind::Task(id)) => self.sync_task(id, window, cx),
+            Some(Kind::Idea(id)) => self.sync_idea(id, window, cx),
             Some(Kind::Project(id)) => self.sync_project(id, window, cx),
             _ => {}
         }
@@ -243,9 +254,17 @@ impl Shell {
             .lines
             .retain(|slot, _| !matches!(slot, Slot::Value(field) if !known(*field)));
         overlay.sliders.retain(|field, _| known(*field));
+        self.sync_note(&detail.body, window, cx);
+    }
 
+    /// Not editörünü bir kez kurar. Not, pencerenin gösterdiği işe ya da fikre yazılır.
+    pub(super) fn sync_note(&mut self, note: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(overlay) = &mut self.overlay else {
+            return;
+        };
+        let kind = overlay.kind;
         if overlay.body.is_none() {
-            let note = Node::from_markdown(&detail.body);
+            let note = Node::from_markdown(note);
             let body = cx.new(|cx| {
                 let mut editor = EditorView::new(note, cx.skin().editor(), cx);
                 editor.set_accessible_label("Notlar", cx);
@@ -264,12 +283,11 @@ impl Shell {
                                 cx: &mut Context<Self>| match event {
                 // Açılışta gelmez: not yalnızca değiştirilince yazılır.
                 EditorEvent::Changed => {
-                    let edit = Edit::SetBody {
-                        task: id,
-                        body: body.read(cx).doc().to_markdown(),
-                    };
-                    this.model
-                        .update(cx, |model, cx| model.edit_typed(("not", id, 0), edit, cx));
+                    let text = body.read(cx).doc().to_markdown();
+                    if let Some((key, edit)) = note_edit(kind, text) {
+                        this.model
+                            .update(cx, |model, cx| model.edit_typed(key, edit, cx));
+                    }
                 }
                 EditorEvent::LinkClicked(url) if is_web_link(url) => cx.open_url(url),
                 EditorEvent::ImageWanted => this.pick_images(window, cx),
@@ -494,7 +512,7 @@ impl Shell {
         &self,
         slot: Slot,
         cx: &Context<Self>,
-    ) -> Result<Option<(crate::model::TypedKey, Edit)>, &'static str> {
+    ) -> Result<Option<(TypedKey, Edit)>, &'static str> {
         let Some(overlay) = &self.overlay else {
             return Ok(None);
         };
@@ -504,13 +522,17 @@ impl Shell {
         let text = input.read(cx).value().trim().to_owned();
         Ok(match (overlay.kind, slot) {
             (
-                Kind::Task(_) | Kind::Project(_),
+                Kind::Task(_) | Kind::Idea(_) | Kind::Project(_),
                 Slot::Title | Slot::ProjectName | Slot::Column(_),
             ) if text.is_empty() => {
                 return Err("Ad boş kalamaz; eskisi duruyor.");
             }
             (Kind::Task(task), Slot::Title) => {
                 Some((("baslik", task, 0), Edit::SetTitle { task, title: text }))
+            }
+            (Kind::Idea(idea), Slot::Title) => {
+                let edit = IdeaEdit::SetTitle { idea, title: text };
+                Some((("fikir", idea, 0), Edit::Idea(edit)))
             }
             (Kind::Task(task), Slot::Estimate) => {
                 let estimate = parse_estimate(&text)
@@ -623,7 +645,9 @@ impl Shell {
     ) -> Option<AnyElement> {
         let content = match self.overlay.as_ref()?.kind {
             Kind::Task(id) => self.task_window(id, window, cx)?,
-            Kind::DeleteTask(id) => self.delete_window(id, cx),
+            Kind::DeleteTask(id) => self.delete_task_window(id, cx),
+            Kind::Idea(id) => self.idea_window(id, window, cx)?,
+            Kind::DeleteIdea(id) => self.delete_idea_window(id, cx),
             Kind::NewProject => self.new_project_window(cx),
             Kind::Project(id) => self.project_window(id, window, cx)?,
         };
@@ -641,6 +665,18 @@ impl Shell {
                 .focus_trap("pencere", &self.overlay_focus)
                 .into_any_element(),
         )
+    }
+}
+
+/// Notu sahibine yazan değişiklik.
+fn note_edit(kind: Kind, body: String) -> Option<(TypedKey, Edit)> {
+    match kind {
+        Kind::Task(task) => Some((("not", task, 0), Edit::SetBody { task, body })),
+        Kind::Idea(idea) => {
+            let edit = IdeaEdit::SetBody { idea, body };
+            Some((("fikir-notu", idea, 0), Edit::Idea(edit)))
+        }
+        _ => None,
     }
 }
 

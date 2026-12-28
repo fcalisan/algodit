@@ -8,6 +8,7 @@ use sqlx::PgPool;
 use super::{
     Error,
     fields::{self, Values},
+    ideas::IdeaEdit,
     projects::{self, ColumnRow, ProjectRow, View},
     run, secs,
     tasks::{self, Subtask, TaskRow},
@@ -98,7 +99,7 @@ impl Detail {
     }
 }
 
-/// Board ve detay ekranından gelen değişiklik.
+/// Board, detay ve fikir ekranlarından gelen değişiklik.
 #[derive(Clone, Debug)]
 pub enum Edit {
     AddProject(String),
@@ -190,6 +191,8 @@ pub enum Edit {
         field: i64,
         value: Option<Value>,
     },
+
+    Idea(IdeaEdit),
 }
 
 impl Edit {
@@ -298,6 +301,8 @@ impl Edit {
             Self::SetValue { task, field, value } => {
                 fields::set_value(pool, *task, *field, value.as_ref()).await
             }
+
+            Self::Idea(edit) => edit.apply(pool).await,
         }
     }
 }

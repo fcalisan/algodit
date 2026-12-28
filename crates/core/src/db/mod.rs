@@ -3,6 +3,7 @@
 pub mod board;
 pub mod fields;
 pub mod focus;
+pub mod ideas;
 pub mod projects;
 pub mod recorder;
 pub mod settings;

@@ -1,11 +1,12 @@
-//! Board ve iş detayının model yöntemleri.
+//! Board, iş detayı ve fikirlerin model yöntemleri.
 
 use std::time::Duration;
 
 use algodit_core::{
     db::{
         board::{Board, Detail, Edit},
-        recorder::Change,
+        ideas::{IdeaEdit, IdeaRow, OpenIdea},
+        recorder::{Change, Shown},
         tasks::TaskRow,
     },
     task::Draft,
@@ -28,6 +29,29 @@ impl Model {
     /// Detayı `id` işine ait olarak okunduysa döner.
     pub fn detail(&self, id: i64) -> Option<&Detail> {
         self.data.detail.as_ref().filter(|d| d.task.id == id)
+    }
+
+    pub fn idea(&self, id: i64) -> Option<&IdeaRow> {
+        self.data.ideas.iter().find(|idea| idea.id == id)
+    }
+
+    /// Notu `id` fikrine ait olarak okunduysa döner.
+    pub fn open_idea(&self, id: i64) -> Option<&OpenIdea> {
+        self.data.idea.as_ref().filter(|idea| idea.id == id)
+    }
+
+    /// `title` hızlı ekleme satırı gibi okunur: `Rapor yaz 40dk` süresiyle iş
+    /// olur. Boş başlıkta hiçbir şey yapmaz.
+    pub fn idea_to_task(&mut self, id: i64, title: &str) {
+        let (Some(idea), Some(draft)) = (self.idea(id), self.parse(title)) else {
+            return;
+        };
+        let edit = IdeaEdit::ToTask {
+            idea: id,
+            draft,
+            project: idea.target(),
+        };
+        self.edit(Edit::Idea(edit));
     }
 
     /// İşi okunmuş bütün listelerde arar.
@@ -65,9 +89,10 @@ impl Model {
         !self.typed.is_empty()
     }
 
-    pub fn show_task(&mut self, id: Option<i64>) {
+    /// Penceresi açılan işin ya da fikrin ayrıntısını okutur.
+    pub fn show(&mut self, shown: Option<Shown>) {
         self.flush_typed();
-        self.change(Change::ShowTask(id));
+        self.change(Change::Show(shown));
     }
 
     pub fn add_card(&mut self, column: i64, draft: Draft) {

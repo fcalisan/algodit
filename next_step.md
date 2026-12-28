@@ -1,14 +1,14 @@
 # Sıradaki adım: Aşama 4, Fikir bulutu ve challenge
 
-**Buradan başla:** aşağıdaki [3 kararı](#önce-3-karar) Fatih'e sor, "öyle olsun" derse Adım 1'e geç.
+**Buradan başla:** [Adım 2: Hızlı yakalama](#adım-2-hızlı-yakalama), önce oradaki 5 dakikalık deneme.
 
-**Durum (28 Aralık 2026):** Aşama 1, 2 ve 3 bitti. Kodun son hali `83c5792` (resim önizlemesi), hiçbir şey push edilmedi. Aşama 4'ün kodu başlamadı.
+**Durum (28 Aralık 2026):** Aşama 1, 2 ve 3 bitti. Aşama 4'te Adım 1 (Fikirler) bitti, gerçek pencerede denendi. Hiçbir şey push edilmedi, yeni paket yapılmadı.
 
 **Süre:** toplam 45-75 dakika Claude çalışması, kaba tahmin. Fatih'in deneme ve karar zamanı buna dahil değil.
 
 | Adım | Sonunda ne çalışır | Süre |
 |---|---|---|
-| 1. Fikirler | Fikir yazılır, notu tutulur, projeye bağlanır, işe çevrilir | 15-25 dk |
+| 1. Fikirler ✓ | Fikir yazılır, notu tutulur, projeye bağlanır, işe çevrilir | 15-25 dk |
 | 2. Hızlı yakalama | Başka programdayken kısayolla fikir yazılır | 10-15 dk |
 | 3. Günün görevleri | Her gün 3 küçük görev, bitince bonus puan | 10-15 dk |
 | 4. `⌘O` arama | İş, fikir ve proje tek kutudan bulunur | 5-10 dk |
@@ -28,9 +28,11 @@ Aşağıdaki iki SQL parçası test veritabanında bir transaction içinde denen
 
 İlk yol haritasındaki karar: `ideas` ve `idea_links` tabloları, her yerden açılan kısayol, tek tıkla işe çevirme, `⌘O` arama, bonus puan.
 
-## Önce 3 karar
+## 3 karar
 
-| Soru | Öneri | Neden | Başka seçenek |
+Fatih 28 Aralık 2026'da üç öneriyi de seçti.
+
+| Soru | Seçilen | Neden | Başka seçenek |
 |---|---|---|---|
 | Fikir yazma kısayolu ne olsun? | `⌃⌥F` | Sık kullanılan bir kısayol değil. `⌃⌥Boşluk` macOS'ta klavye dilini değiştirir | Fatih'in seçeceği başka tuş |
 | İşe çevrilen fikre ne olsun? | Listeden kalkar; başlığı ve notu işe geçer | Aynı not iki yerde durup ayrışmaz | Fikir "işe çevrildi" diye soluk kalır (ek kolon ister) |
@@ -38,7 +40,7 @@ Aşağıdaki iki SQL parçası test veritabanında bir transaction içinde denen
 
 İkinci öneride fikrin **işlerle** olan bağları silinir, çünkü iş ile iş arasında bağ yok. Proje bağı kaybolmaz.
 
-Bir de alışkanlık değişiyor: Fikirler sekmesi `⌘4` olur, Ayarlar `⌘4`'ten `⌘5`'e kayar. Fatih istemezse Fikirler `⌘5` olur, Ayarlar yerinde kalır.
+Bir de alışkanlık değişti: Fikirler sekmesi `⌘4` oldu, Ayarlar `⌘4`'ten `⌘5`'e kaydı. Fatih istemezse Fikirler `⌘5` olur, Ayarlar `⌘4`'e döner.
 
 ---
 

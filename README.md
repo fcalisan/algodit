@@ -66,19 +66,28 @@ Pencereyi kapatınca sayaç menü çubuğunda sürer. Program kapanırsa oturum 
 - Resimler `~/Library/Application Support/Algodit/resimler` klasöründe durur, notta yalnızca adresleri yazar. **Veritabanını yedeklerken bu klasörü de kopyala.** Nottan silinen resmin dosyası klasörde kalır.
 - Notlar veritabanında Markdown olarak durur. Art arda boş satırlar kayıtta tek boşluğa iner.
 
+### Fikirler
+
+Aklına geleni **Fikirler** ekranına yazıp `Enter`'a basarsın, sonra detaylandırırsın. Fikre çift tıklayınca notu ve projeleri açılır; not, iş detayındaki editörün aynısıdır.
+
+**İşe çevir** fikri listeden kaldırır, notuyla birlikte iş yapar. Başlık hızlı ekleme satırı gibi okunur: `Rapor yaz 40dk` adlı fikir 40 dakikalık iş olur.
+
+- Fikir tek projeye bağlıysa iş o projenin ilk sütununa, değilse **Bugün**'e gider. Nereye gideceği düğmelerin yanında yazar.
+- Birden çok projeye bağlı fikir işe çevrilince proje bağları silinir, çünkü bir iş tek projede durur.
+
 ### Kısayollar
 
 | Tuş | Ne yapar |
 |---|---|
-| `⌘1` `⌘2` `⌘3` `⌘4` | Bugün, Board, Odak, Ayarlar |
-| `⌘N` | Yeni iş |
-| `⌘I` | Seçili işin detayı; not yazarken eğik yazı |
+| `⌘1` `⌘2` `⌘3` `⌘4` `⌘5` | Bugün, Board, Odak, Fikirler, Ayarlar |
+| `⌘N` | Yeni iş; Fikirler'de yeni fikir |
+| `⌘I` | Seçili işin ya da fikrin detayı; not yazarken eğik yazı |
 | `⌘B` `⌘U` `⌘⇧X` `⌘E` | Notta kalın, altı çizili, üstü çizili, kod |
 | `⌘⌥1` `⌘⌥2` `⌘⌥3` | Notta başlık |
 | `⌘⌥4` `⌘⌥5` `⌘⌥6` | Notta yapılacak, madde, numara |
 | `⌘Enter` | Nottaki yapılacağı işaretle |
 | `⌫`, `Enter`, `Esc` | Seçili resmi sil, altına yaz, seçimi bırak (önizleme açıksa `Esc` onu kapatır) |
-| Ok tuşları, `Enter`, `Boşluk` | Seç, başlat, bitir |
+| Ok tuşları, `Enter`, `Boşluk` | Seç, başlat, bitir; Fikirler'de `Enter` fikri açar |
 | `Esc` | Açık pencereyi kapat |
 | `⌘W`, `⌘Q` | Pencereyi kapat, çık |
 

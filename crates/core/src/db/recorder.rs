@@ -9,11 +9,19 @@ use super::{
     Error,
     board::{Board, Detail, Edit},
     focus,
+    ideas::{self, IdeaRow, OpenIdea},
     projects::{self, CategoryRow, ProjectRow},
     settings,
     tasks::{self, RhythmRow, TaskRow},
 };
 use crate::{settings::Settings, task::Draft};
+
+/// Penceresi açık olan iş ya da fikir. Ayrıntısı yalnızca bunun için okunur.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Shown {
+    Task(i64),
+    Idea(i64),
+}
 
 #[derive(Clone, Debug)]
 pub enum Change {
@@ -28,8 +36,8 @@ pub enum Change {
         extra: Duration,
     },
     Edit(Edit),
-    /// Detayı açık olan iş. Değişiklik değildir, neyin okunacağını seçer.
-    ShowTask(Option<i64>),
+    /// Değişiklik değildir, neyin ayrıntısının okunacağını seçer.
+    Show(Option<Shown>),
 
     StartSession {
         task_id: i64,
@@ -71,11 +79,12 @@ pub struct Snapshot {
     /// En son açılan proje. Hiç proje yoksa boştur.
     pub board: Option<Board>,
     pub detail: Option<Detail>,
+    pub ideas: Vec<IdeaRow>,
+    pub idea: Option<OpenIdea>,
 }
 
 impl Snapshot {
-    /// `detail`, detayı açık olan iştir.
-    pub async fn load(pool: &PgPool, detail: Option<i64>) -> Result<Self, Error> {
+    pub async fn load(pool: &PgPool, shown: Option<Shown>) -> Result<Self, Error> {
         let (projects, open) = projects::all(pool).await?;
         let open = projects.iter().find(|project| Some(project.id) == open);
         Ok(Self {
@@ -83,10 +92,15 @@ impl Snapshot {
                 Some(project) => Some(Board::load(pool, project.clone()).await?),
                 None => None,
             },
-            detail: match detail {
-                Some(id) => Detail::load(pool, id).await?,
-                None => None,
+            detail: match shown {
+                Some(Shown::Task(id)) => Detail::load(pool, id).await?,
+                _ => None,
             },
+            idea: match shown {
+                Some(Shown::Idea(id)) => ideas::open(pool, id).await?,
+                _ => None,
+            },
+            ideas: ideas::all(pool).await?,
             projects,
             categories: projects::categories(pool).await?,
             tasks: tasks::today(pool).await?,
@@ -101,7 +115,7 @@ pub struct Recorder {
     pool: PgPool,
     /// Son başlayan oturum. Mola da bu oturuma yazılır.
     session: Option<i64>,
-    detail: Option<i64>,
+    shown: Option<Shown>,
 }
 
 impl Recorder {
@@ -109,7 +123,7 @@ impl Recorder {
         Self {
             pool,
             session,
-            detail: None,
+            shown: None,
         }
     }
 
@@ -121,8 +135,8 @@ impl Recorder {
             Change::DeleteTask(id) => tasks::delete(pool, *id).await,
             Change::ExtendTask { task_id, extra } => tasks::extend(pool, *task_id, *extra).await,
             Change::Edit(edit) => edit.apply(pool).await,
-            Change::ShowTask(id) => {
-                self.detail = *id;
+            Change::Show(shown) => {
+                self.shown = *shown;
                 Ok(())
             }
             Change::StartSession { task_id, planned } => {
@@ -145,7 +159,7 @@ impl Recorder {
     }
 
     pub async fn snapshot(&self) -> Result<Snapshot, Error> {
-        Snapshot::load(&self.pool, self.detail).await
+        Snapshot::load(&self.pool, self.shown).await
     }
 }
 

@@ -4,6 +4,7 @@ mod board;
 mod connection;
 mod detail;
 mod focus;
+mod ideas;
 mod note_images;
 mod overlay;
 mod project;
@@ -24,7 +25,7 @@ use crate::{
     },
     model::{Connection, Model, today},
     platform::window::in_main_window,
-    screens::{board::BoardState, overlay::Overlay, settings::SettingsForm},
+    screens::{board::BoardState, ideas::IdeasState, overlay::Overlay, settings::SettingsForm},
 };
 
 actions!(
@@ -36,6 +37,7 @@ actions!(
         ShowToday,
         ShowBoard,
         ShowFocus,
+        ShowIdeas,
         ShowSettings,
         ShowDetail,
         CloseOverlay
@@ -47,6 +49,7 @@ pub enum Screen {
     Today,
     Board,
     Focus,
+    Ideas,
     Settings,
 }
 
@@ -59,6 +62,7 @@ pub struct Shell {
     list_scroll: ScrollHandle,
     quick_add: Entity<InputState>,
     board: BoardState,
+    ideas: IdeasState,
     overlay: Option<Overlay>,
     overlay_focus: FocusHandle,
     extra_minutes: Entity<InputState>,
@@ -75,7 +79,8 @@ pub fn bind_keys(cx: &mut App) {
         KeyBinding::new("cmd-1", ShowToday, None),
         KeyBinding::new("cmd-2", ShowBoard, None),
         KeyBinding::new("cmd-3", ShowFocus, None),
-        KeyBinding::new("cmd-4", ShowSettings, None),
+        KeyBinding::new("cmd-4", ShowIdeas, None),
+        KeyBinding::new("cmd-5", ShowSettings, None),
         KeyBinding::new("cmd-i", ShowDetail, None),
         KeyBinding::new("escape", CloseOverlay, None),
     ]);
@@ -86,6 +91,7 @@ pub fn bind_keys(cx: &mut App) {
     cx.on_action(|_: &ShowToday, cx| show_screen(Screen::Today, cx));
     cx.on_action(|_: &ShowBoard, cx| show_screen(Screen::Board, cx));
     cx.on_action(|_: &ShowFocus, cx| show_screen(Screen::Focus, cx));
+    cx.on_action(|_: &ShowIdeas, cx| show_screen(Screen::Ideas, cx));
     cx.on_action(|_: &ShowSettings, cx| show_screen(Screen::Settings, cx));
     // Odak silinen bir düğmede kalmış olsa da Escape en üstteki pencereyi kapatır.
     cx.on_action(|_: &CloseOverlay, cx| {
@@ -97,22 +103,27 @@ pub fn bind_keys(cx: &mut App) {
     });
     cx.on_action(|_: &ShowDetail, cx| {
         in_main_window(cx, |shell, window, cx| {
-            let id = match shell.screen {
-                Screen::Today => shell.selected,
-                Screen::Board => shell.board.selected,
-                _ => None,
-            };
-            if let Some(id) = id
-                && shell.overlay.is_none()
-            {
-                shell.open_task(id, window, cx);
+            if shell.overlay.is_some() {
+                return;
+            }
+            match shell.screen {
+                Screen::Today if let Some(id) = shell.selected => shell.open_task(id, window, cx),
+                Screen::Board if let Some(id) = shell.board.selected => {
+                    shell.open_task(id, window, cx);
+                }
+                Screen::Ideas if let Some(id) = shell.ideas.selected => {
+                    shell.open_idea(id, window, cx);
+                }
+                _ => {}
             }
         });
     });
     cx.on_action(|_: &NewTask, cx| {
         in_main_window(cx, |shell, window, cx| {
             let on_board = shell.screen == Screen::Board && shell.model.read(cx).board().is_some();
-            let (screen, input) = if on_board {
+            let (screen, input) = if shell.screen == Screen::Ideas {
+                (Screen::Ideas, shell.ideas.add.clone())
+            } else if on_board {
                 (Screen::Board, shell.board.add.clone())
             } else {
                 (Screen::Today, shell.quick_add.clone())
@@ -131,6 +142,7 @@ impl Shell {
     pub fn new(model: Entity<Model>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let quick_add = cx.new(|cx| InputState::new(window, cx).placeholder("Rapor yaz 40dk"));
         let add_card = cx.new(|cx| InputState::new(window, cx).placeholder("Rapor yaz 40dk"));
+        let add_idea = cx.new(|cx| InputState::new(window, cx).placeholder("Aklına ne geldi?"));
         let extra_minutes = cx.new(|cx| InputState::new(window, cx).default_value("15"));
         let settings = SettingsForm::new(window, cx);
 
@@ -153,6 +165,11 @@ impl Shell {
                     _ => {}
                 },
             ),
+            cx.subscribe_in(&add_idea, window, |this, _, event, window, cx| {
+                if matches!(event, InputEvent::PressEnter { .. }) {
+                    this.add_idea(window, cx);
+                }
+            }),
             cx.subscribe_in(&extra_minutes, window, |this, _, event, window, cx| {
                 if matches!(event, InputEvent::PressEnter { .. }) {
                     this.answer_not_done(window, cx);
@@ -172,6 +189,7 @@ impl Shell {
             list_scroll: ScrollHandle::new(),
             quick_add,
             board: BoardState::new(add_card, cx.focus_handle()),
+            ideas: IdeasState::new(add_idea, cx.focus_handle()),
             overlay: None,
             overlay_focus: cx.focus_handle(),
             extra_minutes,
@@ -203,6 +221,7 @@ impl Shell {
 
         let model = self.model.read(cx);
         self.board.sync(model.board());
+        self.ideas.sync(&model.data.ideas);
         let gone = |id| {
             !model
                 .data
@@ -249,6 +268,7 @@ impl Shell {
         match self.screen {
             Screen::Today => window.focus(&self.list_focus, cx),
             Screen::Board => window.focus(&self.board.focus, cx),
+            Screen::Ideas => window.focus(&self.ideas.focus, cx),
             _ => {}
         }
     }
@@ -270,6 +290,7 @@ impl Shell {
             ("sekme-bugun", "Bugün", Screen::Today),
             ("sekme-board", "Board", Screen::Board),
             ("sekme-odak", "Odak", Screen::Focus),
+            ("sekme-fikirler", "Fikirler", Screen::Ideas),
             ("sekme-ayarlar", "Ayarlar", Screen::Settings),
         ]
         .into_iter()
@@ -290,6 +311,7 @@ impl Shell {
         let mut cells = match self.screen {
             Screen::Focus => self.focus_status(cx),
             Screen::Board => self.board_status(cx),
+            Screen::Ideas => self.ideas_status(cx),
             _ => self.today_status(cx),
         };
         cells.push(format_day(today(), today()).into());
@@ -307,6 +329,7 @@ impl Render for Shell {
             Screen::Today => self.today_screen(cx).into_any_element(),
             Screen::Board => self.board_screen(cx),
             Screen::Focus => self.focus_screen(window, cx).into_any_element(),
+            Screen::Ideas => self.ideas_screen(cx).into_any_element(),
             Screen::Settings => self.settings_screen(cx).into_any_element(),
         };
         let tabs = self.tabs(cx);
