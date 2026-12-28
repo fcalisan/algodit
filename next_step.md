@@ -162,6 +162,15 @@ Erişilebilirlik izniyle öndeki pencerenin başlığı okunur (`objc2-applicati
 - Yeni paketten sonra Sistem Ayarları'nda izin açık görünüp çalışmayabilir. Denenir; öyleyse listeden silip yeniden eklemek README'ye yazılır. Program iznin düştüğünü ekranda söyler.
 - Okuma arka planda yapılır, en çok 1 saniye beklenir. Donmuş program Algodit'i dondurmamalı.
 
+**Durum:** kod bitti, izin **paketle henüz denenmedi**. Bilinenler:
+- Başlığı `core/src/editor_title.rs` ayırır, `platform/accessibility.rs` okur. Donmuş sahte bir pencere 0,5 saniyede bırakıldı, normal pencere 31 ms sürdü.
+- Antigravity IDE'nin başlığı `proje — sekme`. Sekme çoğu zaman dosya değildir ve uzantısı yoktur; uzantıya bakan kural projeyi kaçırıyordu. Bu editörde ilk parça proje sayılır (`PROJECT_FIRST`). Öteki editörlerde uzantı aranır ya da daha önce okunan proje tanınır.
+- İzni olmayan, ayrı kimlikli bir kopya süreyi saydı, ayrıntıyı boş bıraktı ve ekranda uyardı.
+- Denenmeyen: macOS'un izin penceresi, iznin geri alınması, yeni paketten sonra düşen izin. Klasör açılmamış Antigravity penceresinin başlığı da ölçülmedi: iki parçalıysa ilk parça yanlışlıkla proje sayılır.
+- Denemede başlık yazdırılmaz; yalnızca maskelenmiş kalıbına ya da `project = 'algodit'` sonucuna bakılır.
+
+**Fatih paketle deneyecek:** izni verir, iki dilde birer dakika çalışır, sonra izni geri alır.
+
 **Testler:** başlık ayıklama: iki sıra, uzantısız dosya, kaydedilmemiş dosya, içinde ` — ` geçen ad, kaydedilmemiş işareti (`●`).
 
 **Tamam sayılır:** Fatih izni verir; iki dilde birer dakika çalışınca ikisi de dökümde görünür. Veritabanında dosya adı hiçbir satırda yoktur. İzin geri alınınca program çalışmayı sürdürür.

@@ -2,7 +2,9 @@
 
 use std::time::Duration;
 
-use algodit_core::{day::format_day, db::activity::Part, task::format_estimate};
+use algodit_core::{
+    day::format_day, db::activity::Part, editor_title::is_editor, task::format_estimate,
+};
 use gpui_kit::{
     AnyElement, App, Context, Div, FontWeight, InteractiveElement as _, IntoElement,
     ParentElement as _, Role, SharedString, StatefulInteractiveElement as _, Styled as _,
@@ -16,7 +18,7 @@ use crate::{
         window_frame::child_window,
     },
     model::{Period, today},
-    platform::front_app,
+    platform::{accessibility, front_app},
     screens::{Shell, overlay::Kind},
     theme::ActiveSkin as _,
 };
@@ -32,7 +34,8 @@ pub(super) struct ActivityState {
 
 impl Shell {
     pub(super) fn activity_screen(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let problem = self.model.read(cx).activity.problem();
+        let activity = &self.model.read(cx).activity;
+        let (problem, is_blind) = (activity.problem(), activity.is_blind());
         let roles = cx.skin().roles;
         div()
             .flex_1()
@@ -42,8 +45,29 @@ impl Shell {
             .gap(cx.skin().gap())
             .child(self.period_bar(cx))
             .child(self.app_times(cx))
+            .when(is_blind, |this| this.child(self.permission_note(cx)))
             .children(
                 problem.map(|problem| div().flex_none().text_color(roles.danger).child(problem)),
+            )
+    }
+
+    fn permission_note(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        div()
+            .flex_none()
+            .flex()
+            .items_center()
+            .gap_2()
+            .child(
+                div().flex_1().min_w_0().child(
+                    "Süre sayılıyor ama proje ve dil okunamıyor: Erişilebilirlik izni kapalı.",
+                ),
+            )
+            .child(
+                button("aktivite-izin", "İzin ver").on_click(cx.listener(|this, _, _, cx| {
+                    this.model.read(cx).ask_accessibility();
+                    // Listede zaten duran programa macOS yeniden sormaz.
+                    cx.open_url(accessibility::SETTINGS);
+                })),
             )
     }
 
@@ -183,15 +207,13 @@ impl Shell {
         let skin = cx.skin();
         let (roles, gap, pad) = (skin.roles, skin.gap(), skin.pad());
         let model = self.model.read(cx);
-        let name = SharedString::from(
-            model
-                .data
-                .apps
-                .iter()
-                .find(|app| app.id == id)?
-                .name
-                .clone(),
-        );
+        let app = model.data.apps.iter().find(|app| app.id == id)?;
+        let name = SharedString::from(app.name.clone());
+        let empty = if is_editor(&app.bundle_id) {
+            "Bu günlerde proje ve dil okunamadı."
+        } else {
+            "Bu programın yalnızca toplam süresi kaydediliyor."
+        };
         let period = period_name(model.activity.period());
         // Pencere açıkken gün dönerse programın süresi kalmayabilir.
         let time = model.activity.times().iter().find(|app| app.app_id == id);
@@ -235,12 +257,7 @@ impl Shell {
                         .bg(roles.field)
                         .sunken(&roles)
                         .when(rows.is_empty(), |this| {
-                            this.child(
-                                div()
-                                    .p(px(24.))
-                                    .text_color(roles.ink_muted)
-                                    .child("Bu programın yalnızca toplam süresi kaydediliyor."),
-                            )
+                            this.child(div().p(px(24.)).text_color(roles.ink_muted).child(empty))
                         })
                         .children(rows),
                 )

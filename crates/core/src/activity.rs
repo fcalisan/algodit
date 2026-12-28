@@ -9,10 +9,19 @@ pub const IDLE_AFTER: Duration = Duration::from_secs(5 * 60);
 /// İki bakış arası bundan uzunsa arada bilgisayar uyumuştur.
 const LONGEST_GAP: Duration = Duration::from_secs(30);
 
-/// Tek programda geçen kesintisiz süre. Gece yarısını aşmaz.
+/// Programda ne yapıldığı. Okunamayan alan boştur.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Detail {
+    pub project: Option<String>,
+    pub language: Option<String>,
+    pub site: Option<String>,
+}
+
+/// Tek programda ve tek ayrıntıda geçen kesintisiz süre. Gece yarısını aşmaz.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Span {
     pub app: i64,
+    pub detail: Detail,
     pub started: ZonedDateTime,
     pub ended: ZonedDateTime,
 }
@@ -41,9 +50,14 @@ impl Tracker {
         self.span.take_if(|span| span.app == app);
     }
 
-    /// `app` öndeki programdır, takip edilmiyorsa boştur. `idle` son
-    /// dokunuştan beri geçen süredir. Biten aralıkları döner.
-    pub fn look(&mut self, now: &ZonedDateTime, app: Option<i64>, idle: Duration) -> Vec<Span> {
+    /// `front` öndeki program ile ayrıntısıdır, takip edilmiyorsa boştur.
+    /// `idle` son dokunuştan beri geçen süredir. Biten aralıkları döner.
+    pub fn look(
+        &mut self,
+        now: &ZonedDateTime,
+        front: Option<(i64, Detail)>,
+        idle: Duration,
+    ) -> Vec<Span> {
         let looked = self.looked.replace(now.clone());
         let is_away = idle >= IDLE_AFTER;
         let mut over = Vec::new();
@@ -62,6 +76,7 @@ impl Tracker {
                 {
                     let next = Span {
                         app: span.app,
+                        detail: span.detail.clone(),
                         started: midnight.clone(),
                         ended: midnight.clone(),
                     };
@@ -69,7 +84,10 @@ impl Tracker {
                     over.push(std::mem::replace(&mut span, next));
                 }
                 span.ended = now.clone();
-                if app == Some(span.app) {
+                let is_same = front
+                    .as_ref()
+                    .is_some_and(|(app, detail)| *app == span.app && *detail == span.detail);
+                if is_same {
                     self.span = Some(span);
                 } else {
                     over.push(span);
@@ -77,8 +95,9 @@ impl Tracker {
             }
         }
         if self.span.is_none() && !is_away {
-            self.span = app.map(|app| Span {
+            self.span = front.map(|(app, detail)| Span {
                 app,
+                detail,
                 started: now.clone(),
                 ended: now.clone(),
             });
@@ -114,8 +133,9 @@ mod tests {
         }
 
         fn look(&mut self, after: i64, app: Option<i64>, idle: Duration) {
+            let front = app.map(|app| (app, Detail::default()));
             let now = &self.start + after.seconds();
-            self.over.extend(self.tracker.look(&now, app, idle));
+            self.over.extend(self.tracker.look(&now, front, idle));
         }
 
         /// 5 saniyede bir bakar; `until` de bakılır.
@@ -143,6 +163,23 @@ mod tests {
         day.work(125, 200, None);
         day.work(205, 210, EDITOR);
         assert_eq!(day.spans(), [(1, 0, 65), (2, 65, 125), (1, 205, 210)]);
+    }
+
+    #[test]
+    fn ayrinti_degisince_yeni_aralik_baslar() {
+        let mut day = Day::at(10, 0);
+        for (after, language) in [(0, "Rust"), (5, "Rust"), (10, "SQL"), (15, "SQL")] {
+            let detail = Detail {
+                language: Some(language.into()),
+                ..Detail::default()
+            };
+            let now = &day.start + after.seconds();
+            let over = day.tracker.look(&now, Some((1, detail)), BUSY);
+            day.over.extend(over);
+        }
+        assert_eq!(day.spans(), [(1, 0, 10), (1, 10, 15)]);
+        let current = day.tracker.current().unwrap();
+        assert_eq!(current.detail.language.as_deref(), Some("SQL"));
     }
 
     #[test]

@@ -6,6 +6,7 @@ pub mod challenge;
 pub mod config;
 pub mod day;
 pub mod db;
+pub mod editor_title;
 pub mod fields;
 pub mod focus;
 pub mod images;

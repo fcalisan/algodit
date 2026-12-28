@@ -1,20 +1,26 @@
 //! Aktivite takibi: öndeki program seçilenlerdense süresini sayar.
 
-use std::time::Duration;
+use std::{collections::HashSet, time::Duration};
 
 use algodit_core::{
-    activity::{Span, Tracker},
+    activity::{Detail, Span, Tracker},
     db::{
         self,
-        activity::AppTime,
+        activity::{AppTime, TrackedApp},
         recorder::{Change, is_connection_error},
     },
+    editor_title,
 };
 use gpui_kit::{AppContext as _, Context, SharedString, Task};
 use jiff::{ToSpan as _, ZonedDateTime, civil::Date};
 
 use super::{Model, today};
-use crate::platform::{activity::KeepAwake, front_app};
+use crate::platform::{
+    accessibility,
+    activity::KeepAwake,
+    front_app::{self, Front},
+    is_driven,
+};
 
 const LOOK_EVERY: Duration = Duration::from_secs(5);
 /// Süren aralık kaç bakışta bir yazılır: 15 saniye.
@@ -67,6 +73,10 @@ pub struct Activity {
     save_problem: Option<SharedString>,
     read_problem: Option<SharedString>,
     is_shown: bool,
+    /// Takip edilen editör var ama başlığını okuma izni yok.
+    is_blind: bool,
+    /// Başlıklardan öğrenilen projeler. Dosya açık değilken de tanınırlar.
+    projects: HashSet<String>,
     tracker: Tracker,
     looks: u32,
     /// Yazılmayı bekleyen aralıklar; her birinin yalnızca son hâli durur.
@@ -93,6 +103,8 @@ impl Default for Activity {
             save_problem: None,
             read_problem: None,
             is_shown: false,
+            is_blind: false,
+            projects: HashSet::new(),
             tracker: Tracker::default(),
             looks: 0,
             waiting: Vec::new(),
@@ -117,6 +129,10 @@ impl Activity {
         self.times.is_some()
     }
 
+    pub fn is_blind(&self) -> bool {
+        self.is_blind
+    }
+
     pub fn problem(&self) -> Option<SharedString> {
         self.save_problem.clone().or(self.read_problem.clone())
     }
@@ -137,12 +153,22 @@ impl Activity {
 }
 
 impl Model {
+    /// İlk editör seçilince macOS'un izin penceresi açılır.
     pub fn set_tracked(&mut self, bundle_id: String, name: String, enabled: bool) {
+        if enabled && editor_title::is_editor(&bundle_id) && !accessibility::is_allowed() {
+            self.ask_accessibility();
+        }
         self.change(Change::SetTracked {
             bundle_id,
             name,
             enabled,
         });
+    }
+
+    pub fn ask_accessibility(&self) {
+        if !is_driven() {
+            accessibility::ask();
+        }
     }
 
     /// Aktivite sekmesi açıldı ya da kapandı. Açılınca bugünü gösterir.
@@ -182,7 +208,20 @@ impl Model {
         let wanted = self.data.apps.iter().any(|app| app.enabled);
         if wanted && self.activity.watching.is_none() {
             let task = cx.spawn(async move |this, cx| {
-                while this.update(cx, Self::look_around).is_ok() {
+                while let Ok((front, editor)) = this.update(cx, |this, _| this.front()) {
+                    let title = match editor {
+                        Some(pid) => {
+                            let read = async move { accessibility::window_title(pid) };
+                            cx.background_executor().spawn(read).await
+                        }
+                        None => None,
+                    };
+                    let look = |this: &mut Self, cx: &mut Context<Self>| {
+                        this.look_around(front, title.as_deref(), cx);
+                    };
+                    if this.update(cx, look).is_err() {
+                        break;
+                    }
                     cx.background_executor().timer(LOOK_EVERY).await;
                 }
             });
@@ -192,24 +231,55 @@ impl Model {
             });
         } else if !wanted && self.activity.watching.is_some() {
             // Son bakış süren aralığı kapatır.
-            self.look_around(cx);
+            self.look_around(None, None, cx);
             self.activity.watching = None;
         }
         self.read_activity(cx);
     }
 
-    fn look_around(&mut self, cx: &mut Context<Self>) {
+    /// Öndeki program ve başlığı okunacaksa süreç numarası.
+    fn front(&self) -> (Option<Front>, Option<i32>) {
         let front = front_app::front();
-        let app = self
+        let is_read = |front: &&Front| {
+            editor_title::is_editor(&front.bundle_id)
+                && self.tracked(&front.bundle_id).is_some()
+                && accessibility::is_allowed()
+        };
+        let editor = front.as_ref().filter(is_read).map(|front| front.pid);
+        (front, editor)
+    }
+
+    fn tracked(&self, bundle_id: &str) -> Option<&TrackedApp> {
+        let mut apps = self.data.apps.iter();
+        apps.find(|app| app.enabled && app.bundle_id == bundle_id)
+    }
+
+    fn look_around(&mut self, front: Option<Front>, title: Option<&str>, cx: &mut Context<Self>) {
+        let app = front.and_then(|front| self.tracked(&front.bundle_id));
+        let front = app.map(|app| {
+            let detail = title.map_or(Detail::default(), |title| {
+                let known = &self.activity.projects;
+                editor_title::read(title, &app.bundle_id, &app.name, known)
+            });
+            (app.id, detail)
+        });
+        let has_editor = self
             .data
             .apps
             .iter()
-            .find(|app| app.enabled && Some(&app.bundle_id) == front.as_ref());
-        let app = app.map(|app| app.id);
+            .any(|app| app.enabled && editor_title::is_editor(&app.bundle_id));
+        let is_blind = has_editor && !accessibility::is_allowed();
         let activity = &mut self.activity;
+        if activity.is_blind != is_blind {
+            activity.is_blind = is_blind;
+            cx.notify();
+        }
+        if let Some((_, detail)) = &front {
+            activity.projects.extend(detail.project.clone());
+        }
         let over = activity
             .tracker
-            .look(&ZonedDateTime::now(), app, front_app::idle());
+            .look(&ZonedDateTime::now(), front, front_app::idle());
         activity.looks += 1;
         let is_time = activity.looks >= LOOKS_PER_SAVE;
         if !over.is_empty() || is_time {

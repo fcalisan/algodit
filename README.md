@@ -155,7 +155,15 @@ Parola ve kurtarma kodu:
 - Kayıtları silmek için listede programa tıkla, sonra **Kayıtları sil**'e bas. Programın bütün günlerdeki kayıtları silinir ve geri getirilemez. Takibi kapalıysa adı da silinir.
 - Aktivite puan kazandırmaz; puan yalnızca odak süresinden gelir.
 
-**Ne kaydedilir:** seçtiğin programın adı, kimliği ve hangi saatler arasında önde olduğu. Seçmediğin programların adı hiçbir yere yazılmaz. Yazdıkların, pencere başlıkları ve ekran görüntüsü alınmaz; macOS izni gerekmez. Bu kayıtlar veritabanında ve yedekte **şifresiz** durur.
+**Editörlerde proje ve dil:** öndeki editörün pencere başlığından okunur, programa tıklayınca görünür. macOS bunun için **Erişilebilirlik** izni ister; ilk editörü seçince sorar. İzin vermezsen yalnızca süre sayılır.
+
+- Dosya adı yalnızca dili bulmak için okunur, saklanmaz.
+- Açık sekme bir dosya değilse dil boş kalır. Başlıkta neyin proje olduğu anlaşılmıyorsa proje de boş kalır.
+- Tanınan editörler: Antigravity, VS Code, Cursor, Windsurf, Trae, Zed, Xcode, Android Studio, JetBrains, Sublime Text, Nova ve MacVim. Yalnızca Antigravity IDE ile denendi.
+- **Yeni paketten sonra izin düşebilir:** paket kimliksiz imzalıdır, macOS her paketi başka program sanabilir. Aktivite sekmesi bunu söyler; **İzin ver**'e bas. Algodit listede açık görünüp çalışmıyorsa **−** ile sil, sonra yeniden ekle.
+- Geri almak için Sistem Ayarları → Gizlilik ve Güvenlik → Erişilebilirlik'te Algodit'i kapat.
+
+**Ne kaydedilir:** seçtiğin programın adı, kimliği ve hangi saatler arasında önde olduğu; editörlerde bir de proje klasörünün ve dilin adı. Seçmediğin programların adı hiçbir yere yazılmaz. Yazdıkların ve ekran görüntüsü alınmaz, editör dışındaki programların pencere başlığı okunmaz. Bu kayıtlar veritabanında ve yedekte **şifresiz** durur.
 
 ### Yedek
 
@@ -231,7 +239,7 @@ themes/        Tema dosyaları: ham renkler ve görevleri.
 Yeni tema için `themes/` altına bir JSON eklenir. Pencere çerçevesi ve sayaç gibi biçime bağlı çizimler `crates/app/src/components/` içindedir.
 
 ```bash
-cargo test --workspace          # sayaç, mola, puan, görev, gün, şifreleme, aktivite, metin ayıklama ve not biçimleri
+cargo test --workspace          # sayaç, mola, puan, görev, gün, şifreleme, aktivite, editör başlığı, metin ayıklama ve not biçimleri
 cargo clippy --workspace
 ```
 

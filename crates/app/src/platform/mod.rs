@@ -1,5 +1,6 @@
 //! macOS'a özgü parçalar.
 
+pub mod accessibility;
 pub mod activity;
 pub mod clipboard;
 pub mod front_app;

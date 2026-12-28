@@ -72,12 +72,15 @@ pub async fn set_tracked(
 pub async fn save(pool: &PgPool, span: &Span) -> Result<(), Error> {
     run!(
         pool,
-        "INSERT INTO activity_spans (app_id, started_at, ended_at)
-         VALUES ($1, to_timestamp($2), to_timestamp($3))
+        "INSERT INTO activity_spans (app_id, started_at, ended_at, project, language, site)
+         VALUES ($1, to_timestamp($2), to_timestamp($3), $4, $5, $6)
          ON CONFLICT (app_id, started_at) DO UPDATE SET ended_at = EXCLUDED.ended_at",
         span.app,
         unix_secs(&span.started),
-        unix_secs(&span.ended)
+        unix_secs(&span.ended),
+        &span.detail.project,
+        &span.detail.language,
+        &span.detail.site
     )
 }
 

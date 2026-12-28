@@ -1,5 +1,12 @@
 //! Öndeki program, açık programlar ve bilgisayara son dokunuş. Hiçbiri izin istemez.
 
+/// Öndeki program.
+#[derive(Clone, Debug)]
+pub struct Front {
+    pub bundle_id: String,
+    pub pid: i32,
+}
+
 /// Dock'ta görünen açık program.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct App {
@@ -14,15 +21,17 @@ mod imp {
     use objc2_app_kit::{NSApplicationActivationPolicy, NSWorkspace};
     use objc2_core_graphics::{CGEventSource, CGEventSourceStateID, CGEventType};
 
-    use super::App;
+    use super::{App, Front};
 
     /// Her türden olay (`kCGAnyInputEventType`).
     const ANY_INPUT: CGEventType = CGEventType(u32::MAX);
 
-    /// Öndeki programın kimliği.
-    pub fn front() -> Option<String> {
+    pub fn front() -> Option<Front> {
         let app = NSWorkspace::sharedWorkspace().frontmostApplication()?;
-        Some(app.bundleIdentifier()?.to_string())
+        Some(Front {
+            bundle_id: app.bundleIdentifier()?.to_string(),
+            pid: app.processIdentifier(),
+        })
     }
 
     pub fn running() -> Vec<App> {
@@ -54,9 +63,9 @@ mod imp {
 mod imp {
     use std::time::Duration;
 
-    use super::App;
+    use super::{App, Front};
 
-    pub fn front() -> Option<String> {
+    pub fn front() -> Option<Front> {
         None
     }
 
