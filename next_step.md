@@ -1,28 +1,30 @@
-# Sıradaki adım: Aşama 5, Kasa
+# Sıradaki adım: Aşama 6, Aktivite takibi
 
-**Buradan başla:** [Adım 5](#adım-5-kapanış). Fatih planı ve aşağıdaki seçimleri 28 Aralık 2026'da onayladı.
+**Buradan başla:** [Adım 1](#adım-1-süre-toplanır). Fatih planı ve aşağıdaki seçimleri 28 Aralık 2026'da onayladı.
 
-**Durum (28 Aralık 2026):** Aşama 1, 2, 3 ve 4 bitti (`a9b498e`). Aşama 5'te Adım 1 (kasa kurulur ve açılır), Adım 2 (kayıtlar), Adım 3 (kendini koruma) ve Adım 4 (yedek düğmesi) bitti. Hiçbir şey push edilmedi.
+**Durum (28 Aralık 2026):** Aşama 1-5 bitti ve paketlendi (`30aacfa`). Aşama 6 için kod yazılmadı. Hiçbir şey push edilmedi.
 
-**Süre:** toplam 55-80 dakika Claude çalışması. Aşama 4'te her adım 13-15 dakika sürdü, tahmin ona göre. Fatih'in deneme zamanı buna dahil değil.
+**Süre:** toplam 60-110 dakika Claude çalışması. Aşama 5'in adımları 14-30 dakika sürdü, tahmin ona göre. Fatih'in deneme zamanı buna dahil değil.
 
-| Adım | Sonunda ne çalışır | Süre |
-|---|---|---|
-| 1. Kasa kurulur ve açılır ✓ | Ana parola, kurtarma kodu, elle kilitleme | 15-20 dk |
-| 2. Kayıtlar ✓ | Giriş, Kişi ve Not kayıtları; gizli satır; süzme | 15-20 dk |
-| 3. Kendini koruma ✓ | Kendiliğinden kilit, panodan silme | 10-15 dk |
-| 4. Yedek düğmesi ✓ | Tek tıkla veritabanı ve resim yedeği | 5-10 dk |
-| 5. Kapanış | README, ekran görüntüleri, paket | 10-15 dk |
+| Adım | Sonunda ne çalışır | İzin | Süre |
+|---|---|---|---|
+| 1. Süre toplanır | Seçilen programların süresi kaydedilir | Yok | 15-25 dk |
+| 2. Aktivite sekmesi | Günün ve son 7 günün dökümü | Yok | 15-25 dk |
+| 3. Editör | Proje, dosya ve dil | Erişilebilirlik | 10-20 dk |
+| 4. Tarayıcı | Site ve sekme başlığı | Otomasyon, tarayıcı başına | 10-20 dk |
+| 5. Kapanış | README, ekran görüntüleri, paket | | 10-20 dk |
 
-Her adım çalışan bir programla biter ve ayrı commit olur. README aynı commit'te güncellenir: her adımın altında ne yazılacağı var. **Paket Adım 3 bitmeden yapılmaz:** kilitsiz kasaya gerçek parola girmesin.
+Her adım çalışan bir programla biter ve ayrı commit olur. README aynı commit'te güncellenir. **Adım 2'den sonra durulabilir:** oraya kadar hiçbir izin gerekmez.
 
 ## Fatih ne istemişti
 
 İlk proje tarifinden:
 
-> Gizli notlarımız, şifrelerimiz, giriş bilgilerimiz veya adres, telefon vb şeyleri sakladığımız secret bir alana ihtiyacımız var. Bu alana sadece şifreyle girilir.
+> Wakatime gibi seçtiğimiz programlar için;
+> - Ne kadar süre harcadığımız
+> - eğer takip edebiliyorsak hangi sekme, editör ise dil vb şeyleri kapsamlı şekilde toplayabildiğimiz bir yapı
 
-İlk yol haritasındaki karar: Argon2id ile anahtar, XChaCha20-Poly1305 ile şifre, başlık dahil her şey şifreli. Anahtar yalnızca bellekte. 5 dakika hareketsizlikte ve uykuda kilit, kopyalanan parola 30 saniyede panodan silinir, `pg_dump` ile yedek düğmesi.
+İlk yol haritasındaki karar: önce izin denemesi, sonra ekran. Yalnızca seçilen programlar kaydedilir, veri bilgisayardan çıkmaz. `~/.wakatime.cfg` okunmaz, içinde API anahtarı var.
 
 ## 3 karar
 
@@ -30,197 +32,168 @@ Fatih 28 Aralık 2026'da seçti.
 
 | Soru | Seçilen | Sonucu |
 |---|---|---|
-| Kayıt nasıl görünsün? | Alanlar **ve blok editör** | Satırların altındaki not, iş detayındaki editörle yazılır. Editörün resim ve kopyalama yolları kasada ayrıca kapatılır |
-| Parola unutulursa? | Kurtarma kodu | Kurulurken bir kez gösterilir. Kod da kasayı açar |
-| Resim ya da dosya? | Şimdilik hayır | Kasa yalnızca yazı tutar. Sonra eklenirse eski kayıtlar bozulmaz |
+| Sekmeden ne saklansın? | Site **ve sekme başlığı** | Açılan sayfaların adı veritabanında ve yedekte şifresiz durur. README bunu açıkça yazar |
+| Editörden ne saklansın? | Proje, dil **ve dosya adı** | Döküm uzar; ayrıntı programa tıklayınca açılır |
+| İzinler nasıl kalıcı olsun? | Paket **imza kimliğiyle** imzalanır | İzin her pakette sıfırlanmamalı. Kimliğin adı programın içinde görünür |
+
+**İmza nasıl yapılacak:** şimdiki paket kimliksiz imzalı, macOS onu `cdhash` ile tanıyor (`codesign -d -r-`) ve bu özet her derlemede değişiyor.
+- Bu Mac'te iki kimlik var. Kendi bilgisayarında kullanım için olanı `Apple Development`; `Apple Distribution` mağaza içindir, kullanılmaz.
+- `Cargo.toml` içinde `signing-identity = "-"` kalır. Repo herkese açılabilir, oraya ad ve takım numarası yazılmaz.
+- Paketten sonra yeniden imzalanır: `codesign --force -s "Apple Development" dist/Algodit.app`. Denenmedi. Anahtar Zinciri izin sorabilir, o an Fatih başında olmalı.
+- Kontrol: iki ayrı derlemede `codesign -d -r-` aynı satırı vermeli ve içinde `cdhash` geçmemeli.
+- `cargo-packager` kendi imzasında `runtime` seçeneğini açıyor. Yukarıdaki komut açmaz; açılırsa Otomasyon için ayrıca yetki dosyası gerekir.
 
 **Claude'un seçtikleri** (Fatih onayladı):
-- Kasa sekmesi `⌘5` olur, Ayarlar `⌘5`'ten `⌘6`'ya kayar.
-- Ana parola en az 10 karakter.
-- 5 dakika, **kasaya son dokunuştan** sayılır. Bilgisayarda başka işle uğraşmak süreyi uzatmaz.
-- Pencere kapanınca da kilitlenir, çünkü program menü çubuğunda açık kalır.
+- Aktivite sekmesi `⌘6` olur, Ayarlar `⌘6`'dan `⌘7`'ye kayar.
+- Programlar Aktivite sekmesinde seçilir. Ayarlar 900×600 pencerede dolu.
+- 5 dakika tuşa ya da fareye dokunulmazsa süre durur ve son dokunuşa geri alınır. Video izlerken de durur.
+- Aktivite puan kazandırmaz; puan yalnızca odak süresinden gelir.
 
 ---
 
-## Adım 1: Kasa kurulur ve açılır
+## 28 Aralık'ta ölçülenler
 
-**Durum:** bitti, geçici veritabanında denendi. Plana eklenenler:
-- Kurulum, yeni parola ve yeni kod ancak veritabanından geri okununca "oldu" sayılır (`Writing`, `on_vault_loaded`). Yazılamazsa `Report::Lost` değişikliğin kendisini getirir ve ekran eskisinin geçerli olduğunu söyler. Adım 2'de `Save` ve `Delete` eklenince `on_vault_lost` onları da ele almalı.
-- Parola kutuları her denemeden sonra yeniden kurulur; yazılan parola kutunun geri alma geçmişinde kalmaz. Yalnızca yanlış kurtarma kodunda kutular durur, 32 karakter yeniden yazılmasın diye.
-- `vault_items` tablosu kuruldu ama henüz okunmuyor ve yazılmıyor.
+Denemeler izni olan terminalden yapıldı. **Algodit'in kendi paketinden denenmedi**, Adım 1'in ilk işi budur.
 
-**Tablolar:** `crates/core/migrations/0005_kasa.sql`. Test veritabanında bir transaction içinde denendi ve geri alındı.
+| Ne | Sonuç |
+|---|---|
+| Öndeki program | `NSWorkspace.frontmostApplication` verdi: kimlik ve ad |
+| Son dokunuştan beri geçen süre | `CGEventSource.secondsSinceLastEventType` verdi |
+| Antigravity penceresi | Başlık ` — ` ile ayrılmış iki parça, ikincisinde nokta var. Hangisinin proje olduğu doğrulanmadı. `AXDocument` boş |
+| Dia penceresi | Tek pencerede bakıldı: `AXDocument` yok, gezilen 92 öğenin hiçbiri adres vermedi |
+| Dia, AppleScript tanımı | `active tab` ve `URL` var. Çağrılmadı, izin penceresi açardı |
+| Pencere bilgisini okuma süresi | 22-92 milisaniye |
+
+**Sonuç:** editör için Erişilebilirlik izni yeterli görünüyor. Dia'da site için bu denemede AppleScript'ten başka yol bulunamadı; o da Otomasyon izni ister. Adım 4'te yeniden bakılır.
+
+## Adım 1: Süre toplanır
+
+**Önce izin denemesi:** öndeki programı ve boşta geçen süreyi yazan küçük bir deneme, izinsiz ve ayrı kimlikli bir `.app` içinden açılır. macOS izin isterse dur ve Fatih'e söyle: "izinsiz" varsayımı düşmüştür.
+
+**Tablolar:** `crates/core/migrations/0006_aktivite.sql`. Deneme veritabanında bir transaction içinde denendi ve geri alındı.
 
 ```sql
--- Kasanın anahtarı iki kez kilitli durur: ana parolayla ve kurtarma koduyla.
-CREATE TABLE vault_keys (
-    kind       text    PRIMARY KEY CHECK (kind IN ('password', 'recovery')),
-    salt       bytea   NOT NULL CHECK (octet_length(salt) = 16),
-    memory_kib integer NOT NULL CHECK (memory_kib > 0),
-    passes     integer NOT NULL CHECK (passes > 0),
-    sealed_key bytea   NOT NULL CHECK (octet_length(sealed_key) = 72)
+-- Aktivite takibi: seçilen programlar ve kesintisiz çalışılan aralıklar.
+
+CREATE TABLE tracked_apps (
+    id        bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    -- macOS'un program kimliği, örneğin com.apple.Safari.
+    bundle_id text    NOT NULL UNIQUE CHECK (bundle_id <> ''),
+    name      text    NOT NULL CHECK (name <> ''),
+    -- Takibi kapatmak eski süreleri silmez.
+    enabled   boolean NOT NULL DEFAULT true
 );
 
--- Başlığı ve türü dahil bütün kayıt `sealed` içindedir. Numarayı program verir,
--- çünkü şifre o numaraya bağlıdır.
-CREATE TABLE vault_items (
-    id     bigint PRIMARY KEY CHECK (id > 0),
-    sealed bytea  NOT NULL CHECK (octet_length(sealed) > 40)
+-- Aynı programda ve aynı ayrıntıda geçen kesintisiz süre. Gece yarısını aşmaz.
+CREATE TABLE activity_spans (
+    id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    app_id     bigint NOT NULL REFERENCES tracked_apps ON DELETE CASCADE,
+    started_at timestamptz NOT NULL,
+    ended_at   timestamptz NOT NULL,
+    -- Editörde proje, dosya ve dil; tarayıcıda site ve sekme başlığı.
+    -- Okunamadıysa boştur. Şifrelenmez.
+    project    text CHECK (project <> ''),
+    file       text CHECK (file <> ''),
+    language   text CHECK (language <> ''),
+    site       text CHECK (site <> ''),
+    title      text CHECK (title <> ''),
+    CHECK (ended_at >= started_at)
 );
+
+CREATE INDEX activity_spans_started ON activity_spans (started_at);
+CREATE INDEX activity_spans_app ON activity_spans (app_id);
 ```
 
-**Neden iki kat anahtar:** kayıtları rastgele bir **kasa anahtarı** şifreler. Parola yalnızca o anahtarı açar. Böylece yanlış parola hemen anlaşılır, parola değişince kayıtlar yeniden şifrelenmez ve kurtarma kodu ikinci bir kapı olur.
+Uygulandıktan sonra dosya değişmez.
 
-**Çekirdek:** `crates/core/src/vault.rs`, veritabanını ve ekranı bilmez.
-- Bağımlılıklar: `argon2 = "0.6.0"` (varsayılanlar kapalı; `alloc`, `zeroize`), `chacha20poly1305 = "0.11.0"` (`zeroize`), `zeroize = "1.9.2"` (`derive`), `unicode-normalization = "0.1"` (editörde zaten var).
-- `derive`, `seal`, `open` yazılıp denendi. `seal` çıktısı: 24 bayt nonce, sonra şifreli yazı. Kayıt numarası şifreye bağlanır; başka satıra taşınan kayıt açılmaz.
-- Argon2id: 256 MB, 3 tur. Bu Mac'te 0,43-0,46 saniye. Ayar satırda yazılıdır, sonra yükseltilebilir.
-- Parola, şifrelemeden önce Unicode NFC'ye çevrilir: `ş` iki farklı biçimde yazılabilir ve ikisi aynı parola sayılmalı.
-- Kurtarma kodu 20 rastgele bayttır, 32 karakter ve 8 grup olarak yazılır (Crockford: `I`, `L`, `O`, `U` harfleri yok). Okurken boşluk, tire ve büyük küçük harf ayrılmaz; `O` sıfır, `I`, `İ`, `ı`, `L` bir sayılır.
+**Çekirdek:** `crates/core/src/activity.rs`, saf hesap. Girdi: şimdiki an, öndeki program ve ayrıntısı, boşta geçen süre. Çıktı: aralığı başlat, uzat ya da kapat.
+- Program ya da ayrıntı değişince eski aralık kapanır, yenisi başlar.
+- 5 dakika boşta kalınınca aralık son dokunuşta biter.
+- İki bakış arası 30 saniyeyi geçtiyse aralık son bakışta biter. Bu, uykuyu ve gecikmiş zamanlayıcıyı da kapsar.
+- Gece yarısında aralık ikiye bölünür; günün toplamı düz bir toplamdır.
 
-**Ekran:** `screens/vault.rs` ve `model/vault.rs`. `overlay.rs` 742 satır, kasa kodu oraya yazılmaz.
-1. Kasa yoksa: parola iki kez yazılır. Sonra kod gösterilir. **Yazdım, kasayı aç** düğmesine basılana kadar veritabanına hiçbir şey yazılmaz.
-2. Kilitliyse: tek parola kutusu ve **Parolamı unuttum**. Orada kod ve yeni parola istenir.
-3. Açıksa: **Kilitle**, **Parolayı değiştir**, **Yeni kurtarma kodu**. Son ikisi eski parolayı sorar.
+**Uygulama:** `platform/front_app.rs` (`platform/activity.rs` adı dolu, `KeepAwake` orada) ve `model/activity.rs`. 5 saniyede bir bakılır, süren aralık 15 saniyede bir yazılır. Program seçimi için `NSWorkspace.runningApplications` listelenir.
 
 **Tuzaklar**
-- Argon2 `background_spawn` içinde çalışır; yoksa pencere yarım saniye donar.
-- `vault_keys` her okumada `Snapshot` ile gelir (en çok 2 satır). `vault_items` yalnızca kasa açılırken **bir kez** okunur, sebebi Adım 2'de.
-- `screens/capture.rs` bütün `Show*` kısayollarını tek tek susturuyor. `ShowVault` oraya da eklenir.
+- `write_loop` her değişiklikten sonra bütün `Snapshot`'ı yeniden okur. Aralığı uzatmak `SaveSession` gibi bu okumayı atlamalı.
+- Bağlantı koparsa yazıcı aynı değişikliği dener ve sıra büyür. Bekleyen uzatmalardan yalnızca sonuncusu tutulur.
+- Arka planda App Nap zamanlayıcıyı geciktirir. Takip açıkken `KeepAwake` tutulur.
+- Seçilmeyen programın adı da yazılmaz, hata iletisinde bile.
 
-**Testler:** kapat ve aç aynı yazıyı verir; yanlış parola, değişmiş bayt, başka satır ve çok kısa veri açılmaz; NFC ve NFD parola aynıdır; kod farklı yazımlarla okunur. Testte Argon2 en küçük ayarla çalışır.
+**Testler:** program değişimi, boşta kalma, uyku boşluğu, gece yarısı, kısa gidip gelme.
 
-**Tamam sayılır:** kasa kurulur, kilitlenir, parolayla ve kodla açılır, yanlış parola uyarı verir. Kod ile parola yenilenince eski parola açmaz. Kurulum yarıda bırakılınca tablo boş kalır.
+**Tamam sayılır:** iki program arasında geçilen 2 dakikalık denemede toplam, gerçek süreden en çok 10 saniye sapar. Seçilmeyen program veritabanında hiç görünmez.
 
-**README:** Kasa bölümü açılır; `⌘5` ve `⌘6`; parola **ve** kod kaybolursa kasanın bir daha açılmayacağı.
+**README:** neyin kaydedildiği, neyin kaydedilmediği, nasıl kapatılacağı.
 
-## Adım 2: Kayıtlar
+## Adım 2: Aktivite sekmesi
 
-**Durum:** bitti, geçici veritabanlarında denendi. Plana eklenenler ve değişenler:
-- Kayıt numarası rastgeledir (`vault::new_id`). Sıradaki numara verilseydi `ON CONFLICT DO UPDATE`, açılamayan bir kaydın ya da başka pencerede eklenenin üstüne yazabilirdi.
-- Açılamayan kayıt atılmaz: veritabanında kalır, sayısı durum çubuğunda yazar.
-- Hiçbir şey yazılmayan yeni kayıt pencere kapanınca unutulur (`drop_draft`).
-- Satırın gizliliği sonradan değişmez; onun yerine iki düğme var: **Satır ekle** ve **Gizli satır ekle**.
-- Kilitlenince süzme kutusu silinir (`sync_vault`), açık kayıt penceresi de kapanmalı (`sync_record`). İkincisi Adım 3'te denendi.
-- Kod: `vault/record.rs` (çekirdek), `model/records.rs`, `screens/records.rs`.
+`screens/activity.rs`. `overlay.rs` 767 satır, buraya kod eklenmez.
+- Üstte gün seçimi: önceki, bugün, sonraki; yanında **Son 7 gün**.
+- Listede program, süre ve süreyle orantılı çubuk. Programa tıklayınca ayrıntısı açılır: editörde proje, altında dosyalar; tarayıcıda site, altında başlıklar.
+- **Programlar** düğmesi takip edilecekleri seçtirir. Hiç program seçilmediyse ekran bunu söyler ve düğmeyi gösterir.
+- Bir programın kayıtlarını silmek ayrı bir düğmedir ve önce sorar.
+- Özet yalnızca sekme açıkken okunur, `Snapshot`'a girmez.
+- `screens/capture.rs` bütün `Show*` kısayollarını tek tek susturuyor. `ShowActivity` oraya da eklenir.
 
-**Fatih elle denedi, sonuç olumlu (28 Aralık 2026):** nota resim yapıştırma ve sürükleme ("Kasaya resim eklenemez" yazmalı), **Kopyala** düğmesi. Sürücü bunları yapamaz.
+**Tamam sayılır:** ekrandaki toplam, aynı günün SQL toplamıyla aynıdır. Boş gün, tek program ve 12 program düzgün görünür.
 
-**Kayıt** (şifrenin içinde JSON): başlık, satırlar (ad, değer, gizli mi), not (Markdown). Yeni alan `#[serde(default)]` ile eklenir, migration gerekmez.
+**README:** sekme, `⌘6` ve `⌘7`.
 
-| Şablon | Hazır satırlar |
-|---|---|
-| Giriş | Site, Kullanıcı adı, Parola (gizli) |
-| Kişi | Telefon, E-posta, Adres |
-| Not | Yok |
+## Adım 3: Editör
 
-Şablon yalnızca satırları doldurur; her kayda satır eklenir, satır silinir.
+Erişilebilirlik izniyle öndeki pencerenin başlığı okunur (`objc2-application-services`, 0.3.2 crates.io'da var). Çekirdekte saf bir fonksiyon başlıktan projeyi ve dosyayı, uzantıdan dili çıkarır.
 
-**Ekran**
-- Üstte süzme kutusu ve üç **Yeni** düğmesi, altta ada göre sıralı liste. `⌘N` yeni Giriş, `⌘I` ya da çift tık kaydı açar.
-- Kayıt penceresi `Kind::Secret(id)`: başlık, satırlar, not. Gizli satır `InputState::masked` ile noktalı durur, **Göster** açar. Her satırda **Kopyala**.
-- Silmeden önce sorulur.
-- Süzme bellekte yapılır, `ı` ile `i` aramadaki gibi aynı sayılır. Gizli satırların değerinde aranmaz.
+**Bu adımda ilk imzalı paket yapılır:** izin ancak onunla denenebilir. `cargo run` ile açılan program terminalin iznini kullanır, sonucu yanıltır.
 
-**Editör kasada resimsiz çalışır.** Resim beş yoldan giriyor, beşi de kapanmalı:
-1. Araç çubuğundaki düğme: `note_toolbar` düğmesiz çizilir.
-2. `/resim`: `slash_items` içinden kalkar. Bunun için editöre küçük bir ayar eklenir ve farkı `crates/editor/src/lib.rs` başına yazılır.
-3. Yapıştırma ve 4. sürükleme: ikisi de `ImagesGiven` olayı gönderir, kasada "Kasaya resim eklenemez" yazar. `images::store` çağrılmaz, yoksa resim şifresiz klasöre yazılır.
-5. `![](...)` yapıştırma: resim çözücü her zaman `None` döner. Çözücü hiç verilmezse editör diskteki dosyaları açıyor.
+- Parçaların sırası editöre ve ayara göre değişebilir. Sıraya değil, uzantısı olan parçaya bakılır.
+- İzin program açılınca değil, ilk editör seçilince istenir. İzin yoksa süre yine sayılır, ayrıntı boş kalır ve ekran bunu söyler.
+- Okuma arka planda yapılır, en çok 1 saniye beklenir. Donmuş program Algodit'i dondurmamalı.
 
-**Tuzaklar**
-- **Yazılan kaybolabilir:** `Snapshot` her değişiklikte yeniden okunuyor. Kayıtlar da oradan gelseydi, yazarken dönen eski hâl yenisinin üstüne geçerdi. Bu yüzden kasa açıkken doğru olan bellektekidir. Okuma isteği aynı sıradan geçer, böylece kilitlemeden önceki son kayıt da okunmuş olur.
-- Yazarken kayıt **hemen** şifrelenir, 600 ms bekleyen `typed` kutusuna şifreli hâli girer. Düz yazı `Change`, `Recorder` ve hata iletilerine hiç girmez. `Record` türüne `Debug` eklenmez.
-- Kayıt `ON CONFLICT DO UPDATE` ile yazılır. Silmeden önce `flush_typed` çağrılır, yoksa bekleyen yazı silinen kaydı geri getirir.
-- `⌘O` kasada aramaz. Bu doğru davranıştır, README'de yazar.
+**Testler:** başlık ayıklama: iki sıra, uzantısız dosya, kaydedilmemiş dosya, içinde ` — ` geçen ad, kaydedilmemiş işareti (`●`).
 
-**Tamam sayılır:** üç şablondan kayıt eklenir, değiştirilir, kilitlenip açılınca aynı gelir. Test veritabanında `position(convert_to('<yazı>', 'UTF8') in sealed) > 0` başlık, değer ve not için sorulur, **üçü de 0 satır** verir. (`pg_dump` çıktısında aramak kanıt değildir: sıkıştırılmıştır ya da `bytea` onaltılık yazılır.) Geçici `HOME` içindeki `resimler` klasörü boş kalır. Açıp kapatmak hiçbir şey yazmaz.
+**Tamam sayılır:** Fatih izni verir; iki dilde birer dakika çalışınca iki dosya da dökümde görünür. Yeniden paketleyince izin durur. İzin geri alınınca program çalışmayı sürdürür.
 
-**README:** kayıtlar ve şablonlar; `⌘O`'nun kasada aramadığı; kayıt sayısı ile yaklaşık boyutların veritabanında göründüğü, içlerinin görünmediği.
+**README:** hangi iznin neden istendiği ve nasıl geri alınacağı.
 
-## Adım 3: Kendini koruma
+## Adım 4: Tarayıcı
 
-**Durum:** bitti. Geçici veritabanında denendi: 5 dakikalık gerçek bekleme, uyku bildirimi ve `⌘W`. Plana eklenenler:
-- Süreyi ve panoyu tek bekçi izler (`model/guard.rs`), saniyede bir bakar. Kasa kilitlense de pano silinene kadar sürer.
-- Dokunuş yalnızca Kasa sekmesindeyken sayılır: tuş, tıklama, kaydırma (`Shell::on_touched`).
-- Uykuda ve çıkışta pano 30 saniye beklenmeden silinir.
-- Parola ve kurtarma kodu kutularından hiçbir şey kopyalanmaz.
-- Pano kodu ayrı bir deneme panosunda denendi, gerçek panoya dokunulmadı.
-- Korumalı pano editörün biçim işaretini taşımaz. Editör son kopyaladığını hatırlar: kalın yazı aynı nota kalın, başka nota yıldızlarıyla yapışır.
+Dia, Chrome ve Safari'den açık sekmenin adresi ve başlığı AppleScript ile istenir. Adresten yalnızca site adı alınır, gerisi hemen bırakılır.
 
-**Fatih elle denedi, sonuç olumlu (28 Aralık 2026):** **Kopyala** ve 30 saniye, satırda ve notta `⌘C` ile `⌘X`, notta kalın yazıyı kesip yapıştırma, sağ tıkla kopyalama, bilgisayarı gerçekten uyutma.
+- `Info.plist` içine izin açıklaması gerekir (`NSAppleEventsUsageDescription`). `cargo-packager`'da bunun için `info-plist-path` ayarı var, denenmedi.
+- macOS izni her tarayıcı için ayrı sorar. İzin verilmezse yalnızca süre sayılır.
+- **Gizli pencerenin başlığı ve sitesi kaydedilmez.** Tarayıcının bunu bildirip bildirmediği önce denenir. Dia'nın AppleScript tanımında gizli pencereyi anlatan bir özellik görünmedi. Ayırt edilemeyen tarayıcı için ne yapılacağı Fatih'e sorulur; sorulana kadar o tarayıcıda yalnızca süre sayılır.
+- **Durmadan değişen başlık** (`(3) Gelen kutusu`, sayaçlı sayfalar) her seferinde yeni satır açar. Baştaki `(3)` atılır ve başlık 300 karakterde kesilir. Bir saatlik kullanımda kaç satır oluştuğu ölçülür.
+- Yanıt vermeyen tarayıcı beklenmez; süre sınırı konur.
+- Firefox adresini vermez, yalnızca süresi sayılır.
 
-**Kilit:** tek yer `Model::lock_vault`. Önce bekleyen yazılar kaydedilir, sonra anahtar ve kayıtlar bellekten silinir (`zeroize`). Editörün ve kutuların kendi belleği bırakılır ama üstüne yazılmaz, bunu değiştiremiyoruz. `Shell` kilidi görünce açık kayıt penceresini ve süzme kutusunu kapatır.
+**Testler:** adresten site: `www.`, port, yerel dosya, boş sekme, tarayıcının kendi sayfaları. Başlıktan: baştaki sayı, uzun başlık.
 
-5 dakikanın dolup dolmadığını çekirdekte saf bir fonksiyon söyler, testi yazılır.
+**Tamam sayılır:** iki sitede birer dakika kalınca ikisi de başlığıyla dökümde görünür. Veritabanında tam adres hiçbir satırda yoktur.
 
-Kilitleyenler: **Kilitle** düğmesi, 5 dakika, uyku (`cx.on_system_sleep`), pencerenin kapanması, çıkış.
-
-**Pano:** `platform/clipboard.rs`, `NSPasteboard` ile (`objc2-app-kit`'in `NSPasteboard` özelliği).
-- `prepareForNewContentsWithOptions(CurrentHostOnly)`: yazı iPhone'a gitmez.
-- `org.nspasteboard.ConcealedType` işareti: pano geçmişi tutan programların çoğu bunu kaydetmez.
-- 30 saniye sonra `changeCount` hâlâ bizimkiyse pano boşaltılır. Panonun içi okunmaz; araya başka bir şey kopyalandıysa ona dokunulmaz.
-- Yazı panoya **ilk seferde** korumalı yazılmalı. Önce düz yazıp sonra düzeltmek işe yaramaz, pano geçmişi tutan program ilkini görmüş olur.
-- **Not:** editör panoya üç yerde yazıyor: `copy_selection` içinde iki, `copy_code_block` içinde bir. Üçü de programın verdiği yazıcıdan geçer; kasa korumalı olanı, iş ve fikir şimdikini verir. Fark `crates/editor/src/lib.rs` başına yazılır.
-- **Kopyala düğmesi:** korumalı yazıcıya bağlı (`Model::copy_secret`). Basınca pencerenin altında kopyalandığı ve 30 saniyede silineceği yazar.
-- **Satırlar:** noktalı satır zaten kopyalanmıyor. Açık satırda kutunun `Copy` ve `Cut` eylemleri kasa penceresinde önce yakalanır (`capture_action`), seçili yazı korumalı yazılır.
-
-**Kaynaktan doğrulananlar (GPUI 0.3.0, `gpui-base` 1.1.0):**
-- `capture_action` içinde `cx.stop_propagation()` şart: yoksa kutunun kendi `copy`'si de çalışır, `clearContents` ile korumalı yazıyı ezer ve 30 saniyelik silme hiç çalışmaz.
-- Kasa iki yerde açılır (`on_vault_loaded` ve `on_vault_read`); ikisinde de süre işlemeli.
-- Pano sayacı `Vault` içinde duramaz: kilitlenince `Vault` yeniden kurulur, pano yine de silinmeli.
-- Açılan pencere (`overlay`) alttaki çerçeveyi örter; dokunuş çerçevenin `on_mouse_down`'ı ile değil, pencere genelindeki `window.on_mouse_event` ile yakalanır.
-- `cx.on_window_closed` hızlı yakalama penceresinde de gelir, numarası karşılaştırılmalı.
-
-**Tuzak:** arka plandaki programın zamanlayıcısını macOS geciktirebilir (App Nap). Parola tam da başka programa geçerken kopyalanır. Kasa açıkken ve pano beklerken `KeepAwake` tutulur; açıklama yazısı parametre olur. Uyku sonrası için süre `SystemTime` ile ölçülür, `Instant` uykuda ilerlemiyor.
-
-**Tamam sayılır:** test geçer; sürücü arka planda 5 dakika gerçekten bekler ve kasa kilitlenir; yazarken kilitlenirse son yazı kayıtlıdır.
-
-**README:** ne zaman kilitlendiği, panonun 30 saniyede boşaldığı, kasa açıkken bilgisayarı ele geçiren bir programa karşı korumadığı.
-
-## Adım 4: Yedek düğmesi
-
-**Durum:** bitti, geçici veritabanında denendi. Yedek boş veritabanına yüklendi: 18 tablonun hepsi satır satır aynı, kasa parolayla açılıyor. Plana eklenenler:
-- Yedek, bekleyen yazılar kaydedildikten sonra ayrı görevde alınır; kayıt sırasını tutmaz. Yedek sürerken çıkınca yazılanlar kaybolmaz.
-- Önce veritabanı, sonra resimler kopyalanır: dökümdeki her notun resmi kopyada da olur.
-- Parola `pg_dump`'a ortam değişkeniyle gider, komut satırında görünmez.
-- Aynı saniyedeki ikinci tıklama yeni yedek almaz.
-- `pg_config` yalnızca yetkili (superuser) kullanıcıya açıktır; değilse düğme sunucunun hatasını yazar.
-- Kod: `core/src/backup.rs`, `model/backup.rs`, düğme `screens/settings.rs` içinde.
-
-**Denenmeyen:** gerçek Docker. Yerine sunucunun Mac'te olmayan bir klasör söylemesi denendi. README'deki `docker compose` komutu çalıştırılmadı.
-
-Ayarlar'da **Yedek al**: `~/Library/Application Support/Algodit/yedekler/<tarih-saat>/` içine `algodit.dump` ve `resimler` kopyası yazar, sonunda yeri söyler.
-
-- `pg_dump` yeri sunucuya sorulur: `SELECT setting FROM pg_config WHERE name = 'BINDIR'`. Test sunucusunda denendi, doğru klasörü verdi. Böylece sürüm de sunucuyla aynı olur.
-- Sunucu Docker'daysa o klasör Mac'te yoktur. O zaman düğme "pg_dump bulunamadı" der; sessizce yarım yedek bırakmaz.
-- Önce `yarim` adlı klasöre yazılır, bitince adı değişir.
-- Kasa yedeğe **şifreli** girer. Eski yedek, o günkü parola ve kodla açılır.
-
-**Tamam sayılır:** test veritabanının yedeği boş bir veritabanına `pg_restore` ile yüklenir, iş ve kayıt sayıları aynı çıkar.
-
-**README:** düğme ve klasörün yeri; parolayı değiştirmenin eski yedekleri korumadığı.
+**README:** hangi tarayıcıların desteklendiği; site ve sayfa adlarının veritabanında ve yedekte **şifresiz** durduğu; kayıtların nasıl silineceği.
 
 ## Adım 5: Kapanış
 
 1. README: ekran görüntüleri (uydurma verilerle), İngilizce özet, yol haritasında işaret.
 2. `cargo fmt --all --check`, `cargo clippy --workspace --all-targets`, `cargo test --workspace`.
-3. Gerçek veritabanının yedeği, 0005'in yedeğin kopyasında denenmesi. Fatih Aşama 4'ü yalnızca `dene.sh` ile (deneme veritabanında) açtı; paketi arada açmazsa 0003 ve 0004 de gerçek veriye bu paketle uygulanır.
-4. Paket: `pgrep -fl Algodit.app` boşsa `cd crates/app && cargo packager --release`.
-5. Bu dosya Aşama 6'nın (Aktivite takibi) planıyla değiştirilir.
+3. Gerçek veritabanının yedeği, 0006'nın yedeğin kopyasında programla denenmesi.
+4. Paket: `pgrep -fl Algodit.app` boşsa `cd crates/app && cargo packager --release`, ardından yeniden imzalama.
+5. Yol haritasında aşama kalmıyor. Bu dosyanın yerine ne geleceği Fatih'e sorulur; README'de iki tema bekliyor.
 
 ---
 
 ## Değişmeyen kurallar
 
-- **Gerçek veritabanı:** yeni paket ilk açılışta migration'ları Fatih'in verisine uygular. Paketten önce yedek alınır, migration yedeğin kopyasında denenir, Fatih'e haber verilir. Araç: `/Users/Shared/DBngin/postgresql/19.0_arm/bin/pg_dump`. Yer: `~/Library/Application Support/Algodit/yedek-<tarih>-asama5-oncesi.dump`. Resimler yedeğe girmez, `resimler` klasörü ayrıca kopyalanır.
+- **Gerçek veritabanı:** yeni paket ilk açılışta migration'ları Fatih'in verisine uygular. Paketten önce yedek alınır, migration yedeğin kopyasında programın kendisiyle denenir, tablo özetleri karşılaştırılır, Fatih'e haber verilir. Araçlar: `/Users/Shared/DBngin/postgresql/19.0_arm/bin/`. Yer: `~/Library/Application Support/Algodit/yedek-<tarih>-asama6-oncesi.dump`. Resimler yedeğe girmez, `resimler` klasörü ayrıca kopyalanır.
+- **Aşama 5 paketi** 0003, 0004 ve 0005'i ilk açılışta uygular. 28 Aralık'ta gerçek veride yalnızca 0001 ve 0002 vardı; üçü yedeğin kopyasında denendi, eski tablolar birebir aynı kaldı.
 - **Uygulanan migration değiştirilmez.** `sqlx` sağlama toplamına bakar ve program açılmaz. Düzeltme yeni dosyayla yapılır.
-- **Deneme** yalnızca `algodit_test` veritabanı ve geçici `HOME` ile yapılır. Kasaya denemede gerçek parola yazılmaz.
+- **Deneme** yalnızca geçici veritabanı ve geçici `HOME` ile yapılır. Denemede Fatih'in gerçek pencere başlıkları ve adresleri ekrana ya da dosyaya yazdırılmaz.
 - Sürücüde `⌘C`, `⌘X`, `⌘V`, **Kopyala** düğmesi ve `foreground on` kullanılmaz: Fatih'in panosuna ve ekranına dokunur.
-- Commit, push, silme ve imza kimliği için önce sorulur. Commit mesajı Türkçe, Claude satırı yok.
-- Test yalnızca saf hesaplara yazılır, şifreleme buna dahildir. Ekran kodu ham renk kullanmaz (`theme::Roles`).
+- Commit, push ve silme için önce sorulur. İmza kimliği Aşama 6 paketleri için onaylandı, başka iş için yine sorulur. Commit mesajı Türkçe, Claude satırı yok.
+- Test yalnızca saf hesaplara yazılır. Ekran kodu ham renk kullanmaz (`theme::Roles`).
 
 ## Bu aşamada yapılmayacaklar
 
-- **Touch ID:** tarif "sadece şifreyle" diyor. Ayrıca anahtarı Anahtar Zinciri'ne koymayı gerektirir.
-- Kasada resim ve dosya, parola üretici, tarayıcıya otomatik doldurma, başka programdan içe aktarma, kayıt geçmişi, satır sıralama. İhtiyaç çıkarsa sonra eklenir.
+- WakaTime'a veri göndermek ya da oradan almak, editör eklentisi, git dalı, klavye ve fare sayımı, ekran görüntüsü.
+- Aktiviteyi işlere bağlamak. Aralıkların saati odak oturumlarıyla karşılaştırılabildiği için sonradan yeni tablo olmadan eklenebilir.
