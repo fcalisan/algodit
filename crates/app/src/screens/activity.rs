@@ -1,12 +1,12 @@
-//! Aktivite: seçilen programlarda geçen süre ve program seçimi.
+//! Aktivite: seçilen programlarda geçen süre, ayrıntısı ve program seçimi.
 
 use std::time::Duration;
 
-use algodit_core::{db::activity::AppTime, task::format_estimate};
+use algodit_core::{day::format_day, db::activity::Part, task::format_estimate};
 use gpui_kit::{
-    AnyElement, App, Context, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _,
-    Role, SharedString, StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, Window,
-    div, prelude::FluentBuilder as _, px,
+    AnyElement, App, Context, Div, FontWeight, InteractiveElement as _, IntoElement,
+    ParentElement as _, Role, SharedString, StatefulInteractiveElement as _, Styled as _,
+    TestSupportExt as _, Window, div, prelude::FluentBuilder as _, px, relative,
 };
 
 use crate::{
@@ -15,12 +15,14 @@ use crate::{
         controls::{button, checkbox},
         window_frame::child_window,
     },
+    model::{Period, today},
     platform::front_app,
     screens::{Shell, overlay::Kind},
     theme::ActiveSkin as _,
 };
 
-const TIME_WIDTH: f32 = 140.;
+const NAME_WIDTH: f32 = 230.;
+const TIME_WIDTH: f32 = 120.;
 
 #[derive(Default)]
 pub(super) struct ActivityState {
@@ -30,8 +32,7 @@ pub(super) struct ActivityState {
 
 impl Shell {
     pub(super) fn activity_screen(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let activity = &self.model.read(cx).activity;
-        let problem = activity.problem.clone();
+        let problem = self.model.read(cx).activity.problem();
         let roles = cx.skin().roles;
         div()
             .flex_1()
@@ -39,28 +40,7 @@ impl Shell {
             .flex()
             .flex_col()
             .gap(cx.skin().gap())
-            .child(
-                div()
-                    .flex_none()
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .font_weight(FontWeight::BOLD)
-                            .child("Bugün"),
-                    )
-                    .child(
-                        button("aktivite-programlar", "Programlar").on_click(cx.listener(
-                            |this, _, window, cx| {
-                                this.activity.running = front_app::running();
-                                this.open_overlay(Kind::Apps, window, cx);
-                            },
-                        )),
-                    ),
-            )
+            .child(self.period_bar(cx))
             .child(self.app_times(cx))
             .children(
                 problem.map(|problem| div().flex_none().text_color(roles.danger).child(problem)),
@@ -70,25 +50,95 @@ impl Shell {
     pub(super) fn activity_status(&self, cx: &App) -> Vec<SharedString> {
         let model = self.model.read(cx);
         let tracked = model.data.apps.iter().filter(|app| app.enabled).count();
-        let total = model.activity.today.iter().map(AppTime::spent).sum();
+        let total = model.activity.times().iter().map(|app| app.spent).sum();
         vec![
             match tracked {
                 0 => "Takip kapalı".into(),
                 count => format!("{count} program takip ediliyor").into(),
             },
-            format!("Bugün {}", spent(total)).into(),
+            format!("Toplam {}", spent(total)).into(),
         ]
     }
 
-    fn app_times(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let skin = cx.skin();
-        let (roles, row_height) = (skin.roles, skin.shape.row);
-        let model = self.model.read(cx);
-        let empty = if model.data.apps.iter().any(|app| app.enabled) {
-            "Bugün henüz süre yok. Seçtiğin bir program öne gelince saymaya başlar."
-        } else {
-            "Hiçbir program takip edilmiyor. Süresi sayılacakları Programlar düğmesiyle seç."
+    /// Gösterilen gün ve gün düğmeleri.
+    fn period_bar(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let period = self.model.read(cx).activity.period();
+        let turn = |id: &'static str, label: &'static str, to: Option<Period>| {
+            button(id, label)
+                .disabled(to.is_none())
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    if let Some(to) = to {
+                        this.model.update(cx, |model, cx| model.show_period(to, cx));
+                    }
+                }))
         };
+        div()
+            .flex_none()
+            .flex()
+            .items_center()
+            .gap_2()
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .truncate()
+                    .font_weight(FontWeight::BOLD)
+                    .child(period_name(period)),
+            )
+            .child(turn("aktivite-onceki", "Önceki", Some(period.before())))
+            .child(
+                turn("aktivite-bugun", "Bugün", Some(Period::TODAY))
+                    .pressed(period == Period::TODAY),
+            )
+            .child(turn("aktivite-sonraki", "Sonraki", period.after()))
+            .child(
+                turn("aktivite-hafta", "Son 7 gün", Some(Period::Week))
+                    .pressed(period == Period::Week),
+            )
+            .child(
+                button("aktivite-programlar", "Programlar").on_click(cx.listener(
+                    |this, _, window, cx| {
+                        this.activity.running = front_app::running();
+                        this.open_overlay(Kind::Apps, window, cx);
+                    },
+                )),
+            )
+    }
+
+    fn app_times(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let roles = cx.skin().roles;
+        let model = self.model.read(cx);
+        let is_tracking = model.data.apps.iter().any(|app| app.enabled);
+        let empty = match model.activity.period() {
+            _ if !model.activity.is_read() => "",
+            Period::TODAY if is_tracking => {
+                "Bugün henüz süre yok. Seçtiğin bir program öne gelince saymaya başlar."
+            }
+            Period::TODAY => {
+                "Hiçbir program takip edilmiyor. Süresi sayılacakları Programlar düğmesiyle seç."
+            }
+            Period::Day(_) => "O gün için kayıt yok.",
+            Period::Week => "Son 7 günde kayıt yok.",
+        };
+        let apps = model.activity.times().to_vec();
+        let longest = apps.first().map_or(Duration::ZERO, |app| app.spent);
+        let rows: Vec<_> = apps
+            .into_iter()
+            .map(|app| {
+                let id = app.app_id;
+                time_row(app.name.clone().into(), app.spent, longest, cx)
+                    .id(("aktivite", id.unsigned_abs()))
+                    .role(Role::Button)
+                    .aria_label(format!("{}: {}", app.name, spent(app.spent)))
+                    .tab_index(0)
+                    .cursor_pointer()
+                    .focus_visible(|style| style.border_1().border_color(roles.title_to))
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.open_overlay(Kind::AppTime(id), window, cx);
+                    }))
+                    .test_support()
+            })
+            .collect();
         let heading = |label: &'static str| {
             div()
                 .px(px(10.))
@@ -97,29 +147,6 @@ impl Shell {
                 .raised(&roles)
                 .child(label)
         };
-        let rows: Vec<_> = model
-            .activity
-            .today
-            .iter()
-            .map(|app| {
-                let cell = || div().px(px(10.)).truncate();
-                div()
-                    .id(("aktivite", app.app_id.unsigned_abs()))
-                    .role(Role::ListItem)
-                    .aria_label(format!("{}: {}", app.name, spent(app.spent())))
-                    .h(px(row_height))
-                    .flex()
-                    .items_center()
-                    .child(cell().flex_1().min_w_0().child(app.name.clone()))
-                    .child(
-                        cell()
-                            .flex_none()
-                            .w(px(TIME_WIDTH))
-                            .child(spent(app.spent())),
-                    )
-                    .test_support()
-            })
-            .collect();
         div()
             .flex_1()
             .min_h_0()
@@ -132,14 +159,14 @@ impl Shell {
                 div()
                     .flex_none()
                     .flex()
-                    .child(heading("Program").flex_1())
-                    .child(heading("Süre").w(px(TIME_WIDTH))),
+                    .child(heading("Program").w(px(NAME_WIDTH)))
+                    .child(heading("Süre").flex_1()),
             )
             .child(
                 div()
                     .id("aktivite-listesi")
                     .role(Role::List)
-                    .aria_label("Bugünün süreleri")
+                    .aria_label("Programların süreleri")
                     .flex_1()
                     .min_h_0()
                     .overflow_y_scroll()
@@ -148,6 +175,121 @@ impl Shell {
                     })
                     .children(rows),
             )
+    }
+
+    // ----- Programın ayrıntısı -----
+
+    pub(super) fn app_time_window(&self, id: i64, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let skin = cx.skin();
+        let (roles, gap, pad) = (skin.roles, skin.gap(), skin.pad());
+        let model = self.model.read(cx);
+        let name = SharedString::from(
+            model
+                .data
+                .apps
+                .iter()
+                .find(|app| app.id == id)?
+                .name
+                .clone(),
+        );
+        let period = period_name(model.activity.period());
+        // Pencere açıkken gün dönerse programın süresi kalmayabilir.
+        let time = model.activity.times().iter().find(|app| app.app_id == id);
+        let total = time.map_or(Duration::ZERO, |app| app.spent);
+        let parts = time.map_or(Vec::new(), |app| app.parts.clone());
+        let has_details = parts.iter().any(|part| part_name(part).is_some());
+        let longest = parts.first().map_or(Duration::ZERO, |part| part.spent);
+        let rows: Vec<_> = parts
+            .iter()
+            .filter(|_| has_details)
+            .map(|part| {
+                let name = part_name(part).unwrap_or_else(|| "Ayrıntısız".into());
+                time_row(name, part.spent, longest, cx)
+            })
+            .collect();
+        let shell = cx.entity();
+        let window = child_window(name, cx, move |window, cx| {
+            shell.update(cx, |this, cx| this.close_overlay(window, cx));
+        })
+        .w(px(560.))
+        .h(px(360.))
+        .child(
+            div()
+                .flex_1()
+                .min_h_0()
+                .p(pad)
+                .flex()
+                .flex_col()
+                .gap(gap)
+                .child(
+                    div()
+                        .font_weight(FontWeight::BOLD)
+                        .child(format!("{period}: {}", spent(total))),
+                )
+                .child(
+                    div()
+                        .id("aktivite-ayrintisi")
+                        .flex_1()
+                        .min_h_0()
+                        .overflow_y_scroll()
+                        .bg(roles.field)
+                        .sunken(&roles)
+                        .when(rows.is_empty(), |this| {
+                            this.child(
+                                div()
+                                    .p(px(24.))
+                                    .text_color(roles.ink_muted)
+                                    .child("Bu programın yalnızca toplam süresi kaydediliyor."),
+                            )
+                        })
+                        .children(rows),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .justify_between()
+                        .child(
+                            button("aktivite-sil", "Kayıtları sil").on_click(cx.listener(
+                                move |this, _, window, cx| {
+                                    this.open_overlay(Kind::DeleteActivity(id), window, cx);
+                                },
+                            )),
+                        )
+                        .child(button("aktivite-kapat", "Kapat").primary().on_click(
+                            cx.listener(|this, _, window, cx| this.close_overlay(window, cx)),
+                        )),
+                ),
+        );
+        Some(window.into_any_element())
+    }
+
+    pub(super) fn delete_activity_window(
+        &self,
+        id: i64,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        let app = self
+            .model
+            .read(cx)
+            .data
+            .apps
+            .iter()
+            .find(|app| app.id == id)?;
+        let name = &app.name;
+        let after = if app.enabled {
+            " Program takip edilmeye devam eder."
+        } else {
+            ""
+        };
+        let message = format!(
+            "“{name}” programının bütün günlerdeki kayıtları silinsin mi? Geri getirilemez.{after}"
+        );
+        Some(self.confirm_delete(
+            "Kayıtları sil",
+            message,
+            move |model| model.delete_activity(id),
+            cx,
+        ))
     }
 
     // ----- Program seçimi -----
@@ -237,6 +379,43 @@ impl Shell {
         )
         .into_any_element()
     }
+}
+
+/// Ad, süre ve en uzun süreye oranlı çubuk.
+fn time_row(name: SharedString, time: Duration, longest: Duration, cx: &App) -> Div {
+    let skin = cx.skin();
+    let share = time.as_secs_f32() / longest.as_secs_f32().max(1.);
+    let cell = || div().flex_none().px(px(10.)).truncate();
+    div()
+        .h(px(skin.shape.row))
+        .flex()
+        .items_center()
+        .child(cell().w(px(NAME_WIDTH)).child(name))
+        .child(cell().w(px(TIME_WIDTH)).child(spent(time)))
+        .child(
+            div().flex_1().min_w_0().pr(px(10.)).child(
+                div()
+                    .h(px(12.))
+                    .min_w(px(2.))
+                    .w(relative(share.min(1.)))
+                    .bg(skin.roles.focus),
+            ),
+        )
+}
+
+fn period_name(period: Period) -> SharedString {
+    match period {
+        Period::TODAY => "Bugün".into(),
+        Period::Day(_) => format_day(period.days(today()).0, today()).into(),
+        Period::Week => "Son 7 gün".into(),
+    }
+}
+
+/// `algodit · Rust` ya da `github.com`. Ayrıntı yoksa boştur.
+fn part_name(part: &Part) -> Option<SharedString> {
+    let known = [&part.project, &part.language, &part.site];
+    let known: Vec<_> = known.into_iter().flatten().map(String::as_str).collect();
+    (!known.is_empty()).then(|| known.join(" · ").into())
 }
 
 /// Tam dakikalar yazılır; başlamış ilk dakika da görünür.

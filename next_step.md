@@ -1,15 +1,15 @@
 # Sıradaki adım: Aşama 6, Aktivite takibi
 
-**Buradan başla:** [Adım 2](#adım-2-aktivite-sekmesi). Fatih planı ve aşağıdaki seçimleri 28 Aralık 2026'da onayladı.
+**Buradan başla:** [Adım 3](#adım-3-editör). Fatih planı ve aşağıdaki seçimleri 28 Aralık 2026'da onayladı.
 
-**Durum (28 Aralık 2026):** Aşama 1-5 bitti ve paketlendi (`30aacfa`). Aşama 6'da Adım 1 (süre toplanır) bitti. Hiçbir şey push edilmedi.
+**Durum (28 Aralık 2026):** Aşama 1-5 bitti. `dist/Algodit.app` Aşama 6 Adım 1'in koduyla paketlendi (`a3661db`). Aşama 6'da Adım 1 (süre toplanır) ve Adım 2 (Aktivite sekmesi) bitti. Hiçbir şey push edilmedi.
 
 **Süre:** toplam 60-110 dakika Claude çalışması. Aşama 5'in adımları 14-30 dakika sürdü, tahmin ona göre. Fatih'in deneme zamanı buna dahil değil.
 
 | Adım | Sonunda ne çalışır | İzin | Süre |
 |---|---|---|---|
 | 1. Süre toplanır ✓ | Seçilen programların süresi kaydedilir | Yok | 15-25 dk |
-| 2. Aktivite sekmesi | Günün ve son 7 günün dökümü | Yok | 15-25 dk |
+| 2. Aktivite sekmesi ✓ | Günün ve son 7 günün dökümü | Yok | 15-25 dk |
 | 3. Editör | Proje ve dil | Erişilebilirlik | 10-20 dk |
 | 4. Tarayıcı | Site | Otomasyon, tarayıcı başına | 10-20 dk |
 | 5. Kapanış | README, ekran görüntüleri, paket | | 10-20 dk |
@@ -133,7 +133,15 @@ Uygulandıktan sonra dosya değişmez.
 
 ## Adım 2: Aktivite sekmesi
 
-`screens/activity.rs`. `overlay.rs` 770 satır, buraya kod eklenmez. **Programlar** düğmesi ve boş ekran yazıları Adım 1'de yapıldı.
+**Durum:** bitti, uydurma veriyle denendi. Sonraki adımlar için bilinmesi gerekenler:
+- `db::activity::times` tek sorguyla program, proje, dil ve site kırılımını okur. Adım 3 ve 4'te yalnızca `Span`, `Tracker` ve `save` ayrıntı alanlarını kazanır; ayrıntı penceresi (`app_time_window`) bunları hazır gösteriyor.
+- Silme bütün günleri kapsar. Takibi kapalı programın adı da silinir (`db::activity::delete`).
+- Silme, süren yazma bitince gönderilir (`Activity::doomed`), yoksa silinen aralık geri gelirdi. Takip sürerken silme denendi; tam yazma anına denk gelen silme denenmedi.
+- İşaretlenip süresi oluşmadan kaldırılan programın adı `tracked_apps`'te kalır ve ekrandan silinemez.
+- `overlay.rs` 775 satır, buraya kod eklenmez.
+- Ekrandaki toplam SQL toplamıyla aynı çıktı: 12 programlı bugün, tek programlı dün, boş gün, 7 günün sınırı.
+
+Yapılanlar:
 - Üstte gün seçimi: önceki, bugün, sonraki; yanında **Son 7 gün**.
 - Listede program, süre ve süreyle orantılı çubuk. Programa tıklayınca ayrıntısı açılır: editörde proje ve dil, tarayıcıda site.
 - Bir programın kayıtlarını silmek ayrı bir düğmedir ve önce sorar.

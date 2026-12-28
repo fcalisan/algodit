@@ -34,6 +34,7 @@ use crate::platform::{activity::KeepAwake, notify};
 use activity::Activity;
 use guard::Guard;
 
+pub use activity::Period;
 pub use backup::Backup;
 pub use board::TypedKey;
 pub use vault::{Vault, VaultView};

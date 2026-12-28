@@ -78,6 +78,8 @@ pub enum Change {
         name: String,
         enabled: bool,
     },
+    /// Programın bütün sürelerini siler.
+    DeleteActivity(i64),
 }
 
 /// Ekranların gösterdiği her şey.
@@ -192,6 +194,7 @@ impl Recorder {
                 name,
                 enabled,
             } => activity::set_tracked(pool, bundle_id, name, *enabled).await,
+            Change::DeleteActivity(app) => activity::delete(pool, *app).await,
             Change::SaveSession { .. }
             | Change::FinishSession { .. }
             | Change::SaveBreak { .. }

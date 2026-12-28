@@ -36,6 +36,11 @@ impl Tracker {
         self.span.as_ref()
     }
 
+    /// Süren aralık bu programınsa bırakılır; sonraki bakışta yenisi başlar.
+    pub fn forget(&mut self, app: i64) {
+        self.span.take_if(|span| span.app == app);
+    }
+
     /// `app` öndeki programdır, takip edilmiyorsa boştur. `idle` son
     /// dokunuştan beri geçen süredir. Biten aralıkları döner.
     pub fn look(&mut self, now: &ZonedDateTime, app: Option<i64>, idle: Duration) -> Vec<Span> {
@@ -172,6 +177,17 @@ mod tests {
         day.look(1800, EDITOR, BUSY);
         day.look(1805, EDITOR, BUSY);
         assert_eq!(day.spans()[2..], [(1, 1800, 1805)]);
+    }
+
+    #[test]
+    fn silinen_programin_araligi_bastan_baslar() {
+        let mut day = Day::at(10, 0);
+        day.work(0, 60, EDITOR);
+        day.tracker.forget(2);
+        assert_eq!(day.spans(), [(1, 0, 60)]);
+        day.tracker.forget(1);
+        day.work(65, 75, EDITOR);
+        assert_eq!(day.spans(), [(1, 65, 75)]);
     }
 
     #[test]

@@ -146,12 +146,13 @@ Parola ve kurtarma kodu:
 
 ### Aktivite
 
-**Aktivite** sekmesi, seçtiğin programlarda bugün ne kadar süre geçtiğini gösterir. Başta hiçbir program seçili değildir: **Programlar** düğmesiyle süresi sayılacakları işaretle.
+**Aktivite** sekmesi, seçtiğin programlarda ne kadar süre geçtiğini gösterir. Bugünle açılır; **Önceki** ve **Sonraki** başka güne, **Son 7 gün** bugün dahil haftanın toplamına geçer. Başta hiçbir program seçili değildir: **Programlar** düğmesiyle süresi sayılacakları işaretle.
 
 - Yalnızca öndeki program sayılır. 5 saniyede bir bakılır, bu yüzden birkaç saniyelik geçişler gözden kaçabilir.
 - 5 dakika tuşa ya da fareye dokunmazsan süre durur ve son dokunuşuna geri alınır. Video izlerken de böyledir. Bilgisayar uyurken süre işlemez.
 - Algodit açık olduğu sürece sayar, penceresi kapalıyken de.
-- Takibi durdurmak için programın işaretini kaldır. Eski süreleri durur.
+- Takibi durdurmak için programın işaretini kaldır. Eski kayıtları durur.
+- Kayıtları silmek için listede programa tıkla, sonra **Kayıtları sil**'e bas. Programın bütün günlerdeki kayıtları silinir ve geri getirilemez. Takibi kapalıysa adı da silinir.
 - Aktivite puan kazandırmaz; puan yalnızca odak süresinden gelir.
 
 **Ne kaydedilir:** seçtiğin programın adı, kimliği ve hangi saatler arasında önde olduğu. Seçmediğin programların adı hiçbir yere yazılmaz. Yazdıkların, pencere başlıkları ve ekran görüntüsü alınmaz; macOS izni gerekmez. Bu kayıtlar veritabanında ve yedekte **şifresiz** durur.

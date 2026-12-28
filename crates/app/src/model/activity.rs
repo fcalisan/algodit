@@ -11,27 +11,70 @@ use algodit_core::{
     },
 };
 use gpui_kit::{AppContext as _, Context, SharedString, Task};
-use jiff::ZonedDateTime;
+use jiff::{ToSpan as _, ZonedDateTime, civil::Date};
 
-use super::Model;
+use super::{Model, today};
 use crate::platform::{activity::KeepAwake, front_app};
 
 const LOOK_EVERY: Duration = Duration::from_secs(5);
 /// Süren aralık kaç bakışta bir yazılır: 15 saniye.
 const LOOKS_PER_SAVE: u32 = 3;
 
-#[derive(Default)]
+/// Ekranda süreleri gösterilen günler.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Period {
+    /// Kaç gün önce. Gün dönünce bugün yine bugündür.
+    Day(i32),
+    /// Bugün ve önceki 6 gün.
+    Week,
+}
+
+impl Period {
+    pub const TODAY: Self = Self::Day(0);
+
+    /// İlk ve son gün.
+    pub fn days(self, today: Date) -> (Date, Date) {
+        match self {
+            Self::Day(ago) => {
+                let day = today.saturating_sub(ago.days());
+                (day, day)
+            }
+            Self::Week => (today.saturating_sub(6.days()), today),
+        }
+    }
+
+    pub fn before(self) -> Self {
+        match self {
+            Self::Day(ago) => Self::Day(ago + 1),
+            Self::Week => Self::Day(1),
+        }
+    }
+
+    /// Bugünden sonrası yoktur.
+    pub fn after(self) -> Option<Self> {
+        match self {
+            Self::Day(ago) if ago > 0 => Some(Self::Day(ago - 1)),
+            _ => None,
+        }
+    }
+}
+
 pub struct Activity {
-    /// Bugünün süreleri; yalnızca Aktivite sekmesi açıkken okunur.
-    pub today: Vec<AppTime>,
-    /// Son okuma ya da yazma hatası.
-    pub problem: Option<SharedString>,
+    period: Period,
+    /// Seçili günlerin süreleri; yalnızca Aktivite sekmesi açıkken okunur.
+    /// Henüz okunmadıysa boştur.
+    times: Option<Vec<AppTime>>,
+    save_problem: Option<SharedString>,
+    read_problem: Option<SharedString>,
     is_shown: bool,
     tracker: Tracker,
     looks: u32,
     /// Yazılmayı bekleyen aralıklar; her birinin yalnızca son hâli durur.
     waiting: Vec<Span>,
     saving: Option<Task<()>>,
+    /// Süreleri silinecek programlar. Süren yazma bitince silinir, yoksa
+    /// silinen aralık geri gelirdi.
+    doomed: Vec<i64>,
     reading: Option<Task<()>>,
     watching: Option<Watching>,
 }
@@ -42,7 +85,42 @@ struct Watching {
     _task: Task<()>,
 }
 
+impl Default for Activity {
+    fn default() -> Self {
+        Self {
+            period: Period::TODAY,
+            times: None,
+            save_problem: None,
+            read_problem: None,
+            is_shown: false,
+            tracker: Tracker::default(),
+            looks: 0,
+            waiting: Vec::new(),
+            saving: None,
+            doomed: Vec::new(),
+            reading: None,
+            watching: None,
+        }
+    }
+}
+
 impl Activity {
+    pub fn period(&self) -> Period {
+        self.period
+    }
+
+    pub fn times(&self) -> &[AppTime] {
+        self.times.as_deref().unwrap_or_default()
+    }
+
+    pub fn is_read(&self) -> bool {
+        self.times.is_some()
+    }
+
+    pub fn problem(&self) -> Option<SharedString> {
+        self.save_problem.clone().or(self.read_problem.clone())
+    }
+
     /// Aralığın eski hâlinin yerine yenisini koyar.
     fn wait(&mut self, span: Span) {
         self.waiting.retain(|old| !old.is_same(&span));
@@ -67,10 +145,36 @@ impl Model {
         });
     }
 
-    /// Aktivite sekmesi açıldı ya da kapandı.
+    /// Aktivite sekmesi açıldı ya da kapandı. Açılınca bugünü gösterir.
     pub fn show_activity(&mut self, shown: bool, cx: &mut Context<Self>) {
         self.activity.is_shown = shown;
+        self.show_period(Period::TODAY, cx);
+    }
+
+    pub fn show_period(&mut self, period: Period, cx: &mut Context<Self>) {
+        if self.activity.period != period {
+            self.activity.period = period;
+            // Başka günün süreleri yeni günün adıyla görünmesin.
+            self.activity.times = None;
+        }
         self.read_activity(cx);
+        cx.notify();
+    }
+
+    /// Programın bütün günlerdeki sürelerini siler.
+    pub fn delete_activity(&mut self, app: i64) {
+        self.activity.tracker.forget(app);
+        self.activity.waiting.retain(|span| span.app != app);
+        self.activity.doomed.push(app);
+        self.send_doomed();
+    }
+
+    fn send_doomed(&mut self) {
+        if self.activity.saving.is_none() {
+            for app in std::mem::take(&mut self.activity.doomed) {
+                self.change(Change::DeleteActivity(app));
+            }
+        }
     }
 
     /// Seçilen program varsa takibi başlatır, kalmadıysa durdurur.
@@ -135,12 +239,13 @@ impl Model {
             let (spans, result) = saving.await;
             this.update(cx, |this, cx| {
                 this.activity.saving = None;
+                this.send_doomed();
                 let is_settled = !matches!(&result, Err(error) if is_connection_error(error));
                 if is_settled {
                     // Yazılırken uzayan aralık beklemede kalır.
                     this.activity.waiting.retain(|span| !spans.contains(span));
                 }
-                this.activity.problem = result.err().map(|error| problem(&error));
+                this.activity.save_problem = result.err().map(|error| problem(&error));
                 this.read_activity(cx);
             })
             .ok();
@@ -151,13 +256,18 @@ impl Model {
         let Some(pool) = self.pool.clone().filter(|_| self.activity.is_shown) else {
             return;
         };
-        let reading = cx.background_spawn(async move { db::activity::today(&pool).await });
+        let (from, to) = self.activity.period.days(today());
+        let reading =
+            cx.background_spawn(async move { db::activity::times(&pool, from, to).await });
         self.activity.reading = Some(cx.spawn(async move |this, cx| {
             let result = reading.await;
             this.update(cx, |this, cx| {
                 match result {
-                    Ok(today) => this.activity.today = today,
-                    Err(error) => this.activity.problem = Some(problem(&error)),
+                    Ok(times) => {
+                        this.activity.times = Some(times);
+                        this.activity.read_problem = None;
+                    }
+                    Err(error) => this.activity.read_problem = Some(problem(&error)),
                 }
                 cx.notify();
             })
