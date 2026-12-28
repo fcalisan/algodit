@@ -1,8 +1,8 @@
 # Sıradaki adım: Aşama 6, Aktivite takibi
 
-**Buradan başla:** [Adım 3](#adım-3-editör). Fatih planı ve aşağıdaki seçimleri 28 Aralık 2026'da onayladı.
+**Buradan başla:** [Adım 4](#adım-4-tarayıcı): Fatih'in paketle denemesi kaldı. Fatih planı ve aşağıdaki seçimleri 28 Aralık 2026'da onayladı.
 
-**Durum (28 Aralık 2026):** Aşama 1-5 bitti. `dist/Algodit.app` Aşama 6 Adım 1'in koduyla paketlendi (`a3661db`). Aşama 6'da Adım 1 (süre toplanır) ve Adım 2 (Aktivite sekmesi) bitti. Hiçbir şey push edilmedi.
+**Durum (28 Aralık 2026):** Aşama 1-5 bitti. `dist/Algodit.app` Aşama 6 Adım 3'ün koduyla paketlendi (`1cb0732`). Aşama 6'da Adım 1 ve 2 bitti; Adım 3 ve 4'ün kodu bitti, izinleri paketle denenmedi. Hiçbir şey push edilmedi.
 
 **Süre:** toplam 60-110 dakika Claude çalışması. Aşama 5'in adımları 14-30 dakika sürdü, tahmin ona göre. Fatih'in deneme zamanı buna dahil değil.
 
@@ -163,6 +163,7 @@ Erişilebilirlik izniyle öndeki pencerenin başlığı okunur (`objc2-applicati
 - Okuma arka planda yapılır, en çok 1 saniye beklenir. Donmuş program Algodit'i dondurmamalı.
 
 **Durum:** kod bitti, izin **paketle henüz denenmedi**. Bilinenler:
+- 28 Aralık'ta geliştirme kopyası deneme veritabanıyla elle kullanıldı: Rust 130, Markdown 157 saniye, projeyle birlikte kaydedildi. O kopya terminalin iznini kullanır, paketin iznini kanıtlamaz.
 - Başlığı `core/src/editor_title.rs` ayırır, `platform/accessibility.rs` okur. Donmuş sahte bir pencere 0,5 saniyede bırakıldı, normal pencere 31 ms sürdü.
 - Antigravity IDE'nin başlığı `proje — sekme`. Sekme çoğu zaman dosya değildir ve uzantısı yoktur; uzantıya bakan kural projeyi kaçırıyordu. Bu editörde ilk parça proje sayılır (`PROJECT_FIRST`). Öteki editörlerde uzantı aranır ya da daha önce okunan proje tanınır.
 - İzni olmayan, ayrı kimlikli bir kopya süreyi saydı, ayrıntıyı boş bıraktı ve ekranda uyardı.
@@ -181,7 +182,20 @@ Erişilebilirlik izniyle öndeki pencerenin başlığı okunur (`objc2-applicati
 
 Dia, Chrome ve Safari'den açık sekmenin adresi AppleScript ile istenir. Adresten yalnızca site adı alınır, gerisi hemen bırakılır.
 
-- `Info.plist` içine izin açıklaması gerekir (`NSAppleEventsUsageDescription`). `cargo-packager`'da bunun için `info-plist-path` ayarı var, denenmedi.
+**Durum:** kod bitti, izin **paketle henüz denenmedi**. Bilinenler:
+- Siteyi `core/src/site.rs` ayırır, `platform/browser.rs` okur. Kendi açtığım görünmez Chrome'larla denendi: iki site ayrı ayrı kaydedildi, gizli pencerede site boş kaldı, izinsiz tarayıcıda ekran uyardı. Veritabanında yol, port ve parola yok.
+- Önce pencerenin kipi sorulur. `normal` değilse adres hiç istenmez.
+- Donmuş tarayıcı 0,5 saniyede bırakıldı. `AEDeterminePermissionToAutomateTarget` donmuş tarayıcıda süresiz bekler, bu yüzden yalnızca izin istenirken çağrılır.
+- Yalnızca Chrome ve Brave okunur. **Dia ve Safari** gizli pencereyi AppleScript tanımlarında bildirmiyor, onlarda yalnızca süre sayılır. Fatih'in takip ettiği tarayıcılar Dia ve Chrome.
+- Paket artık açıklama metnini (`macos/Info.plist`) ve `automation.apple-events` yetkisini (`macos/entitlements.plist`) taşır; deneme paketinde ikisi de görüldü. Yetkinin işe yaradığı denenmedi: sormadan bakınca yetkili ve yetkisiz kopya aynı yanıtı (-1744) verdi.
+- Süren aralık 15 saniyede bir yazılır, bu yüzden yeni site ekrana en çok 15 saniye geç gelir.
+- Denenmeyen: macOS'un izin penceresi, iznin reddi ve geri alınması, Brave, görünür bir Chrome penceresi.
+
+**Karar (Fatih, 28 Aralık 2026):** Dia'da yalnızca süre sayılır. Gizli pencereyi ayırt etmenin başka yolu aranmadı.
+
+**Fatih paketle deneyecek:** Chrome'a izin verir, iki sitede birer dakika kalır, bir de gizli pencere açar.
+
+- `Info.plist` içine izin açıklaması gerekir (`NSAppleEventsUsageDescription`).
 - macOS izni her tarayıcı için ayrı sorar. İzin verilmezse yalnızca süre sayılır.
 - **Gizli pencerenin sitesi kaydedilmez.** Tarayıcının bunu bildirip bildirmediği önce denenir. Dia'nın AppleScript tanımında gizli pencereyi anlatan bir özellik görünmedi. Ayırt edilemeyen tarayıcı için ne yapılacağı Fatih'e sorulur; sorulana kadar o tarayıcıda yalnızca süre sayılır.
 - Yanıt vermeyen tarayıcı beklenmez; süre sınırı konur.

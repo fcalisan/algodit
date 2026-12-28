@@ -12,5 +12,6 @@ pub mod focus;
 pub mod images;
 pub mod scoring;
 pub mod settings;
+pub mod site;
 pub mod task;
 pub mod vault;

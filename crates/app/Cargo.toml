@@ -26,8 +26,9 @@ objc2 = "0.6"
 objc2-app-kit = { version = "0.3", features = ["NSEvent", "NSPasteboard", "NSResponder", "NSRunningApplication", "NSScreen", "NSView", "NSWindow", "NSWorkspace"] }
 objc2-application-services = { version = "0.3", default-features = false, features = ["std", "libc", "HIServices", "AXUIElement", "AXError"] }
 objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFDictionary", "CFNumber", "CFString"] }
+objc2-core-services = { version = "0.3", default-features = false, features = ["std", "AE", "AEDataModel", "AppleEvents"] }
 objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "CGEventSource", "CGEventTypes"] }
-objc2-foundation = { version = "0.3", features = ["NSBundle", "NSDictionary", "NSError", "NSGeometry", "NSProcessInfo", "NSString", "NSValue"] }
+objc2-foundation = { version = "0.3", features = ["libc", "objc2-core-services", "NSAppleEventDescriptor", "NSBundle", "NSDate", "NSDictionary", "NSError", "NSGeometry", "NSProcessInfo", "NSString", "NSValue"] }
 objc2-user-notifications = { version = "0.3", default-features = false, features = ["std", "block2", "UNUserNotificationCenter"] }
 raw-window-handle = "0.6"
 
@@ -43,6 +44,8 @@ icons = ["../../assets/icon/Algodit.icns"]
 
 [package.metadata.packager.macos]
 minimum-system-version = "13.0"
+info-plist-path = "macos/Info.plist"
+entitlements = "macos/entitlements.plist"
 # "-": kimliksiz (ad-hoc) imza. Her derlemede değiştiği için macOS izinleri
 # yeniden sorabilir.
 signing-identity = "-"

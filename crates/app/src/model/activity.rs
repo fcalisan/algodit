@@ -9,7 +9,7 @@ use algodit_core::{
         activity::{AppTime, TrackedApp},
         recorder::{Change, is_connection_error},
     },
-    editor_title,
+    editor_title, site,
 };
 use gpui_kit::{AppContext as _, Context, SharedString, Task};
 use jiff::{ToSpan as _, ZonedDateTime, civil::Date};
@@ -18,6 +18,7 @@ use super::{Model, today};
 use crate::platform::{
     accessibility,
     activity::KeepAwake,
+    browser::{self, Tab},
     front_app::{self, Front},
     is_driven,
 };
@@ -75,6 +76,8 @@ pub struct Activity {
     is_shown: bool,
     /// Takip edilen editör var ama başlığını okuma izni yok.
     is_blind: bool,
+    /// Sitesi izin olmadığı için okunamayan son tarayıcı.
+    blocked_browser: Option<String>,
     /// Başlıklardan öğrenilen projeler. Dosya açık değilken de tanınırlar.
     projects: HashSet<String>,
     tracker: Tracker,
@@ -87,6 +90,30 @@ pub struct Activity {
     doomed: Vec<i64>,
     reading: Option<Task<()>>,
     watching: Option<Watching>,
+}
+
+/// Öndeki programda bakılacak yer; süreç numarasıyla.
+enum Look {
+    Nothing,
+    Title(i32),
+    Tab(i32),
+}
+
+enum Seen {
+    Nothing,
+    Title(String),
+    Tab(Tab),
+}
+
+impl Look {
+    /// Yanıt vermeyen program 1,5 saniyeye kadar bekletir.
+    fn read(self) -> Seen {
+        match self {
+            Self::Nothing => Seen::Nothing,
+            Self::Title(pid) => accessibility::window_title(pid).map_or(Seen::Nothing, Seen::Title),
+            Self::Tab(pid) => Seen::Tab(browser::open_tab(pid)),
+        }
+    }
 }
 
 /// Program arkadayken de saat geç kalmasın diye App Nap engellenir.
@@ -104,6 +131,7 @@ impl Default for Activity {
             read_problem: None,
             is_shown: false,
             is_blind: false,
+            blocked_browser: None,
             projects: HashSet::new(),
             tracker: Tracker::default(),
             looks: 0,
@@ -153,10 +181,19 @@ impl Activity {
 }
 
 impl Model {
-    /// İlk editör seçilince macOS'un izin penceresi açılır.
-    pub fn set_tracked(&mut self, bundle_id: String, name: String, enabled: bool) {
+    /// İlk editör ve her tarayıcı seçilince macOS'un izin penceresi açılır.
+    pub fn set_tracked(
+        &mut self,
+        bundle_id: String,
+        name: String,
+        enabled: bool,
+        cx: &mut Context<Self>,
+    ) {
         if enabled && editor_title::is_editor(&bundle_id) && !accessibility::is_allowed() {
             self.ask_accessibility();
+        }
+        if enabled && site::is_browser(&bundle_id) {
+            self.ask_automation(bundle_id.clone(), cx).detach();
         }
         self.change(Change::SetTracked {
             bundle_id,
@@ -169,6 +206,20 @@ impl Model {
         if !is_driven() {
             accessibility::ask();
         }
+    }
+
+    /// İzin çıkmadıysa `false` döner; o zaman Sistem Ayarları'ndan verilir.
+    pub fn ask_automation(&self, bundle_id: String, cx: &mut Context<Self>) -> Task<bool> {
+        if is_driven() {
+            return Task::ready(true);
+        }
+        cx.background_spawn(async move { browser::ask(&bundle_id) })
+    }
+
+    /// Sitesi okunamayan tarayıcının kimliği ve adı.
+    pub fn blocked_browser(&self) -> Option<(&str, &str)> {
+        let app = self.tracked(self.activity.blocked_browser.as_deref()?)?;
+        Some((&app.bundle_id, &app.name))
     }
 
     /// Aktivite sekmesi açıldı ya da kapandı. Açılınca bugünü gösterir.
@@ -208,18 +259,11 @@ impl Model {
         let wanted = self.data.apps.iter().any(|app| app.enabled);
         if wanted && self.activity.watching.is_none() {
             let task = cx.spawn(async move |this, cx| {
-                while let Ok((front, editor)) = this.update(cx, |this, _| this.front()) {
-                    let title = match editor {
-                        Some(pid) => {
-                            let read = async move { accessibility::window_title(pid) };
-                            cx.background_executor().spawn(read).await
-                        }
-                        None => None,
-                    };
-                    let look = |this: &mut Self, cx: &mut Context<Self>| {
-                        this.look_around(front, title.as_deref(), cx);
-                    };
-                    if this.update(cx, look).is_err() {
+                while let Ok((front, look)) = this.update(cx, |this, _| this.front()) {
+                    let read = async move { look.read() };
+                    let seen = cx.background_executor().spawn(read).await;
+                    let done = this.update(cx, |this, cx| this.look_around(front, seen, cx));
+                    if done.is_err() {
                         break;
                     }
                     cx.background_executor().timer(LOOK_EVERY).await;
@@ -231,22 +275,28 @@ impl Model {
             });
         } else if !wanted && self.activity.watching.is_some() {
             // Son bakış süren aralığı kapatır.
-            self.look_around(None, None, cx);
+            self.look_around(None, Seen::Nothing, cx);
             self.activity.watching = None;
         }
         self.read_activity(cx);
     }
 
-    /// Öndeki program ve başlığı okunacaksa süreç numarası.
-    fn front(&self) -> (Option<Front>, Option<i32>) {
+    fn front(&self) -> (Option<Front>, Look) {
         let front = front_app::front();
-        let is_read = |front: &&Front| {
-            editor_title::is_editor(&front.bundle_id)
-                && self.tracked(&front.bundle_id).is_some()
-                && accessibility::is_allowed()
+        // Takip edilmeyen programın içine bakılmaz.
+        let look = match &front {
+            Some(Front { bundle_id, pid }) if self.tracked(bundle_id).is_some() => {
+                if editor_title::is_editor(bundle_id) && accessibility::is_allowed() {
+                    Look::Title(*pid)
+                } else if site::is_browser(bundle_id) {
+                    Look::Tab(*pid)
+                } else {
+                    Look::Nothing
+                }
+            }
+            _ => Look::Nothing,
         };
-        let editor = front.as_ref().filter(is_read).map(|front| front.pid);
-        (front, editor)
+        (front, look)
     }
 
     fn tracked(&self, bundle_id: &str) -> Option<&TrackedApp> {
@@ -254,15 +304,28 @@ impl Model {
         apps.find(|app| app.enabled && app.bundle_id == bundle_id)
     }
 
-    fn look_around(&mut self, front: Option<Front>, title: Option<&str>, cx: &mut Context<Self>) {
+    fn look_around(&mut self, front: Option<Front>, seen: Seen, cx: &mut Context<Self>) {
         let app = front.and_then(|front| self.tracked(&front.bundle_id));
         let front = app.map(|app| {
-            let detail = title.map_or(Detail::default(), |title| {
-                let known = &self.activity.projects;
-                editor_title::read(title, &app.bundle_id, &app.name, known)
-            });
+            let detail = match &seen {
+                Seen::Title(title) => {
+                    let known = &self.activity.projects;
+                    editor_title::read(title, &app.bundle_id, &app.name, known)
+                }
+                Seen::Tab(Tab::Url(url)) => Detail {
+                    site: site::read(url),
+                    ..Detail::default()
+                },
+                _ => Detail::default(),
+            };
             (app.id, detail)
         });
+        let blocked_browser = match &seen {
+            Seen::Tab(Tab::NotAllowed) => app.map(|app| app.bundle_id.clone()),
+            // İzinsiz tarayıcı başka yanıt vermez: izin gelmiş demektir.
+            Seen::Tab(_) => None,
+            _ => self.activity.blocked_browser.clone(),
+        };
         let has_editor = self
             .data
             .apps
@@ -270,8 +333,9 @@ impl Model {
             .any(|app| app.enabled && editor_title::is_editor(&app.bundle_id));
         let is_blind = has_editor && !accessibility::is_allowed();
         let activity = &mut self.activity;
-        if activity.is_blind != is_blind {
+        if activity.is_blind != is_blind || activity.blocked_browser != blocked_browser {
             activity.is_blind = is_blind;
+            activity.blocked_browser = blocked_browser;
             cx.notify();
         }
         if let Some((_, detail)) = &front {

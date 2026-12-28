@@ -163,7 +163,15 @@ Parola ve kurtarma kodu:
 - **Yeni paketten sonra izin düşebilir:** paket kimliksiz imzalıdır, macOS her paketi başka program sanabilir. Aktivite sekmesi bunu söyler; **İzin ver**'e bas. Algodit listede açık görünüp çalışmıyorsa **−** ile sil, sonra yeniden ekle.
 - Geri almak için Sistem Ayarları → Gizlilik ve Güvenlik → Erişilebilirlik'te Algodit'i kapat.
 
-**Ne kaydedilir:** seçtiğin programın adı, kimliği ve hangi saatler arasında önde olduğu; editörlerde bir de proje klasörünün ve dilin adı. Seçmediğin programların adı hiçbir yere yazılmaz. Yazdıkların ve ekran görüntüsü alınmaz, editör dışındaki programların pencere başlığı okunmaz. Bu kayıtlar veritabanında ve yedekte **şifresiz** durur.
+**Tarayıcılarda site:** öndeki tarayıcının açık sekmesinden yalnızca site adı alınır (`github.com`), programa tıklayınca görünür. macOS bunun için her tarayıcıya ayrı **Otomasyon** izni ister; tarayıcıyı seçince sorar. İzin vermezsen yalnızca süre sayılır.
+
+- Sayfa adı ve adresin geri kalanı saklanmaz.
+- Gizli pencerenin adresi istenmez, yalnızca süresi sayılır.
+- Sitesi okunan tarayıcılar: Chrome ve Brave. Brave'le denenmedi. Dia ve Safari hangi pencerenin gizli olduğunu bildirmez, bu yüzden onların ve öteki tarayıcıların yalnızca süresi sayılır.
+- Kapalı tarayıcı için izin sorulamaz. Tarayıcıyı biraz kullan, sonra Aktivite sekmesinde çıkan **İzin ver**'e bas. Yeni paketten sonra izin düşerse de aynısını yap.
+- Geri almak için Sistem Ayarları → Gizlilik ve Güvenlik → Otomasyon'da Algodit'in altındaki tarayıcıyı kapat.
+
+**Ne kaydedilir:** seçtiğin programın adı, kimliği ve hangi saatler arasında önde olduğu; editörlerde bir de proje klasörünün ve dilin adı, Chrome ve Brave'de site adı. Seçmediğin programların adı hiçbir yere yazılmaz. Yazdıkların ve ekran görüntüsü alınmaz, editör dışındaki programların pencere başlığı okunmaz. Bu kayıtlar veritabanında ve yedekte **şifresiz** durur.
 
 ### Yedek
 
@@ -239,7 +247,7 @@ themes/        Tema dosyaları: ham renkler ve görevleri.
 Yeni tema için `themes/` altına bir JSON eklenir. Pencere çerçevesi ve sayaç gibi biçime bağlı çizimler `crates/app/src/components/` içindedir.
 
 ```bash
-cargo test --workspace          # sayaç, mola, puan, görev, gün, şifreleme, aktivite, editör başlığı, metin ayıklama ve not biçimleri
+cargo test --workspace          # sayaç, mola, puan, görev, gün, şifreleme, aktivite, editör başlığı, site adı, metin ayıklama ve not biçimleri
 cargo clippy --workspace
 ```
 

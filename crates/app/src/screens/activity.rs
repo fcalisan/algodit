@@ -3,7 +3,8 @@
 use std::time::Duration;
 
 use algodit_core::{
-    day::format_day, db::activity::Part, editor_title::is_editor, task::format_estimate,
+    day::format_day, db::activity::Part, editor_title::is_editor, site::is_browser,
+    task::format_estimate,
 };
 use gpui_kit::{
     AnyElement, App, Context, Div, FontWeight, InteractiveElement as _, IntoElement,
@@ -14,11 +15,11 @@ use gpui_kit::{
 use crate::{
     components::{
         bevel::Bevel as _,
-        controls::{button, checkbox},
+        controls::{Button, button, checkbox},
         window_frame::child_window,
     },
     model::{Period, today},
-    platform::{accessibility, front_app},
+    platform::{accessibility, browser, front_app},
     screens::{Shell, overlay::Kind},
     theme::ActiveSkin as _,
 };
@@ -35,7 +36,7 @@ pub(super) struct ActivityState {
 impl Shell {
     pub(super) fn activity_screen(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let activity = &self.model.read(cx).activity;
-        let (problem, is_blind) = (activity.problem(), activity.is_blind());
+        let problem = activity.problem();
         let roles = cx.skin().roles;
         div()
             .flex_1()
@@ -45,30 +46,54 @@ impl Shell {
             .gap(cx.skin().gap())
             .child(self.period_bar(cx))
             .child(self.app_times(cx))
-            .when(is_blind, |this| this.child(self.permission_note(cx)))
+            .children(self.permission_notes(cx))
             .children(
                 problem.map(|problem| div().flex_none().text_color(roles.danger).child(problem)),
             )
     }
 
-    fn permission_note(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        div()
-            .flex_none()
-            .flex()
-            .items_center()
-            .gap_2()
-            .child(
-                div().flex_1().min_w_0().child(
-                    "Süre sayılıyor ama proje ve dil okunamıyor: Erişilebilirlik izni kapalı.",
-                ),
-            )
-            .child(
+    /// Eksik izinler: neyin okunamadığı ve izin düğmesi.
+    fn permission_notes(&self, cx: &mut Context<Self>) -> Vec<Div> {
+        let note = |text: String, button: Button| {
+            div()
+                .flex_none()
+                .flex()
+                .items_center()
+                .gap_2()
+                .child(div().flex_1().min_w_0().child(text))
+                .child(button)
+        };
+        let model = self.model.read(cx);
+        let editors = model.activity.is_blind().then(|| {
+            note(
+                "Süre sayılıyor ama proje ve dil okunamıyor: Erişilebilirlik izni kapalı.".into(),
                 button("aktivite-izin", "İzin ver").on_click(cx.listener(|this, _, _, cx| {
                     this.model.read(cx).ask_accessibility();
                     // Listede zaten duran programa macOS yeniden sormaz.
                     cx.open_url(accessibility::SETTINGS);
                 })),
             )
+        });
+        let browser = model.blocked_browser().map(|(bundle_id, name)| {
+            let bundle_id = bundle_id.to_string();
+            let ask = cx.listener(move |this, _, _, cx| {
+                let bundle_id = bundle_id.clone();
+                let asked = this
+                    .model
+                    .update(cx, |model, cx| model.ask_automation(bundle_id, cx));
+                cx.spawn(async move |_, cx| {
+                    if !asked.await {
+                        cx.update(|cx| cx.open_url(browser::SETTINGS));
+                    }
+                })
+                .detach();
+            });
+            note(
+                format!("{name} süresi sayılıyor ama site okunamıyor: Otomasyon izni kapalı."),
+                button("aktivite-site-izni", "İzin ver").on_click(ask),
+            )
+        });
+        editors.into_iter().chain(browser).collect()
     }
 
     pub(super) fn activity_status(&self, cx: &App) -> Vec<SharedString> {
@@ -211,6 +236,8 @@ impl Shell {
         let name = SharedString::from(app.name.clone());
         let empty = if is_editor(&app.bundle_id) {
             "Bu günlerde proje ve dil okunamadı."
+        } else if is_browser(&app.bundle_id) {
+            "Bu günlerde site okunamadı."
         } else {
             "Bu programın yalnızca toplam süresi kaydediliyor."
         };
@@ -340,8 +367,8 @@ impl Shell {
                 let label = SharedString::from(name.clone());
                 let id = SharedString::from(format!("program-{bundle_id}"));
                 let turn = move |_: &mut Window, cx: &mut App| {
-                    model.update(cx, |model, _| {
-                        model.set_tracked(bundle_id.clone(), name.clone(), !enabled);
+                    model.update(cx, |model, cx| {
+                        model.set_tracked(bundle_id.clone(), name.clone(), !enabled, cx);
                     });
                 };
                 div()
