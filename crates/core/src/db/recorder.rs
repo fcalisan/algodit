@@ -1,0 +1,137 @@
+//! Veritabanına giden bütün değişiklikler. Uygulama bunları tek sırada,
+//! geliş sırasıyla uygular; böylece ekran veritabanını beklemez.
+
+use std::time::{Duration, SystemTime};
+
+use sqlx::PgPool;
+
+use super::{
+    Error, focus, settings,
+    tasks::{self, RhythmRow, TaskRow},
+};
+use crate::{settings::Settings, task::Draft};
+
+#[derive(Clone, Debug)]
+pub enum Change {
+    AddTask(Draft),
+    SetDone {
+        task_id: i64,
+        done: bool,
+    },
+    DeleteTask(i64),
+    ExtendTask {
+        task_id: i64,
+        extra: Duration,
+    },
+
+    StartSession {
+        task_id: i64,
+        planned: Duration,
+    },
+    SaveSession {
+        elapsed: Duration,
+        paused: bool,
+    },
+    FinishSession {
+        elapsed: Duration,
+        points: i32,
+    },
+    SaveBreak {
+        planned: Duration,
+        ends_at: SystemTime,
+    },
+    EndBreak {
+        skipped: bool,
+    },
+
+    SaveSettings(Settings),
+    AddRhythm {
+        work_min: i32,
+        rest_min: i32,
+    },
+    DeleteRhythm(i64),
+}
+
+/// Ekranların gösterdiği her şey.
+#[derive(Clone, Debug, Default)]
+pub struct Snapshot {
+    pub tasks: Vec<TaskRow>,
+    pub rhythms: Vec<RhythmRow>,
+    pub settings: Settings,
+    pub points: i32,
+}
+
+impl Snapshot {
+    pub async fn load(pool: &PgPool) -> Result<Self, Error> {
+        Ok(Self {
+            tasks: tasks::today(pool).await?,
+            rhythms: tasks::rhythms(pool).await?,
+            settings: settings::load(pool).await?,
+            points: focus::points_today(pool).await?,
+        })
+    }
+}
+
+pub struct Recorder {
+    pool: PgPool,
+    /// Son başlayan oturum. Mola da bu oturuma yazılır.
+    session: Option<i64>,
+}
+
+impl Recorder {
+    pub fn new(pool: PgPool, session: Option<i64>) -> Self {
+        Self { pool, session }
+    }
+
+    pub async fn apply(&mut self, change: &Change) -> Result<(), Error> {
+        let pool = &self.pool;
+        match change {
+            Change::AddTask(draft) => tasks::add(pool, draft).await.map(drop),
+            Change::SetDone { task_id, done } => tasks::set_done(pool, *task_id, *done).await,
+            Change::DeleteTask(id) => tasks::delete(pool, *id).await,
+            Change::ExtendTask { task_id, extra } => tasks::extend(pool, *task_id, *extra).await,
+            Change::StartSession { task_id, planned } => {
+                self.session = Some(focus::start(pool, *task_id, *planned).await?);
+                Ok(())
+            }
+            Change::SaveSettings(settings) => settings::save(pool, settings).await,
+            Change::AddRhythm { work_min, rest_min } => {
+                tasks::add_rhythm(pool, *work_min, *rest_min).await
+            }
+            Change::DeleteRhythm(id) => tasks::delete_rhythm(pool, *id).await,
+            Change::SaveSession { .. }
+            | Change::FinishSession { .. }
+            | Change::SaveBreak { .. }
+            | Change::EndBreak { .. } => match self.session {
+                Some(id) => apply_to_session(pool, id, change).await,
+                None => Ok(()),
+            },
+        }
+    }
+
+    pub async fn snapshot(&self) -> Result<Snapshot, Error> {
+        Snapshot::load(&self.pool).await
+    }
+}
+
+async fn apply_to_session(pool: &PgPool, id: i64, change: &Change) -> Result<(), Error> {
+    match change {
+        Change::SaveSession { elapsed, paused } => focus::save(pool, id, *elapsed, *paused).await,
+        Change::FinishSession { elapsed, points } => {
+            focus::finish(pool, id, *elapsed, *points).await
+        }
+        Change::SaveBreak { planned, ends_at } => {
+            focus::save_break(pool, id, *planned, *ends_at).await
+        }
+        Change::EndBreak { skipped } => focus::end_break(pool, id, *skipped).await,
+        _ => Ok(()),
+    }
+}
+
+/// Bağlantı hatası mı? Öyleyse değişiklik beklemeye değer, değilse tekrarı anlamsızdır.
+pub fn is_connection_error(error: &Error) -> bool {
+    matches!(
+        error,
+        Error::Io(_) | Error::Tls(_) | Error::PoolTimedOut | Error::PoolClosed | Error::Protocol(_)
+    ) || matches!(error, Error::Database(e) if e.code().is_some_and(|c| c.starts_with("57P") || c.starts_with("08")))
+}

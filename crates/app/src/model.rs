@@ -1,0 +1,610 @@
+//! Uygulamanın tek durumu: günün işleri, süren odak ve veritabanı sırası.
+//!
+//! Ekranlar bu modeli okur ve yöntemlerini çağırır. Model değişiklikleri
+//! veritabanı sırasına yazar; ekran hiçbir zaman veritabanını beklemez.
+
+use std::time::{Duration, Instant, SystemTime};
+
+use algodit_core::{
+    config,
+    db::{
+        self,
+        focus::Unfinished,
+        recorder::{Change, Recorder, Snapshot, is_connection_error},
+        tasks::TaskRow,
+    },
+    focus::{Event, Focus, Phase},
+    scoring,
+    settings::Settings,
+    task::{self, Draft},
+};
+use gpui_kit::{AppContext as _, Context, SharedString, Task};
+use smol::channel::{Receiver, Sender, unbounded};
+
+use crate::platform::{activity::KeepAwake, notify};
+
+/// Program aniden kapanırsa en çok bu kadar süre kaybolur.
+const SAVE_EVERY: Duration = Duration::from_secs(15);
+const RETRY_EVERY: Duration = Duration::from_secs(3);
+const DAY_CHECK_EVERY: Duration = Duration::from_secs(60);
+
+pub enum Connection {
+    Connecting,
+    Failed(SharedString),
+    Ready,
+}
+
+/// Üzerinde çalışılan iş.
+pub struct Active {
+    pub task_id: i64,
+    pub title: SharedString,
+    pub focus: Focus,
+    last_tick: Instant,
+    last_saved: Duration,
+}
+
+enum Job {
+    Change(Change),
+    Reload,
+    /// Sıradaki her şey yazılınca haber verir.
+    Flush(Sender<()>),
+}
+
+enum Report {
+    Loaded(Box<Snapshot>),
+    Error(String),
+}
+
+pub struct Model {
+    pub connection: Connection,
+    pub data: Snapshot,
+    pub active: Option<Active>,
+    /// Son kayıt hatası. Kayıt başarılı olunca silinir.
+    pub error: Option<SharedString>,
+    day: jiff::civil::Date,
+    jobs: Option<Sender<Job>>,
+    ticker: Option<Task<()>>,
+    keep_awake: Option<KeepAwake>,
+    _tasks: Vec<Task<()>>,
+}
+
+impl Model {
+    pub fn new(cx: &mut Context<Self>) -> Self {
+        cx.on_app_quit(Self::on_quit).detach();
+        let mut model = Self {
+            connection: Connection::Connecting,
+            data: Snapshot::default(),
+            active: None,
+            error: None,
+            day: today(),
+            jobs: None,
+            ticker: None,
+            keep_awake: None,
+            _tasks: Vec::new(),
+        };
+        model.connect(cx);
+        model
+    }
+
+    // ----- Veritabanı -----
+
+    pub fn connect(&mut self, cx: &mut Context<Self>) {
+        self.connection = Connection::Connecting;
+        cx.notify();
+        let opening = cx.background_spawn(open_database());
+        let connecting = cx.spawn(async move |this, cx| {
+            let result = opening.await;
+            this.update(cx, |this, cx| match result {
+                Ok((pool, snapshot, unfinished)) => {
+                    this.on_connected(pool, snapshot, unfinished, cx);
+                }
+                Err(message) => {
+                    this.connection = Connection::Failed(message.into());
+                    cx.notify();
+                }
+            })
+            .ok();
+        });
+        self._tasks = vec![connecting];
+    }
+
+    fn on_connected(
+        &mut self,
+        pool: db::Pool,
+        snapshot: Snapshot,
+        unfinished: Option<Unfinished>,
+        cx: &mut Context<Self>,
+    ) {
+        let session = unfinished.as_ref().map(|unfinished| match unfinished {
+            Unfinished::Session { id, .. } => *id,
+            Unfinished::Break { session_id, .. } => *session_id,
+        });
+        let (jobs, job_queue) = unbounded();
+        let (reports, report_queue) = unbounded();
+        let writer =
+            cx.background_spawn(write_loop(Recorder::new(pool, session), job_queue, reports));
+        let reader = cx.spawn(async move |this, cx| {
+            while let Ok(report) = report_queue.recv().await {
+                if this
+                    .update(cx, |this, cx| this.on_report(report, cx))
+                    .is_err()
+                {
+                    break;
+                }
+            }
+        });
+        let day_check = cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor().timer(DAY_CHECK_EVERY).await;
+                if this
+                    .update(cx, |this, _| this.reload_if_day_changed())
+                    .is_err()
+                {
+                    break;
+                }
+            }
+        });
+
+        self.jobs = Some(jobs);
+        self._tasks.extend([writer, reader, day_check]);
+        self.connection = Connection::Ready;
+        self.data = snapshot;
+        if let Some(unfinished) = unfinished {
+            self.restore(unfinished, cx);
+        }
+        cx.notify();
+    }
+
+    fn on_report(&mut self, report: Report, cx: &mut Context<Self>) {
+        match report {
+            Report::Loaded(snapshot) => {
+                self.data = *snapshot;
+                self.error = None;
+            }
+            Report::Error(message) => self.error = Some(message.into()),
+        }
+        cx.notify();
+    }
+
+    fn send(&self, job: Job) {
+        if let Some(jobs) = &self.jobs {
+            // Kanal sınırsızdır; yalnızca yazıcı durduysa hata verir.
+            jobs.try_send(job).ok();
+        }
+    }
+
+    fn change(&self, change: Change) {
+        self.send(Job::Change(change));
+    }
+
+    pub fn reload_if_day_changed(&mut self) {
+        let day = today();
+        if self.day != day {
+            self.day = day;
+            self.send(Job::Reload);
+        }
+    }
+
+    fn on_quit(&mut self, _: &mut Context<Self>) -> impl Future<Output = ()> + use<> {
+        if let Some(active) = &mut self.active
+            && matches!(active.focus.phase(), Phase::Focus | Phase::Paused)
+        {
+            active.focus.pause();
+            let elapsed = active.focus.elapsed();
+            self.change(Change::SaveSession {
+                elapsed,
+                paused: true,
+            });
+        }
+        let (done, flushed) = unbounded();
+        self.send(Job::Flush(done));
+        async move {
+            flushed.recv().await.ok();
+        }
+    }
+
+    // ----- İşler ve ayarlar -----
+
+    /// Süresi de ritmi de yazılmamış iş ilk ritimle çalışır.
+    pub fn parse(&self, line: &str) -> Option<Draft> {
+        let names = self.data.rhythms.iter().map(|r| r.name.as_str());
+        let mut draft = task::parse_quick_add(line, names.clone())?;
+        if draft.estimate.is_none() && draft.rhythm.is_none() {
+            draft.rhythm = names.into_iter().next().map(str::to_owned);
+        }
+        Some(draft)
+    }
+
+    pub fn add_task(&mut self, draft: Draft) {
+        self.change(Change::AddTask(draft));
+    }
+
+    pub fn toggle_done(&mut self, task_id: i64, cx: &mut Context<Self>) {
+        let done = !self.task(task_id).is_some_and(|task| task.done);
+        if self.is_active(task_id) {
+            self.stop(cx);
+            if let Some(active) = &mut self.active {
+                if active.focus.phase() == Phase::AskDone {
+                    return self.confirm_done(cx);
+                }
+                active.focus.mark_done(done);
+            }
+            self.close_if_idle();
+            self.update_ticker(cx);
+        }
+        self.change(Change::SetDone { task_id, done });
+    }
+
+    pub fn delete_task(&mut self, task_id: i64) {
+        if !self.is_active(task_id) {
+            self.change(Change::DeleteTask(task_id));
+        }
+    }
+
+    pub fn save_settings(&mut self, settings: Settings, cx: &mut Context<Self>) {
+        self.data.settings = settings.clone();
+        self.change(Change::SaveSettings(settings));
+        cx.notify();
+    }
+
+    pub fn add_rhythm(&mut self, work_min: i32, rest_min: i32) {
+        self.change(Change::AddRhythm { work_min, rest_min });
+    }
+
+    pub fn delete_rhythm(&mut self, id: i64) {
+        self.change(Change::DeleteRhythm(id));
+    }
+
+    pub fn task(&self, id: i64) -> Option<&TaskRow> {
+        self.data.tasks.iter().find(|task| task.id == id)
+    }
+
+    pub fn is_active(&self, task_id: i64) -> bool {
+        self.active.as_ref().is_some_and(|a| a.task_id == task_id)
+    }
+
+    // ----- Odak döngüsü -----
+
+    /// İşi başlatır. Başka bir iş sürüyorsa hiçbir şey yapmaz.
+    pub fn start(&mut self, task_id: i64, cx: &mut Context<Self>) {
+        if self.active.is_some() {
+            return;
+        }
+        let ratio = self.data.settings.rest_ratio();
+        let Some(task) = self.task(task_id).filter(|task| !task.done) else {
+            return;
+        };
+        let focus = Focus::start(task.plan(ratio));
+        self.active = Some(Active::new(task_id, task.title.clone(), focus));
+        self.on_round_started(cx);
+    }
+
+    pub fn toggle_pause(&mut self, cx: &mut Context<Self>) {
+        let Some(active) = &mut self.active else {
+            return;
+        };
+        match active.focus.phase() {
+            Phase::Focus => active.focus.pause(),
+            Phase::Paused => active.resume(),
+            Phase::Ready => {
+                active.resume();
+                return self.on_round_started(cx);
+            }
+            _ => return,
+        }
+        let change = Change::SaveSession {
+            elapsed: active.focus.elapsed(),
+            paused: active.focus.phase() == Phase::Paused,
+        };
+        self.change(change);
+        self.update_ticker(cx);
+    }
+
+    /// Turu erken bitirir, ardından "bitti mi?" sorulur.
+    pub fn stop(&mut self, cx: &mut Context<Self>) {
+        let Some(active) = &mut self.active else {
+            return;
+        };
+        if matches!(active.focus.phase(), Phase::Focus | Phase::Paused) {
+            active.focus.stop();
+            self.save_finished_round();
+            self.update_ticker(cx);
+        }
+    }
+
+    pub fn confirm_done(&mut self, cx: &mut Context<Self>) {
+        let Some(active) = &mut self.active else {
+            return;
+        };
+        if active.focus.phase() != Phase::AskDone {
+            return;
+        }
+        active.focus.confirm_done(SystemTime::now());
+        let task_id = active.task_id;
+        self.change(Change::SetDone {
+            task_id,
+            done: true,
+        });
+        self.on_break_changed(cx);
+    }
+
+    /// `false` dönerse ek süre girilmesi gerekir.
+    pub fn not_done(&mut self, extra: Duration, cx: &mut Context<Self>) -> bool {
+        let Some(active) = &mut self.active else {
+            return false;
+        };
+        if !active.focus.not_done(extra, SystemTime::now()) {
+            return false;
+        }
+        let task_id = active.task_id;
+        if !extra.is_zero() {
+            self.change(Change::ExtendTask { task_id, extra });
+        }
+        self.on_break_changed(cx);
+        true
+    }
+
+    pub fn change_break(&mut self, minutes: i64, cx: &mut Context<Self>) {
+        if let Some(active) = &mut self.active {
+            active.focus.change_break(minutes, SystemTime::now());
+            self.on_break_changed(cx);
+        }
+    }
+
+    /// Molayı atlar; iş sürüyorsa sıradaki tur hemen başlar.
+    pub fn skip_break(&mut self, cx: &mut Context<Self>) {
+        if let Some(active) = &mut self.active
+            && matches!(active.focus.phase(), Phase::Break { .. })
+        {
+            active.focus.skip_break();
+            self.change(Change::EndBreak { skipped: true });
+            self.go_on(cx);
+        }
+    }
+
+    /// Bekleyen tur varsa başlatır, iş bittiyse sayacı kapatır.
+    fn go_on(&mut self, cx: &mut Context<Self>) {
+        if let Some(active) = &mut self.active
+            && active.focus.phase() == Phase::Ready
+        {
+            active.resume();
+            return self.on_round_started(cx);
+        }
+        self.close_if_idle();
+        self.update_ticker(cx);
+    }
+
+    /// Bitmemiş işi sonraya bırakır; kalan süresi işte durur.
+    pub fn leave(&mut self, cx: &mut Context<Self>) {
+        self.stop(cx);
+        if let Some(active) = self.active.take()
+            && matches!(active.focus.phase(), Phase::Break { .. })
+        {
+            self.change(Change::EndBreak { skipped: true });
+        }
+        self.update_ticker(cx);
+    }
+
+    fn restore(&mut self, unfinished: Unfinished, cx: &mut Context<Self>) {
+        let ratio = self.data.settings.rest_ratio();
+        let (Unfinished::Session { task_id, .. } | Unfinished::Break { task_id, .. }) = unfinished;
+        let Some(task) = self.task(task_id) else {
+            // İş bugünün listesinde değil: oturumu puanıyla kapat.
+            if let Unfinished::Session { elapsed, .. } = unfinished {
+                let points = scoring::points(elapsed, self.data.settings.points_per_minute);
+                self.change(Change::FinishSession { elapsed, points });
+            }
+            return;
+        };
+        let plan = task.plan(ratio);
+        let focus = match unfinished {
+            Unfinished::Session {
+                planned, elapsed, ..
+            } => Focus::restore(plan, planned, elapsed),
+            Unfinished::Break {
+                planned, ends_at, ..
+            } => Focus::restore_break(plan, planned, ends_at, task.done),
+        };
+        self.active = Some(Active::new(task_id, task.title.clone(), focus));
+        self.update_ticker(cx);
+    }
+
+    fn on_round_started(&mut self, cx: &mut Context<Self>) {
+        if let Some(active) = &self.active
+            && active.focus.phase() == Phase::Focus
+        {
+            self.change(Change::StartSession {
+                task_id: active.task_id,
+                planned: active.focus.planned(),
+            });
+        }
+        self.update_ticker(cx);
+    }
+
+    fn save_finished_round(&self) {
+        if let Some(active) = &self.active {
+            let elapsed = active.focus.elapsed();
+            let points = scoring::points(elapsed, self.data.settings.points_per_minute);
+            self.change(Change::FinishSession { elapsed, points });
+        }
+    }
+
+    fn on_break_changed(&mut self, cx: &mut Context<Self>) {
+        if let Some(active) = &self.active
+            && let Phase::Break { planned, ends_at } = active.focus.phase()
+        {
+            self.change(Change::SaveBreak { planned, ends_at });
+        }
+        // Hiç çalışılmadıysa mola da yoktur; beklemeden sürer.
+        self.go_on(cx);
+    }
+
+    fn close_if_idle(&mut self) {
+        if self
+            .active
+            .as_ref()
+            .is_some_and(|a| a.focus.phase() == Phase::Idle)
+        {
+            self.active = None;
+        }
+    }
+
+    // ----- Zaman -----
+
+    /// Sayaç yalnızca odak ve mola sırasında çalışır.
+    fn update_ticker(&mut self, cx: &mut Context<Self>) {
+        let phase = self.active.as_ref().map(|active| active.focus.phase());
+        if !matches!(phase, Some(Phase::Focus | Phase::Break { .. })) {
+            self.ticker = None;
+            self.keep_awake = None;
+        } else if self.ticker.is_none() {
+            self.keep_awake = Some(KeepAwake::begin());
+            self.ticker = Some(cx.spawn(async move |this, cx| {
+                while let Ok(wait) = this.update(cx, |this, _| this.until_next_second()) {
+                    cx.background_executor().timer(wait).await;
+                    if this.update(cx, Self::tick).is_err() {
+                        break;
+                    }
+                }
+            }));
+        }
+        cx.notify();
+    }
+
+    /// Ekrandaki saniyenin değişeceği an; gereksiz uyanmayı önler.
+    fn until_next_second(&self) -> Duration {
+        let left = self
+            .active
+            .as_ref()
+            .map_or(Duration::ZERO, |a| a.focus.time_left(SystemTime::now()));
+        let rest = Duration::from_nanos(u64::from(left.subsec_nanos()));
+        if rest < Duration::from_millis(5) {
+            Duration::from_secs(1)
+        } else {
+            rest
+        }
+    }
+
+    fn tick(&mut self, cx: &mut Context<Self>) {
+        let Some(active) = &mut self.active else {
+            return;
+        };
+        // `Instant` macOS'ta uykuda ilerlemez: kapalı kapak süre yazdırmaz.
+        let worked = active.last_tick.elapsed();
+        active.last_tick = Instant::now();
+        let event = active.focus.tick(worked, SystemTime::now());
+        let elapsed = active.focus.elapsed();
+
+        if active.focus.phase() == Phase::Focus
+            && elapsed.saturating_sub(active.last_saved) >= SAVE_EVERY
+        {
+            active.last_saved = elapsed;
+            self.change(Change::SaveSession {
+                elapsed,
+                paused: false,
+            });
+        }
+        if let Some(event) = event {
+            self.on_event(event, cx);
+        }
+        cx.notify();
+    }
+
+    fn on_event(&mut self, event: Event, cx: &mut Context<Self>) {
+        let title = self
+            .active
+            .as_ref()
+            .map(|a| a.title.clone())
+            .unwrap_or_default();
+        match event {
+            Event::RoundOver => {
+                self.save_finished_round();
+                self.on_break_changed(cx);
+                notify::show("Tur bitti, mola zamanı", title, cx);
+            }
+            Event::TimeUp => {
+                self.save_finished_round();
+                self.update_ticker(cx);
+                notify::show("Süre doldu. İş bitti mi?", title, cx);
+            }
+            Event::BreakOver => {
+                self.change(Change::EndBreak { skipped: false });
+                self.close_if_idle();
+                self.update_ticker(cx);
+                let body = if self.active.is_some() {
+                    title
+                } else {
+                    "Sıradaki işi seç".into()
+                };
+                notify::show("Mola bitti", body, cx);
+            }
+        }
+    }
+}
+
+impl Active {
+    fn new(task_id: i64, title: String, focus: Focus) -> Self {
+        Self {
+            task_id,
+            title: title.into(),
+            last_tick: Instant::now(),
+            last_saved: focus.elapsed(),
+            focus,
+        }
+    }
+
+    fn resume(&mut self) {
+        self.focus.resume();
+        self.last_tick = Instant::now();
+        self.last_saved = self.focus.elapsed();
+    }
+}
+
+fn today() -> jiff::civil::Date {
+    jiff::ZonedDateTime::now().date()
+}
+
+async fn open_database() -> Result<(db::Pool, Snapshot, Option<Unfinished>), String> {
+    let url = config::database_url().map_err(|error| error.to_string())?;
+    let open = async {
+        let pool = db::connect(&url).await?;
+        let unfinished = db::focus::unfinished(&pool).await?;
+        let snapshot = Snapshot::load(&pool).await?;
+        Ok((pool, snapshot, unfinished))
+    };
+    open.await.map_err(|error: db::Error| error.to_string())
+}
+
+/// Değişiklikleri sırayla yazar. Bağlantı koparsa aynı değişikliği tekrar dener.
+async fn write_loop(mut recorder: Recorder, jobs: Receiver<Job>, reports: Sender<Report>) {
+    while let Ok(job) = jobs.recv().await {
+        match job {
+            Job::Flush(done) => {
+                done.send(()).await.ok();
+                continue;
+            }
+            Job::Reload => {}
+            Job::Change(change) => {
+                let mut failed = false;
+                while let Err(error) = recorder.apply(&change).await {
+                    failed = true;
+                    reports.send(Report::Error(error.to_string())).await.ok();
+                    if !is_connection_error(&error) {
+                        break;
+                    }
+                    smol::Timer::after(RETRY_EVERY).await;
+                }
+                // Sık kayıtta listeyi yeniden okumaya gerek yok; hata yazısı
+                // kaldıysa okunur ve silinir.
+                if !failed && matches!(change, Change::SaveSession { .. }) {
+                    continue;
+                }
+            }
+        }
+        let report = match recorder.snapshot().await {
+            Ok(snapshot) => Report::Loaded(Box::new(snapshot)),
+            Err(error) => Report::Error(error.to_string()),
+        };
+        reports.send(report).await.ok();
+    }
+}

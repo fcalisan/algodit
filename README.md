@@ -1,0 +1,89 @@
+<p align="center"><img src="assets/icon/icon-512.png" width="128" alt="Algodit simgesi"></p>
+
+# Algodit
+
+İşlerini süreyle yöneten, puanla motive eden kişisel masaüstü programı. Rust, [GPUI](https://www.gpui.rs) ve PostgreSQL ile yazıldı. Tek kullanıcı içindir; veriler bilgisayarından çıkmaz.
+
+> **English:** Algodit is a personal, single-user desktop app for macOS. You add tasks with a time estimate, work in focus rounds, take breaks and earn one point per focused minute. It is built with Rust, GPUI and PostgreSQL. The interface is in Turkish.
+
+| Bugün | Odak |
+|---|---|
+| ![Bugün ekranı](assets/screenshots/bugun.png) | ![Odak ekranı](assets/screenshots/odak.png) |
+
+## Ne yapar
+
+1. **İş eklersin.** `Rapor yaz 40dk` yazınca süreyi kendisi ayıklar. Ritim de yazabilirsin: `Rapor yaz 60dk 25-5`.
+2. **Odaklanırsın.** Her kare bir dakikadır, geçen dakika açılır.
+3. **Süre dolunca sorar:** iş bitti mi? Bitmediyse ek süre yazarsın.
+4. **Mola verirsin.** Molayı uzatabilir, kısaltabilir ya da atlayabilirsin.
+5. **Puan toplarsın.** Bir odak dakikası bir puandır. Günlük hedef bir başaktır, puan geldikçe taneleri dolar.
+
+Süre ile ritim ayrıdır, istediğin gibi birleşir:
+
+| Yazdığın | Nasıl çalışır |
+|---|---|
+| `Rapor yaz 100dk` | 100 dakika kesintisiz, sonra 25 dakika mola (%25) |
+| `Rapor yaz 60dk 25-5` | 25 çalış, 5 dinlen, 25 çalış, 5 dinlen, 10 çalış |
+| `Kitap oku` | Süresiz: sen bitirene kadar 25-5 turları |
+
+Pencereyi kapatınca sayaç menü çubuğunda sürer. Program kapanırsa oturum duraklatılmış olarak geri gelir, en çok 15 saniye kaybolur. Bilgisayar uyurken odak süresi ilerlemez, mola ilerler.
+
+**Kısayollar:** `⌘N` yeni iş, `⌘1` `⌘2` `⌘3` ekranlar, `⌘W` pencereyi kapat, `⌘Q` çık. Listede ok tuşları seçer, `Enter` başlatır, `Boşluk` bitirir.
+
+## Kurulum
+
+macOS 13+, [rustup](https://rustup.rs) ve çalışan bir PostgreSQL gerekir. PostgreSQL yoksa: `docker compose up -d`
+
+```bash
+cargo run -p algodit
+```
+
+`algodit` veritabanı ve tabloları ilk açılışta oluşur. Adres `~/Library/Application Support/Algodit/config.toml` dosyasındadır; geliştirirken `DATABASE_URL` önceliklidir.
+
+Uygulama paketi (`dist/Algodit.app`) için:
+
+```bash
+cargo install cargo-packager --locked
+cd crates/app && cargo packager --release
+```
+
+Bildirimler için programı bu paketten aç; macOS ilk seferinde izin ister. `cargo run` ile açılan program bildirim göstermez.
+
+## Yapı
+
+```
+crates/core    İş kuralları ve veritabanı. Arayüzü bilmez.
+crates/app     Pencere, ekranlar, menü çubuğu.
+themes/        Tema dosyaları: ham renkler ve görevleri.
+```
+
+Yeni tema için `themes/` altına bir JSON eklenir. Pencere çerçevesi ve sayaç gibi biçime bağlı çizimler `crates/app/src/components/` içindedir.
+
+```bash
+cargo test                      # sayaç, mola, puan ve metin ayıklama
+cargo clippy --workspace
+```
+
+Gerçek pencere bir betikle sürülebilir. Komut listesi `gpui-kit` belgelerindeki `driver` bölümündedir:
+
+```bash
+GPUI_KIT_DRIVER=stdin cargo run -p algodit --features driver < akis.txt
+```
+
+## Yol haritası
+
+- [x] **Çekirdek döngü:** iş, sayaç, mola, puan, Windows 95 teması
+- [ ] **Board ve detay:** kanban ve todo görünümü, alt iş, kategori, özel alanlar
+- [ ] **Blok editör:** iş detayında yumuşak bir yazı alanı
+- [ ] **Fikir bulutu ve challenge:** hızlı fikir yakalama, günlük görevler
+- [ ] **Kasa:** şifreli gizli alan
+- [ ] **Aktivite takibi:** hangi programda ne kadar süre geçti
+
+Sonra eklenecek temalar:
+
+- [ ] **Klasik Mac:** ince siyah çizgiler, çizgili başlık çubuğu, kâğıt beyazı
+- [ ] **Fosfor terminal:** koyu zemin, altın ve zümrüt, eş aralıklı yazı
+
+## Lisans
+
+[MIT](LICENSE). Arimo yazı tipi [SIL Open Font License](assets/fonts/Arimo-OFL.txt) ile dağıtılır.

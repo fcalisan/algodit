@@ -1,0 +1,14 @@
+# PostgreSQL'i kurulu olmayanlar için. Yalnızca bu bilgisayardan erişilir.
+services:
+  postgres:
+    image: postgres:19
+    ports:
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_DB: algodit
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      - algodit-data:/var/lib/postgresql
+
+volumes:
+  algodit-data:

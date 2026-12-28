@@ -1,0 +1,329 @@
+//! Bugün: hızlı ekleme, iş listesi ve günlük hedefin başağı.
+
+use std::time::SystemTime;
+
+use algodit_core::{
+    db::tasks::TaskRow,
+    scoring::full_grains,
+    task::{format_clock, format_estimate},
+};
+use gpui_kit::{
+    AnyElement, App, Context, FontWeight, InteractiveElement as _, IntoElement, KeyDownEvent,
+    ParentElement as _, Role, SharedString, StatefulInteractiveElement as _, Styled as _,
+    TestSupportExt as _, Window, div, prelude::FluentBuilder as _, px,
+};
+
+use crate::{
+    components::{
+        bevel::Bevel as _,
+        controls::{button, checkbox, text_field},
+        display::display,
+        pixel::wheat,
+    },
+    screens::{Screen, Shell},
+    theme::ActiveSkin as _,
+};
+
+const RHYTHM_WIDTH: f32 = 96.;
+const TIME_WIDTH: f32 = 96.;
+
+impl Shell {
+    pub(super) fn today_screen(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let gap = cx.skin().pad();
+        div()
+            .flex_1()
+            .min_h_0()
+            .flex()
+            .gap(gap)
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .flex()
+                    .flex_col()
+                    .gap(cx.skin().gap())
+                    .child(self.quick_add_row(cx))
+                    .child(self.task_list(cx))
+                    .child(self.list_buttons(cx)),
+            )
+            .child(self.goal_panel(cx))
+    }
+
+    pub(super) fn today_status(&self, cx: &App) -> Vec<SharedString> {
+        let model = self.model.read(cx);
+        let typed = self.quick_add.read(cx).value();
+        if let Some(draft) = model.parse(&typed) {
+            let rhythm = draft.rhythm.as_deref().unwrap_or("kesintisiz");
+            let time = format_estimate(draft.estimate);
+            return vec![format!("Eklenecek: {time}, {rhythm}").into()];
+        }
+        let open: Vec<_> = model.data.tasks.iter().filter(|task| !task.done).collect();
+        let planned = open.iter().filter_map(|task| task.time_left()).sum();
+        vec![
+            format!("{} iş kaldı", open.len()).into(),
+            format!("{} planlı", format_estimate(Some(planned))).into(),
+        ]
+    }
+
+    pub(super) fn add_task(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let typed = self.quick_add.read(cx).value();
+        let Some(draft) = self.model.read(cx).parse(&typed) else {
+            return;
+        };
+        self.model.update(cx, |model, _| model.add_task(draft));
+        self.quick_add
+            .update(cx, |input, cx| input.set_value("", window, cx));
+        cx.notify();
+    }
+
+    fn start_selected(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.model.read(cx).active.is_some() {
+            return self.show(Screen::Focus, window, cx);
+        }
+        if let Some(id) = self.selected {
+            self.model.update(cx, |model, cx| model.start(id, cx));
+            self.show(Screen::Focus, window, cx);
+        }
+    }
+
+    fn quick_add_row(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .flex_none()
+            .flex()
+            .items_center()
+            .gap_2()
+            .child("Yeni iş:")
+            .child(
+                text_field(&self.quick_add, "Yeni iş", cx)
+                    .flex_1()
+                    .min_w_0(),
+            )
+            .child(
+                button("ekle", "Ekle")
+                    .on_click(cx.listener(|this, _, window, cx| this.add_task(window, cx))),
+            )
+    }
+
+    fn task_list(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let roles = cx.skin().roles;
+        let heading = |label: &'static str| {
+            div()
+                .px(px(10.))
+                .py(px(6.))
+                .bg(roles.surface)
+                .raised(&roles)
+                .child(label)
+        };
+        let tasks = self.model.read(cx).data.tasks.clone();
+        let rows: Vec<_> = tasks.iter().map(|task| self.task_row(task, cx)).collect();
+        div()
+            .flex_1()
+            .min_h_0()
+            .flex()
+            .flex_col()
+            .p(px(2.))
+            .bg(roles.field)
+            .sunken(&roles)
+            .child(
+                div()
+                    .flex_none()
+                    .flex()
+                    .child(heading("İş").flex_1())
+                    .child(heading("Ritim").w(px(RHYTHM_WIDTH)))
+                    .child(heading("Süre").w(px(TIME_WIDTH)).text_right()),
+            )
+            .child(
+                div()
+                    .id("is-listesi")
+                    .role(Role::ListBox)
+                    .aria_label("Bugünün işleri")
+                    .flex_1()
+                    .min_h_0()
+                    .overflow_y_scroll()
+                    .track_scroll(&self.list_scroll)
+                    .track_focus(&self.list_focus)
+                    .tab_index(0)
+                    .on_key_down(cx.listener(Self::on_list_key))
+                    .when(rows.is_empty(), |this| {
+                        this.child(
+                            div().p(px(24.)).text_color(roles.ink_muted).child(
+                                "Bugün için iş yok. Yukarıya yazıp Enter'a bas: Rapor yaz 40dk",
+                            ),
+                        )
+                    })
+                    .children(rows),
+            )
+    }
+
+    fn task_row(&self, task: &TaskRow, cx: &mut Context<Self>) -> AnyElement {
+        let skin = cx.skin();
+        let roles = skin.roles;
+        let id = task.id;
+        let selected = self.selected == Some(id) && !task.done;
+        let model = self.model.read(cx);
+        let time = match &model.active {
+            Some(active) if active.task_id == id && !task.done => {
+                format_clock(active.focus.time_left(SystemTime::now()))
+            }
+            _ => format_estimate(task.estimate()),
+        };
+        let toggle = self.model.clone();
+        div()
+            .id(("is", id as u64))
+            .role(Role::ListBoxOption)
+            .aria_label(task.title.clone())
+            .aria_selected(selected)
+            .h(px(skin.shape.row))
+            .flex()
+            .items_center()
+            .map(|this| match (selected, task.done) {
+                (true, _) => this.bg(roles.selection).text_color(roles.selection_ink),
+                (_, true) => this.text_color(roles.ink_muted),
+                _ => this,
+            })
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .flex()
+                    .items_center()
+                    .gap(px(10.))
+                    .px(px(10.))
+                    .child(checkbox(
+                        ("bitti", id as u64),
+                        format!("Bitti: {}", task.title),
+                        task.done,
+                        cx,
+                        move |_, cx| toggle.update(cx, |model, cx| model.toggle_done(id, cx)),
+                    ))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .truncate()
+                            .when(task.done, |this| this.line_through())
+                            .child(task.title.clone()),
+                    ),
+            )
+            .child(
+                div()
+                    .w(px(RHYTHM_WIDTH))
+                    .px(px(10.))
+                    .child(task.rhythm.clone().unwrap_or_else(|| "kesintisiz".into())),
+            )
+            .child(div().w(px(TIME_WIDTH)).px(px(10.)).text_right().child(time))
+            .on_click(cx.listener(move |this, _, window, cx| {
+                this.selected = Some(id);
+                window.focus(&this.list_focus, cx);
+                cx.notify();
+            }))
+            .test_support()
+            .into_any_element()
+    }
+
+    /// Ok tuşları seçimi taşır, Enter başlatır, Boşluk bitirir.
+    fn on_list_key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        let model = self.model.read(cx);
+        let open: Vec<i64> = model
+            .data
+            .tasks
+            .iter()
+            .filter(|t| !t.done)
+            .map(|t| t.id)
+            .collect();
+        let current = self
+            .selected
+            .and_then(|id| open.iter().position(|other| *other == id));
+        match (event.keystroke.key.as_str(), current) {
+            ("down", Some(index)) if index + 1 < open.len() => {
+                self.select(open[index + 1], cx);
+            }
+            ("up", Some(index)) if index > 0 => self.select(open[index - 1], cx),
+            ("enter", _) => self.start_selected(window, cx),
+            ("space", Some(index)) => {
+                self.model
+                    .update(cx, |model, cx| model.toggle_done(open[index], cx));
+            }
+            _ => return,
+        }
+        cx.stop_propagation();
+        cx.notify();
+    }
+
+    fn list_buttons(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let model = self.model.read(cx);
+        let running = model.active.is_some();
+        let deletable = self.selected.is_some_and(|id| !model.is_active(id));
+        div()
+            .flex_none()
+            .flex()
+            .justify_end()
+            .gap_2()
+            .child(
+                button("sil", "Sil")
+                    .disabled(!deletable)
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        if let Some(id) = this.selected {
+                            this.model.update(cx, |model, _| model.delete_task(id));
+                        }
+                    })),
+            )
+            .child(
+                button("basla", if running { "Odağa dön" } else { "Başla" })
+                    .primary()
+                    .disabled(self.selected.is_none() && !running)
+                    .on_click(cx.listener(|this, _, window, cx| this.start_selected(window, cx))),
+            )
+    }
+
+    fn goal_panel(&self, cx: &App) -> impl IntoElement + use<> {
+        let skin = cx.skin();
+        let roles = skin.roles;
+        let model = self.model.read(cx);
+        let (points, goal) = (model.data.points, model.data.settings.daily_goal);
+        let left = goal - points;
+        let status = if left > 0 {
+            format!("{left} puan kaldı")
+        } else {
+            "Hedef tamam".to_owned()
+        };
+        div()
+            .flex_none()
+            .w(px(226.))
+            .flex()
+            .flex_col()
+            .gap(skin.gap())
+            .child(
+                div()
+                    .flex_1()
+                    .min_h_0()
+                    .p(px(20.))
+                    .bg(roles.field)
+                    .sunken(&roles)
+                    .child(wheat(
+                        full_grains(points, goal),
+                        model.active.is_some(),
+                        &roles,
+                    )),
+            )
+            .child(
+                div()
+                    .flex_none()
+                    .flex()
+                    .items_center()
+                    .gap(skin.gap())
+                    .child(display(
+                        "puan",
+                        format!("{points:03}"),
+                        format!("{points} puan"),
+                        38.,
+                        &roles,
+                    ))
+                    .child(
+                        div()
+                            .child(format!("{goal} puan hedefi"))
+                            .child(div().font_weight(FontWeight::BOLD).child(status)),
+                    ),
+            )
+    }
+}

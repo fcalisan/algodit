@@ -1,0 +1,195 @@
+//! Ayarlar: günlük hedef, mola oranı, puan oranı ve ritimler.
+
+use algodit_core::settings::Settings;
+use gpui_kit::{
+    AppContext as _, Context, Entity, IntoElement, ParentElement as _, SharedString, Styled as _,
+    Window, component::input::InputState, div, prelude::FluentBuilder as _, px,
+};
+
+use crate::{
+    components::controls::{button, group, text_field},
+    model::Model,
+    screens::Shell,
+    theme::ActiveSkin as _,
+};
+
+pub(super) struct SettingsForm {
+    goal: Entity<InputState>,
+    rest_percent: Entity<InputState>,
+    points_per_minute: Entity<InputState>,
+    work_min: Entity<InputState>,
+    rest_min: Entity<InputState>,
+    /// Kutularda gösterilen kayıtlı ayarlar.
+    shown: Option<Settings>,
+    message: Option<SharedString>,
+}
+
+impl SettingsForm {
+    pub(super) fn new(window: &mut Window, cx: &mut Context<Shell>) -> Self {
+        let mut input =
+            |value: &'static str| cx.new(|cx| InputState::new(window, cx).default_value(value));
+        Self {
+            goal: input(""),
+            rest_percent: input(""),
+            points_per_minute: input(""),
+            work_min: input("50"),
+            rest_min: input("10"),
+            shown: None,
+            message: None,
+        }
+    }
+
+    /// Kayıtlı ayar değiştiyse kutuları tazeler; yazılmakta olana dokunmaz.
+    pub(super) fn sync(
+        &mut self,
+        model: &Entity<Model>,
+        window: &mut Window,
+        cx: &mut Context<Shell>,
+    ) {
+        let settings = model.read(cx).data.settings.clone();
+        if self.shown.as_ref() == Some(&settings) {
+            return;
+        }
+        for (input, value) in [
+            (&self.goal, settings.daily_goal.to_string()),
+            (&self.rest_percent, settings.rest_percent.to_string()),
+            (
+                &self.points_per_minute,
+                settings.points_per_minute.to_string().replace('.', ","),
+            ),
+        ] {
+            input.update(cx, |input, cx| input.set_value(value, window, cx));
+        }
+        self.shown = Some(settings);
+    }
+
+    fn read(&self, cx: &Context<Shell>) -> Result<Settings, &'static str> {
+        let number = |input: &Entity<InputState>| -> Option<f64> {
+            input.read(cx).value().trim().replace(',', ".").parse().ok()
+        };
+        let goal = number(&self.goal).filter(|goal| (1.0..=999.0).contains(goal));
+        let rest = number(&self.rest_percent).filter(|rest| (0.0..=100.0).contains(rest));
+        let rate = number(&self.points_per_minute).filter(|rate| (0.1..=10.0).contains(rate));
+        Ok(Settings {
+            daily_goal: goal.ok_or("Günlük hedef 1 ile 999 arasında olmalı.")? as i32,
+            rest_percent: rest.ok_or("Mola oranı 0 ile 100 arasında olmalı.")? as u32,
+            points_per_minute: rate.ok_or("Dakika puanı 0,1 ile 10 arasında olmalı.")?,
+        })
+    }
+
+    fn read_rhythm(&self, cx: &Context<Shell>) -> Result<(i32, i32), &'static str> {
+        let minutes = |input: &Entity<InputState>| {
+            let value: Option<i32> = input.read(cx).value().trim().parse().ok();
+            value.filter(|minutes| (1..=240).contains(minutes))
+        };
+        minutes(&self.work_min)
+            .zip(minutes(&self.rest_min))
+            .ok_or("Ritim süreleri 1 ile 240 dakika arasında olmalı.")
+    }
+}
+
+impl Shell {
+    pub(super) fn settings_screen(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let gap = cx.skin().pad();
+        div()
+            .flex_1()
+            .min_h_0()
+            .flex()
+            .flex_col()
+            .gap(gap)
+            .child(
+                div()
+                    .flex()
+                    .items_start()
+                    .gap(gap)
+                    .child(self.score_group(cx))
+                    .child(self.rhythm_group(cx)),
+            )
+            .when_some(self.settings.message.clone(), |this, message| {
+                this.child(message)
+            })
+    }
+
+    fn score_group(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let form = &self.settings;
+        let row = |label: &'static str, input: &Entity<InputState>, unit: &'static str| {
+            div()
+                .flex()
+                .items_center()
+                .gap_2()
+                .child(div().flex_1().child(label))
+                .child(text_field(input, label, cx).w(px(72.)))
+                .child(div().w(px(48.)).child(unit))
+        };
+        group("Hedef ve mola", cx)
+            .flex_1()
+            .child(row("Günlük hedef", &form.goal, "puan"))
+            .child(row("Bir dakikanın puanı", &form.points_per_minute, "puan"))
+            .child(row("Kesintisiz işte mola oranı", &form.rest_percent, "%"))
+            .child(
+                div().flex().justify_end().child(
+                    button("ayar-kaydet", "Uygula")
+                        .primary()
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            let message = match this.settings.read(cx) {
+                                Ok(settings) => {
+                                    this.settings.shown = Some(settings.clone());
+                                    this.model
+                                        .update(cx, |model, cx| model.save_settings(settings, cx));
+                                    "Ayarlar kaydedildi. Bitmiş oturumların puanı değişmez."
+                                }
+                                Err(problem) => problem,
+                            };
+                            this.settings.message = Some(message.into());
+                            cx.notify();
+                        })),
+                ),
+            )
+    }
+
+    fn rhythm_group(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let rhythms = self.model.read(cx).data.rhythms.clone();
+        let rows = rhythms.into_iter().map(|rhythm| {
+            let model = self.model.clone();
+            let id = rhythm.id;
+            div()
+                .flex()
+                .items_center()
+                .gap_2()
+                .child(div().w(px(64.)).child(rhythm.name.clone()))
+                .child(div().flex_1().child(format!(
+                    "{} dk çalış, {} dk dinlen",
+                    rhythm.work_secs / 60,
+                    rhythm.rest_secs / 60
+                )))
+                .child(
+                    button(("ritim-sil", id as u64), "Sil").on_click(move |_, _, cx| {
+                        model.update(cx, |model, _| model.delete_rhythm(id));
+                    }),
+                )
+        });
+        group("Ritimler", cx).flex_1().children(rows).child(
+            div()
+                .flex()
+                .items_center()
+                .gap_2()
+                .child(text_field(&self.settings.work_min, "Çalışma dakikası", cx).w(px(56.)))
+                .child("dk çalış,")
+                .child(text_field(&self.settings.rest_min, "Mola dakikası", cx).w(px(56.)))
+                .child(div().flex_1().child("dk dinlen"))
+                .child(
+                    button("ritim-ekle", "Ekle").on_click(cx.listener(|this, _, _, cx| {
+                        match this.settings.read_rhythm(cx) {
+                            Ok((work, rest)) => {
+                                this.settings.message = None;
+                                this.model
+                                    .update(cx, |model, _| model.add_rhythm(work, rest));
+                            }
+                            Err(problem) => this.settings.message = Some(problem.into()),
+                        }
+                        cx.notify();
+                    })),
+                ),
+        )
+    }
+}
