@@ -1,192 +1,185 @@
-# Sıradaki adım: Aşama 4, Fikir bulutu ve challenge
+# Sıradaki adım: Aşama 5, Kasa
 
-**Buradan başla:** Aşama 4 bitti. Sırada Aşama 5 (Kasa: şifreli gizli alan) var, planı henüz yok. Önce Fatih'e kararları sor, sonra bu dosyayı o planla değiştir.
+**Buradan başla:** [Adım 1](#adım-1-kasa-kurulur-ve-açılır). Fatih planı ve aşağıdaki seçimleri 28 Aralık 2026'da onayladı.
 
-**Durum (28 Aralık 2026):** Aşama 1, 2 ve 3 bitti. Aşama 4'te Adım 1 (Fikirler, `fcf4824`), Adım 2 (Hızlı yakalama, `d2dc73a`), Adım 3 (Günün görevleri, `21a29d4`), Adım 4 (Arama, `d9ecdf7`) ve Adım 5 (Kapanış) bitti. Paket yapıldı (`dist/Algodit.app`). Hiçbir şey push edilmedi.
+**Durum (28 Aralık 2026):** Aşama 1, 2, 3 ve 4 bitti (`a9b498e`). Aşama 5'in kararları alındı, kod yazılmadı. Hiçbir şey push edilmedi.
 
-**Süre:** toplam 45-75 dakika Claude çalışması, kaba tahmin. Fatih'in deneme ve karar zamanı buna dahil değil.
+**Süre:** toplam 55-80 dakika Claude çalışması. Aşama 4'te her adım 13-15 dakika sürdü, tahmin ona göre. Fatih'in deneme zamanı buna dahil değil.
 
 | Adım | Sonunda ne çalışır | Süre |
 |---|---|---|
-| 1. Fikirler ✓ | Fikir yazılır, notu tutulur, projeye bağlanır, işe çevrilir | 15-25 dk |
-| 2. Hızlı yakalama ✓ | Başka programdayken kısayolla fikir yazılır | 10-15 dk |
-| 3. Günün görevleri ✓ | Her gün 3 küçük görev, bitince bonus puan | 10-15 dk |
-| 4. `⌘O` arama ✓ | İş, fikir ve proje tek kutudan bulunur | 5-10 dk |
-| 5. Kapanış ✓ | README, ekran görüntüleri, paket | 5-10 dk |
+| 1. Kasa kurulur ve açılır | Ana parola, kurtarma kodu, elle kilitleme | 15-20 dk |
+| 2. Kayıtlar | Giriş, Kişi ve Not kayıtları; gizli satır; süzme | 15-20 dk |
+| 3. Kendini koruma | Kendiliğinden kilit, panodan silme | 10-15 dk |
+| 4. Yedek düğmesi | Tek tıkla veritabanı ve resim yedeği | 5-10 dk |
+| 5. Kapanış | README, ekran görüntüleri, paket | 10-15 dk |
 
-Her adım çalışan bir programla biter ve ayrı commit olur. İstenirse Adım 2'den sonra durulabilir.
-
-Aşağıdaki iki SQL parçası test veritabanında bir transaction içinde denendi ve geri alındı: tablolar kuruluyor, kurallar tutuyor, fikir işe çevriliyor.
+Her adım çalışan bir programla biter ve ayrı commit olur. README aynı commit'te güncellenir: her adımın altında ne yazılacağı var. Adım 4 atlanabilir. **Paket Adım 3 bitmeden yapılmaz:** kilitsiz kasaya gerçek parola girmesin.
 
 ## Fatih ne istemişti
 
 İlk proje tarifinden:
 
-> Fikir bulutu adında bir alanımız olabilir bu alana aklımıza gelen ve sonradan detaylandırılacak işlerimizi veya fikirlerimizi yazabilir, bu fikirleri proje veya yaptığımız işlerle ilişkilendirebiliriz
+> Gizli notlarımız, şifrelerimiz, giriş bilgilerimiz veya adres, telefon vb şeyleri sakladığımız secret bir alana ihtiyacımız var. Bu alana sadece şifreyle girilir.
 
-> Günlük puan hedefi koyulabilir. Örneğin 100 puan hedefi koyulduysa bunu tamamlamak için ufak challenge'lar yapabiliriz
-
-İlk yol haritasındaki karar: `ideas` ve `idea_links` tabloları, her yerden açılan kısayol, tek tıkla işe çevirme, `⌘O` arama, bonus puan.
+İlk yol haritasındaki karar: Argon2id ile anahtar, XChaCha20-Poly1305 ile şifre, başlık dahil her şey şifreli. Anahtar yalnızca bellekte. 5 dakika hareketsizlikte ve uykuda kilit, kopyalanan parola 30 saniyede panodan silinir, `pg_dump` ile yedek düğmesi.
 
 ## 3 karar
 
-Fatih 28 Aralık 2026'da üç öneriyi de seçti.
+Fatih 28 Aralık 2026'da seçti.
 
-| Soru | Seçilen | Neden | Başka seçenek |
-|---|---|---|---|
-| Fikir yazma kısayolu ne olsun? | `⌃⌥F` | Sık kullanılan bir kısayol değil. `⌃⌥Boşluk` macOS'ta klavye dilini değiştirir | Fatih'in seçeceği başka tuş |
-| İşe çevrilen fikre ne olsun? | Listeden kalkar; başlığı ve notu işe geçer | Aynı not iki yerde durup ayrışmaz | Fikir "işe çevrildi" diye soluk kalır (ek kolon ister) |
-| Görevler nasıl gelsin? | Günde sabit 3 görev, her biri hedefin onda biri kadar bonus | Bir görev başakta bir tane doldurur, gün içinde değişmez | Tek tek gelir: biri bitince, kalan puana göre yenisi çıkar |
+| Soru | Seçilen | Sonucu |
+|---|---|---|
+| Kayıt nasıl görünsün? | Alanlar **ve blok editör** | Satırların altındaki not, iş detayındaki editörle yazılır. Editörün resim ve kopyalama yolları kasada ayrıca kapatılır |
+| Parola unutulursa? | Kurtarma kodu | Kurulurken bir kez gösterilir. Kod da kasayı açar |
+| Resim ya da dosya? | Şimdilik hayır | Kasa yalnızca yazı tutar. Sonra eklenirse eski kayıtlar bozulmaz |
 
-İkinci öneride fikrin **işlerle** olan bağları silinir, çünkü iş ile iş arasında bağ yok. Proje bağı kaybolmaz.
-
-Bir de alışkanlık değişti: Fikirler sekmesi `⌘4` oldu, Ayarlar `⌘4`'ten `⌘5`'e kaydı. Fatih istemezse Fikirler `⌘5` olur, Ayarlar `⌘4`'e döner.
+**Claude'un seçtikleri** (Fatih onayladı):
+- Kasa sekmesi `⌘5` olur, Ayarlar `⌘5`'ten `⌘6`'ya kayar.
+- Ana parola en az 10 karakter.
+- 5 dakika, **kasaya son dokunuştan** sayılır. Bilgisayarda başka işle uğraşmak süreyi uzatmaz.
+- Pencere kapanınca da kilitlenir, çünkü program menü çubuğunda açık kalır.
 
 ---
 
-## Adım 1: Fikirler
+## Adım 1: Kasa kurulur ve açılır
 
-**Tablolar:** `crates/core/migrations/0003_fikirler.sql`
+**Tablolar:** `crates/core/migrations/0005_kasa.sql`. Test veritabanında bir transaction içinde denendi ve geri alındı.
 
 ```sql
-CREATE TABLE ideas (
-    id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    title      text NOT NULL CHECK (title <> ''),
-    body_md    text NOT NULL DEFAULT '',
-    created_at timestamptz NOT NULL DEFAULT now()
+-- Kasanın anahtarı iki kez kilitli durur: ana parolayla ve kurtarma koduyla.
+CREATE TABLE vault_keys (
+    kind       text    PRIMARY KEY CHECK (kind IN ('password', 'recovery')),
+    salt       bytea   NOT NULL CHECK (octet_length(salt) = 16),
+    memory_kib integer NOT NULL CHECK (memory_kib > 0),
+    passes     integer NOT NULL CHECK (passes > 0),
+    sealed_key bytea   NOT NULL CHECK (octet_length(sealed_key) = 72)
 );
 
--- Fikrin bağlı olduğu proje ya da iş.
-CREATE TABLE idea_links (
-    idea_id    bigint NOT NULL REFERENCES ideas ON DELETE CASCADE,
-    project_id bigint REFERENCES projects ON DELETE CASCADE,
-    task_id    bigint REFERENCES tasks ON DELETE CASCADE,
-    CHECK (num_nonnulls(project_id, task_id) = 1),
-    UNIQUE NULLS NOT DISTINCT (idea_id, project_id, task_id)
+-- Başlığı ve türü dahil bütün kayıt `sealed` içindedir. Numarayı program verir,
+-- çünkü şifre o numaraya bağlıdır.
+CREATE TABLE vault_items (
+    id     bigint PRIMARY KEY CHECK (id > 0),
+    sealed bytea  NOT NULL CHECK (octet_length(sealed) > 40)
 );
-CREATE INDEX idea_links_project ON idea_links (project_id);
-CREATE INDEX idea_links_task ON idea_links (task_id);
 ```
 
-**Çekirdek**
-- `db/ideas.rs`: liste (yeni üstte, bağlarıyla tek sorguda), ekleme, silme, bağlama, işe çevirme.
-- `Edit`'e fikir değişiklikleri, `Snapshot`'a `ideas` eklenir. Notun gövdesi listede değil, yalnızca açık fikirde okunur. Bunun için `Recorder.detail` ve `Change::ShowTask` işin yanında fikri de gösterebilmeli.
-- İşe çevirme tek transaction'dır: iş eklenir, sonra fikir silinir. Başlık `Model::parse` içinden geçer, böylece `Rapor yaz 40dk` süresiyle iş olur.
-- Fikir tek projeye bağlıysa iş o projenin ilk sütununa, değilse Bugün'e gider. `tasks_visible` kuralı projesiz işte gün ister.
+**Neden iki kat anahtar:** kayıtları rastgele bir **kasa anahtarı** şifreler. Parola yalnızca o anahtarı açar. Böylece yanlış parola hemen anlaşılır, parola değişince kayıtlar yeniden şifrelenmez ve kurtarma kodu ikinci bir kapı olur.
+
+**Çekirdek:** `crates/core/src/vault.rs`, veritabanını ve ekranı bilmez.
+- Bağımlılıklar: `argon2 = "0.6.0"` (varsayılanlar kapalı; `alloc`, `zeroize`), `chacha20poly1305 = "0.11.0"` (`zeroize`), `zeroize = "1.9.2"` (`derive`), `unicode-normalization = "0.1"` (editörde zaten var).
+- `derive`, `seal`, `open` yazılıp denendi. `seal` çıktısı: 24 bayt nonce, sonra şifreli yazı. Kayıt numarası şifreye bağlanır; başka satıra taşınan kayıt açılmaz.
+- Argon2id: 256 MB, 3 tur. Bu Mac'te 0,43-0,46 saniye. Ayar satırda yazılıdır, sonra yükseltilebilir.
+- Parola, şifrelemeden önce Unicode NFC'ye çevrilir: `ş` iki farklı biçimde yazılabilir ve ikisi aynı parola sayılmalı.
+- Kurtarma kodu 20 rastgele bayttır, 32 karakter ve 8 grup olarak yazılır (Crockford: `I`, `L`, `O`, `U` harfleri yok). Okurken boşluk, tire ve büyük küçük harf ayrılmaz; `O` sıfır, `I`, `İ`, `ı`, `L` bir sayılır.
+
+**Ekran:** `screens/vault.rs` ve `model/vault.rs`. `overlay.rs` 742 satır, kasa kodu oraya yazılmaz.
+1. Kasa yoksa: parola iki kez yazılır. Sonra kod gösterilir. **Yazdım, kasayı aç** düğmesine basılana kadar veritabanına hiçbir şey yazılmaz.
+2. Kilitliyse: tek parola kutusu ve **Parolamı unuttum**. Orada kod ve yeni parola istenir.
+3. Açıksa: **Kilitle**, **Parolayı değiştir**, **Yeni kurtarma kodu**. Son ikisi eski parolayı sorar.
+
+**Tuzaklar**
+- Argon2 `background_spawn` içinde çalışır; yoksa pencere yarım saniye donar.
+- `vault_keys` her okumada `Snapshot` ile gelir (en çok 2 satır). `vault_items` yalnızca kasa açılırken **bir kez** okunur, sebebi Adım 2'de.
+- `screens/capture.rs` bütün `Show*` kısayollarını tek tek susturuyor. `ShowVault` oraya da eklenir.
+
+**Testler:** kapat ve aç aynı yazıyı verir; yanlış parola, değişmiş bayt, başka satır ve çok kısa veri açılmaz; NFC ve NFD parola aynıdır; kod farklı yazımlarla okunur. Testte Argon2 en küçük ayarla çalışır.
+
+**Tamam sayılır:** kasa kurulur, kilitlenir, parolayla ve kodla açılır, yanlış parola uyarı verir. Kod ile parola yenilenince eski parola açmaz. Kurulum yarıda bırakılınca tablo boş kalır.
+
+**README:** Kasa bölümü açılır; `⌘5` ve `⌘6`; parola **ve** kod kaybolursa kasanın bir daha açılmayacağı.
+
+## Adım 2: Kayıtlar
+
+**Kayıt** (şifrenin içinde JSON): başlık, satırlar (ad, değer, gizli mi), not (Markdown). Yeni alan `#[serde(default)]` ile eklenir, migration gerekmez.
+
+| Şablon | Hazır satırlar |
+|---|---|
+| Giriş | Site, Kullanıcı adı, Parola (gizli) |
+| Kişi | Telefon, E-posta, Adres |
+| Not | Yok |
+
+Şablon yalnızca satırları doldurur; her kayda satır eklenir, satır silinir.
 
 **Ekran**
-- Yeni sekme **Fikirler**: üstte tek satır ekleme, altta liste. Sıra: Bugün, Board, Odak, Fikirler, Ayarlar. `⌘4` Fikirler, `⌘5` Ayarlar olur.
-- Çift tıklayınca iş detayı gibi bir pencere açılır (`Kind::Idea(id)`): başlık, not, bağlı projeler, **Sil**, **İşe çevir**.
-- Not editörü `overlay.rs` içindeki `sync_task`'ta kuruluyor. Ortak bir yönteme çıkar, iki pencere de onu kullansın. Resimler, araç çubuğu ve önizleme `note_editor()` üzerinden çalıştığı için bedavaya gelir.
-- `close_overlay` yalnızca `Kind::Task` için detayı kapatıyor, fikri de kapsamalı.
-- `overlay.rs` 676 satır. Fikir kodu `screens/ideas.rs` içine yazılır.
+- Üstte süzme kutusu ve üç **Yeni** düğmesi, altta ada göre sıralı liste. `⌘N` yeni Giriş, `⌘I` ya da çift tık kaydı açar.
+- Kayıt penceresi `Kind::Secret(id)`: başlık, satırlar, not. Gizli satır `InputState::masked` ile noktalı durur, **Göster** açar. Her satırda **Kopyala**.
+- Silmeden önce sorulur.
+- Süzme bellekte yapılır, `ı` ile `i` aramadaki gibi aynı sayılır. Gizli satırların değerinde aranmaz.
 
-**Tamam sayılır:** fikir eklenir, notuna resim konur, projeye bağlanır, işe çevrilir. İşin başlığı, süresi, notu ve projesi veritabanında doğru, fikir silinmiş. Açıp kapatmak nota hiçbir şey yazmaz.
-
-## Adım 2: Hızlı yakalama
-
-**Durum:** bitti. Fatih 28 Aralık 2026'da elle denedi, çalışıyor. Sürücüde pencere panel değil normal açılır ve sistem kısayolu kaydedilmez (`platform::is_driven`), Fatih'in klavyesini almasın diye; orada `key ctrl-alt-f` ile açılır.
-
-Kısayol → ekranın ortasında tek satırlık küçük pencere → `Enter` kaydeder ve kapanır, `Esc` vazgeçer. Ana pencere kapalıyken de çalışır.
-
-**Yazmadan önceki riskler** (Fatih'in denemesinde sorun çıkmadı; paketlenmiş programda henüz denenmedi):
-- `global-hotkey = "0.11"` (`tray-icon` ile aynı ekip). Kaynağında normal tuşlar `RegisterEventHotKey` ile kaydediliyor. Bunun Erişilebilirlik izni istememesi bekleniyor. Ana iş parçacığında, `Tray::install` gibi kurulmalı.
-- Pencere `WindowKind::PopUp`. GPUI bunu programı öne getirmeyen panel olarak açıyor. Klavyeyi alıp almadığı ve kapanınca önceki programa dönüp dönmediği denenmeli. Olmazsa pencere normal açılır, program öne gelir.
-- Kısayol harfe değil tuşun klavyedeki yerine bağlanıyor. Fatih'in Türkçe klavyesinde doğru tuşta çalıştığı denenmeli.
-
-**Yer:** `platform/hotkey.rs` ve `screens/capture.rs`. Pencere `Shell`'e değil doğrudan `Model`'e bağlanır.
+**Editör kasada resimsiz çalışır.** Resim beş yoldan giriyor, beşi de kapanmalı:
+1. Araç çubuğundaki düğme: `note_toolbar` düğmesiz çizilir.
+2. `/resim`: `slash_items` içinden kalkar. Bunun için editöre küçük bir ayar eklenir ve farkı `crates/editor/src/lib.rs` başına yazılır.
+3. Yapıştırma ve 4. sürükleme: ikisi de `ImagesGiven` olayı gönderir, kasada "Kasaya resim eklenemez" yazar. `images::store` çağrılmaz, yoksa resim şifresiz klasöre yazılır.
+5. `![](...)` yapıştırma: resim çözücü her zaman `None` döner. Çözücü hiç verilmezse editör diskteki dosyaları açıyor.
 
 **Tuzaklar**
-- `Esc` ve `⌘W` uygulama genelinde ana pencereye gider (`screens/mod.rs`, `bind_keys`). Küçük pencere bunları kendi kökünde yakalamalı.
-- Veritabanı bağlı değilken `Model::send` değişikliği sessizce atar. Bu durumda pencere kapanmaz, yazı durur, hata görünür.
-- Kısayol başka programdaysa kayıt `AlreadyRegistered` döner. Program yine açılır, Ayarlar'da tek satır uyarı çıkar.
+- **Yazılan kaybolabilir:** `Snapshot` her değişiklikte yeniden okunuyor. Kayıtlar da oradan gelseydi, yazarken dönen eski hâl yenisinin üstüne geçerdi. Bu yüzden kasa açıkken doğru olan bellektekidir. Okuma isteği aynı sıradan geçer, böylece kilitlemeden önceki son kayıt da okunmuş olur.
+- Yazarken kayıt **hemen** şifrelenir, 600 ms bekleyen `typed` kutusuna şifreli hâli girer. Düz yazı `Change`, `Recorder` ve hata iletilerine hiç girmez. `Record` türüne `Debug` eklenmez.
+- Kayıt `ON CONFLICT DO UPDATE` ile yazılır. Silmeden önce `flush_typed` çağrılır, yoksa bekleyen yazı silinen kaydı geri getirir.
+- `⌘O` kasada aramaz. Bu doğru davranıştır, README'de yazar.
 
-**Tamam sayılır:** Fatih başka bir programdayken kısayola basar, yazar, `Enter`'a basar ve aynı programda yazmaya devam eder. Sürücü bunu deneyemez, Fatih elle dener.
+**Tamam sayılır:** üç şablondan kayıt eklenir, değiştirilir, kilitlenip açılınca aynı gelir. Test veritabanında `position(convert_to('<yazı>', 'UTF8') in sealed) > 0` başlık, değer ve not için sorulur, **üçü de 0 satır** verir. (`pg_dump` çıktısında aramak kanıt değildir: sıkıştırılmıştır ya da `bytea` onaltılık yazılır.) Geçici `HOME` içindeki `resimler` klasörü boş kalır. Açıp kapatmak hiçbir şey yazmaz.
 
-## Adım 3: Günün görevleri
+**README:** kayıtlar ve şablonlar; `⌘O`'nun kasada aramadığı; kayıt sayısı ile yaklaşık boyutların veritabanında göründüğü, içlerinin görünmediği.
 
-**Durum:** bitti, test veritabanında denendi. Plandan farkı:
-- Görevler `Snapshot::load` içinde kurulur ve denetlenir; ilk açılış da sonraki okumalar da oradan geçer.
-- Yazılar panele tek satırda sığsın diye kısaldı: `40 dakika odaklan`, `25 dakikalık turu tamamla`, `Dünden kalan bir iş bitir`.
-- **Saat dilimi hatası bulundu ve düzeldi** (`db/mod.rs`, `use_local_time`): `sqlx` bağlantıyı UTC ile açtığı için veritabanında gün 00:00 yerine 03:00'te dönüyordu. Gece yarısından sonra kazanılan puan ve eklenen iş önceki güne yazılıyordu.
+## Adım 3: Kendini koruma
 
-**Tablo:** `crates/core/migrations/0004_gorevler.sql`
+**Kilit:** tek yer `Model::lock_vault`. Önce bekleyen yazılar kaydedilir, sonra anahtar ve kayıtlar bellekten silinir (`zeroize`). Editörün ve kutuların kendi belleği bırakılır ama üstüne yazılmaz, bunu değiştiremiyoruz. `Shell` kilidi görünce açık kayıt penceresini ve süzme kutusunu kapatır.
 
-```sql
-CREATE TABLE challenges (
-    id           bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    day          date     NOT NULL DEFAULT current_date,
-    kind         text     NOT NULL CHECK (kind IN ('finish', 'morning', 'minutes', 'round', 'overdue')),
-    target       integer  NOT NULL CHECK (target > 0),
-    -- Gün başında yazılır; hedef sonradan değişse de aynı kalır.
-    bonus        integer  NOT NULL CHECK (bonus > 0),
-    completed_at timestamptz,
-    UNIQUE (day, kind)
-);
-```
+5 dakikanın dolup dolmadığını çekirdekte saf bir fonksiyon söyler, testi yazılır.
 
-**Görevler** (hedef 100 puanken)
+Kilitleyenler: **Kilitle** düğmesi, 5 dakika, uyku (`cx.on_system_sleep`), pencerenin kapanması, çıkış.
 
-| Sıra | Görev | Ne zaman |
-|---|---|---|
-| 1 | Öğleden önce 1 iş bitir | Program 11:00'den önce açıldıysa |
-| 1 | 2 iş bitir | 11:00'den sonra açıldıysa |
-| 2 | Bugün 40 dakika odaklan | Her gün. Süre, hedef puanın %40'ını kazandıran dakikadır |
-| 3 | Dünden kalan bir işi bitir | Günü geçmiş açık iş varsa |
-| 3 | 25 dakikalık bir turu sonuna kadar götür | Yoksa |
+**Pano:** `platform/clipboard.rs`, `NSPasteboard` ile (`objc2-app-kit`'in `NSPasteboard` özelliği).
+- `prepareForNewContentsWithOptions(CurrentHostOnly)`: yazı iPhone'a gitmez.
+- `org.nspasteboard.ConcealedType` işareti: pano geçmişi tutan programların çoğu bunu kaydetmez.
+- 30 saniye sonra `changeCount` hâlâ bizimkiyse pano boşaltılır. Panonun içi okunmaz; araya başka bir şey kopyalandıysa ona dokunulmaz.
+- Yazı panoya **ilk seferde** korumalı yazılmalı. Önce düz yazıp sonra düzeltmek işe yaramaz, pano geçmişi tutan program ilkini görmüş olur.
+- **Not:** editör panoya üç yerde yazıyor: `copy_selection` içinde iki, `copy_code_block` içinde bir. Üçü de programın verdiği yazıcıdan geçer; kasa korumalı olanı, iş ve fikir şimdikini verir. Fark `crates/editor/src/lib.rs` başına yazılır.
+- **Satırlar:** noktalı satır zaten kopyalanmıyor. Açık satırda kutunun `Copy` ve `Cut` eylemleri kasa penceresinde önce yakalanır (`capture_action`), seçili yazı korumalı yazılır. **Denenmedi.**
 
-**Kurallar**
-- Seçim ve "tamam mı" hesabı `core/src/challenge.rs` içinde saf fonksiyondur, testi yazılır.
-- Bonus = günlük hedefin onda biri, yukarı yuvarlanır. `points_today` oturum puanlarına bugün tamamlanan görevlerin bonusunu ekler.
-- Tamamlanan görev geri alınmaz: iş yeniden açılsa ya da silinse de bonus kalır.
-- Alt işler sayılmaz (`parent_id IS NULL`).
-- Görevler `Recorder::snapshot` başında kurulur ve denetlenir. `open_database` ilk okumayı ayrı yapıyor, orada da çağrılmalı. Gün değişince `reload_if_day_changed` zaten yeniden okutuyor.
+**Tuzak:** arka plandaki programın zamanlayıcısını macOS geciktirebilir (App Nap). Parola tam da başka programa geçerken kopyalanır. Kasa açıkken ve pano beklerken `KeepAwake` tutulur; açıklama yazısı parametre olur. Uyku sonrası için süre `SystemTime` ile ölçülür, `Instant` uykuda ilerlemiyor.
 
-**Ekran:** Bugün'ün sağ panelinde başak ile puanın arasında üç satır: kutu, yazı, `+10`. Kutular tıklanmaz, kendiliğinden dolar. Sağ panel 226 piksel; 900×600'de sığdığı ekran görüntüsüyle kontrol edilir.
+**Tamam sayılır:** test geçer; sürücü arka planda 5 dakika gerçekten bekler ve kasa kilitlenir; yazarken kilitlenirse son yazı kayıtlıdır.
 
-**Tuzaklar**
-- Duraklatma kaydı tutulmuyor, bu yüzden "hiç ara vermeden" diye bir görev ölçülemez.
-- Bildirimlerin hepsi aynı etiketi kullanıyor (`platform/notify.rs`). Görev bildirimi "Süre doldu" bildiriminin yerine geçerdi, o yüzden ilk sürümde görev bildirimi yok.
+**Fatih elle dener:** Kopyala ve 30 saniye, `⌘C`, bilgisayarı uyutma, pencereyi kapatma. Sürücü bunları yapamaz.
 
-**Tamam sayılır:** testler geçer. Test veritabanında bir iş bitirilince görev dolar ve puan bonus kadar artar. İş yeniden açılınca puan düşmez, program kapanıp açılınca görevler aynı kalır.
+**README:** ne zaman kilitlendiği, panonun 30 saniyede boşaldığı, kasa açıkken bilgisayarı ele geçiren bir programa karşı korumadığı.
 
-## Adım 4: `⌘O` arama
+## Adım 4: Yedek düğmesi
 
-**Durum:** bitti, test veritabanında denendi. Plandan farkı:
-- Önce başlığında, sonra yalnızca notunda geçenler sıralanır; yoksa notunda geçen işler, adı tutan projeyi 20 sonucun dışına iterdi.
-- `LIKE` yerine `strpos` kullanıldı, `%` ve `_` kaçırmak gerekmedi. Türkçe büyük harflerin hepsi elle çevrilir, sonuç veritabanının diline bağlı değildir.
-- Fikirdeki iş bağı, yanındaki çarpıyla kaldırılır.
-- İşe bağlı fikirler çoksa alt satıra geçer; tek satırda adları okunmuyordu.
+Ayarlar'da **Yedek al**: `~/Library/Application Support/Algodit/yedekler/<tarih-saat>/` içine `algodit.dump` ve `resimler` kopyası yazar, sonunda yeri söyler.
 
-Tek kutu, altında en çok 20 sonuç: açık işler, fikirler, projeler, biten işler. Ok tuşlarıyla seçilir, `Enter` açar. İş ve fikir penceresi, proje Board'da açılır.
+- `pg_dump` yeri sunucuya sorulur: `SELECT setting FROM pg_config WHERE name = 'BINDIR'`. Test sunucusunda denendi, doğru klasörü verdi. Böylece sürüm de sunucuyla aynı olur.
+- Sunucu Docker'daysa o klasör Mac'te yoktur. O zaman düğme "pg_dump bulunamadı" der; sessizce yarım yedek bırakmaz.
+- Önce `yarim` adlı klasöre yazılır, bitince adı değişir.
+- Kasa yedeğe **şifreli** girer. Eski yedek, o günkü parola ve kodla açılır.
 
-- `Change::Search` ile sorulur, sonuç `Snapshot` ile döner. `ShowTask` da böyle çalışıyor.
-- Başlık ve notta aranır. **`pg_trgm` kullanılmaz:** tek kişinin verisinde düz arama yeter.
-- **Türkçe harf tuzağı:** `ILIKE '%ışık%'` test veritabanında `IŞIK` yazısını bulmadı. İki taraf da `lower(translate(yazı, 'Iİı', 'iii'))` ile karşılaştırılır. Bu, `ışık → IŞIK` ve `api → API` ile denendi, çalışıyor. Aranan yazıdaki `%` ve `_` kaçırılmalı.
-- Aynı arama kutusu fikir penceresinde **İşe bağla** için de kullanılır. İş detayında, varsa, bağlı fikirler tek satırda görünür.
+**Tamam sayılır:** test veritabanının yedeği boş bir veritabanına `pg_restore` ile yüklenir, iş ve kayıt sayıları aynı çıkar.
 
-**Tamam sayılır:** `ışık`, `IŞIK` ve notun içinden bir kelime doğru kaydı açar. Fikir bir işe bağlanır, işin detayında görünür.
+**README:** düğme ve klasörün yeri; parolayı değiştirmenin eski yedekleri korumadığı.
 
 ## Adım 5: Kapanış
 
-**Durum:** 1, 2 ve 3 bitti. Yedek: `yedek-2026-12-28-asama4-oncesi.dump` ve `yedek-2026-12-28-asama4-oncesi-resimler`. 0003 ve 0004 yedeğin kopyasında denendi, işler ve oturumlar değişmedi.
-
-1. README: Fikirler, hızlı yakalama, günün görevleri, `⌘O`, değişen `⌘4` ve `⌘5`, yol haritasında işaret, ekran görüntüleri.
+1. README: ekran görüntüleri (uydurma verilerle), İngilizce özet, yol haritasında işaret.
 2. `cargo fmt --all --check`, `cargo clippy --workspace --all-targets`, `cargo test --workspace`.
-3. Paket: `pgrep -fl Algodit.app` boşsa `cd crates/app && cargo packager --release`.
-4. Bu dosya Aşama 5'in (Kasa) planıyla değiştirilir.
+3. Gerçek veritabanının yedeği, 0005'in yedeğin kopyasında denenmesi. Fatih Aşama 4'ü yalnızca `dene.sh` ile (deneme veritabanında) açtı; paketi arada açmazsa 0003 ve 0004 de gerçek veriye bu paketle uygulanır.
+4. Paket: `pgrep -fl Algodit.app` boşsa `cd crates/app && cargo packager --release`.
+5. Bu dosya Aşama 6'nın (Aktivite takibi) planıyla değiştirilir.
 
 ---
 
 ## Değişmeyen kurallar
 
-- **Gerçek veritabanı:** yeni paket ilk açılışta migration'ları Fatih'in verisine uygular. Paketten önce yedek alınır, migration yedeğin kopyasında denenir, Fatih'e haber verilir. Araç: `/Users/Shared/DBngin/postgresql/19.0_arm/bin/pg_dump`. Yer: `~/Library/Application Support/Algodit/yedek-<tarih>-asama4-oncesi.dump`. Resimler yedeğe girmez, `resimler` klasörü ayrıca kopyalanır.
-- **Uygulanan migration değiştirilmez.** `sqlx` sağlama toplamına bakar ve program açılmaz. Düzeltme yeni dosyayla yapılır. Fikir ve görev tabloları bu yüzden ayrı dosyada.
-- **Deneme** yalnızca `algodit_test` veritabanı ve geçici `HOME` ile yapılır. Notlar ve başlıklar önce yedeklenir, sonra geri konur.
-- Resimler sürücüde kimlikle bulunmaz, koordinatla tıklanır.
+- **Gerçek veritabanı:** yeni paket ilk açılışta migration'ları Fatih'in verisine uygular. Paketten önce yedek alınır, migration yedeğin kopyasında denenir, Fatih'e haber verilir. Araç: `/Users/Shared/DBngin/postgresql/19.0_arm/bin/pg_dump`. Yer: `~/Library/Application Support/Algodit/yedek-<tarih>-asama5-oncesi.dump`. Resimler yedeğe girmez, `resimler` klasörü ayrıca kopyalanır.
+- **Uygulanan migration değiştirilmez.** `sqlx` sağlama toplamına bakar ve program açılmaz. Düzeltme yeni dosyayla yapılır.
+- **Deneme** yalnızca `algodit_test` veritabanı ve geçici `HOME` ile yapılır. Kasaya denemede gerçek parola yazılmaz.
+- Sürücüde `⌘C`, `⌘X`, `⌘V`, **Kopyala** düğmesi ve `foreground on` kullanılmaz: Fatih'in panosuna ve ekranına dokunur.
 - Commit, push, silme ve imza kimliği için önce sorulur. Commit mesajı Türkçe, Claude satırı yok.
-- Test yalnızca saf hesaplara yazılır. Ekran kodu ham renk kullanmaz (`theme::Roles`).
+- Test yalnızca saf hesaplara yazılır, şifreleme buna dahildir. Ekran kodu ham renk kullanmaz (`theme::Roles`).
 
 ## Bu aşamada yapılmayacaklar
 
-Fikirlere etiket ve kategori, fikirler arası bağ, görev geçmişi ve seri sayacı, kendi görevini yazma, kısayolu Ayarlar'dan değiştirme. İhtiyaç çıkarsa sonra eklenir.
+- **Touch ID:** tarif "sadece şifreyle" diyor. Ayrıca anahtarı Anahtar Zinciri'ne koymayı gerektirir.
+- Kasada resim ve dosya, parola üretici, tarayıcıya otomatik doldurma, başka programdan içe aktarma, kayıt geçmişi, satır sıralama. İhtiyaç çıkarsa sonra eklenir.
