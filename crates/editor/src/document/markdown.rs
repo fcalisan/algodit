@@ -244,7 +244,7 @@ fn image(node: &Node, compat: bool) -> String {
         (
             // The alt text is read back as inline Markdown: escape it like any text.
             escape_text(alt, false, false, true),
-            title.replace('\\', "\\\\").replace('"', "\\\""),
+            escape_title(title),
         )
     };
     let src = if compat {
@@ -257,6 +257,19 @@ fn image(node: &Node, compat: bool) -> String {
     } else {
         format!("![{alt}]({src} \"{title}\")")
     }
+}
+
+/// Title between double quotes.
+fn escape_title(title: &str) -> String {
+    let chars: Vec<char> = title.chars().collect();
+    let mut out = String::with_capacity(title.len() + 8);
+    for (index, c) in chars.iter().enumerate() {
+        if matches!(c, '\\' | '"') || (*c == '&' && is_entity_at(&chars, index)) {
+            out.push('\\');
+        }
+        out.push(*c);
+    }
+    out
 }
 
 /// Link destination: wrapped in angle brackets if it contains whitespace or unbalanced parentheses.
@@ -580,10 +593,7 @@ fn delimiters(mark: &Mark, compat: bool, html: bool, code_text: &str) -> (String
             let (href, title) = if compat {
                 (href.to_owned(), title.to_owned())
             } else {
-                (
-                    link_destination(href),
-                    title.replace('\\', "\\\\").replace('"', "\\\""),
-                )
+                (link_destination(href), escape_title(title))
             };
             let close = if title.is_empty() {
                 format!("]({href})")

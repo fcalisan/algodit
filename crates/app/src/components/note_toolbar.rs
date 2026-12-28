@@ -69,6 +69,20 @@ const QUOTE: [&str; 10] = [
     "XX............",
 ];
 
+const IMAGE: [&str; 11] = [
+    "XXXXXXXXXXXXXX",
+    "X............X",
+    "X.........XX.X",
+    "X.........XX.X",
+    "X...X........X",
+    "X..XXX.......X",
+    "X.XXXXX..X...X",
+    "XXXXXXXXXXX..X",
+    "XXXXXXXXXXXX.X",
+    "XXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXX",
+];
+
 enum Face {
     Text(&'static str),
     Pixels(&'static [&'static str]),
@@ -173,37 +187,94 @@ fn groups() -> [Vec<Tool>; 3] {
 }
 
 /// İmlecin durduğu yerde açık olan biçimlerin düğmesi basılı durur.
-pub fn note_toolbar(editor: &Entity<EditorView>, cx: &App) -> impl IntoElement + use<> {
+pub fn note_toolbar(
+    editor: &Entity<EditorView>,
+    add_image: impl Fn(&(), &mut Window, &mut App) + 'static,
+    cx: &App,
+) -> AnyElement {
     let groups = groups().map(|tools| {
-        div()
-            .flex()
-            .children(tools.into_iter().map(|tool| tool_button(tool, editor, cx)))
+        div().flex().children(
+            tools
+                .into_iter()
+                .map(|tool| format_button(tool, editor, cx)),
+        )
     });
+    let ink = cx.skin().roles.ink;
+    let image = tool_button(
+        "resim-ekle",
+        ("Resim ekle", ""),
+        pattern(&IMAGE, ink),
+        false,
+        cx,
+        move |window, cx| {
+            add_image(&(), window, cx);
+        },
+    );
     div()
         .id("not-araclari")
         .role(Role::Toolbar)
         .aria_label("Not araçları")
         .flex_none()
+        .h(px(cx.skin().shape.control))
         .flex()
+        .items_center()
         .gap(px(8.))
         .children(groups)
+        .child(image)
+        .into_any_element()
 }
 
-fn tool_button(tool: Tool, editor: &Entity<EditorView>, cx: &App) -> AnyElement {
+fn format_button(tool: Tool, editor: &Entity<EditorView>, cx: &App) -> AnyElement {
     let skin = cx.skin();
-    let roles = skin.roles;
     let on = editor.read(cx).has_format(&tool.format);
     let editor = editor.clone();
-    let hint = SharedString::from(
-        format!("{}  {}", tool.name, tool.keys)
-            .trim_end()
-            .to_owned(),
-    );
     let format = tool.format.clone();
+    let face = match tool.face {
+        Face::Pixels(rows) => pattern(rows, skin.roles.ink).into_any_element(),
+        Face::Text(text) => div()
+            .text_size(px(skin.font.size))
+            .map(|this| match tool.format {
+                Format::Mark(MarkKind::Italic) => this.italic(),
+                Format::Mark(MarkKind::Underline) => this.underline(),
+                Format::Mark(MarkKind::Strike) => this.line_through(),
+                Format::Mark(MarkKind::Code) => this
+                    .font_family(skin.font.mono.clone())
+                    .text_size(px(skin.font.size_small)),
+                Format::Heading(_) => this
+                    .font_weight(FontWeight::BOLD)
+                    .text_size(px(skin.font.size_small)),
+                _ => this.font_weight(FontWeight::BOLD),
+            })
+            .child(text)
+            .into_any_element(),
+    };
+    tool_button(
+        tool.id,
+        (tool.name, tool.keys),
+        face,
+        on,
+        cx,
+        move |window, cx| {
+            editor.update(cx, |editor, cx| editor.toggle_format(&format, window, cx));
+        },
+    )
+}
+
+/// Kabarık küçük düğme; `on` ise basılı durur. İpucunda adı ve kısayolu yazar.
+pub fn tool_button(
+    id: &'static str,
+    (name, keys): (&'static str, &'static str),
+    face: impl IntoElement,
+    on: bool,
+    cx: &App,
+    on_click: impl Fn(&mut Window, &mut App) + 'static,
+) -> AnyElement {
+    let roles = cx.skin().roles;
+    let hint = SharedString::from(format!("{name}  {keys}").trim_end().to_owned());
     div()
-        .id(tool.id)
+        .id(id)
         .role(Role::Button)
-        .aria_label(tool.name)
+        .aria_label(name)
         .aria_toggled(if on { Toggled::True } else { Toggled::False })
         .flex_none()
         .w(px(BUTTON.0))
@@ -223,29 +294,9 @@ fn tool_button(tool: Tool, editor: &Entity<EditorView>, cx: &App) -> AnyElement 
         .active(move |style| style.sunken(&roles))
         // Odak notta kalır: seçim kaybolmaz.
         .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
-        .on_click(move |_, window, cx| {
-            editor.update(cx, |editor, cx| editor.toggle_format(&format, window, cx));
-        })
+        .on_click(move |_, window, cx| on_click(window, cx))
         .tooltip(move |_, cx| cx.new(|_| Hint(hint.clone())).into())
-        .child(match tool.face {
-            Face::Pixels(rows) => pattern(rows, roles.ink).into_any_element(),
-            Face::Text(text) => div()
-                .text_size(px(skin.font.size))
-                .map(|this| match tool.format {
-                    Format::Mark(MarkKind::Italic) => this.italic(),
-                    Format::Mark(MarkKind::Underline) => this.underline(),
-                    Format::Mark(MarkKind::Strike) => this.line_through(),
-                    Format::Mark(MarkKind::Code) => this
-                        .font_family(skin.font.mono.clone())
-                        .text_size(px(skin.font.size_small)),
-                    Format::Heading(_) => this
-                        .font_weight(FontWeight::BOLD)
-                        .text_size(px(skin.font.size_small)),
-                    _ => this.font_weight(FontWeight::BOLD),
-                })
-                .child(text)
-                .into_any_element(),
-        })
+        .child(face)
         .test_support()
         .into_any_element()
 }

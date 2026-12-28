@@ -22,6 +22,7 @@ impl EditorView {
             return;
         }
         window.focus(&self.focus_handle, cx);
+        self.take_image(cx);
         let Some(pos) = self.hit_test(event.position) else {
             return;
         };

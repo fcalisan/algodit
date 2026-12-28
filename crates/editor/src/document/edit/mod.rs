@@ -7,6 +7,7 @@ mod atoms;
 mod clipboard;
 mod format;
 mod history;
+mod images;
 mod input_rules;
 mod lists;
 mod marks;
@@ -104,6 +105,8 @@ pub enum BlockCommand {
     CodeBlock,
     /// Inserts a `horizontalRule` after the block (in its place if it is empty), then a paragraph.
     Rule,
+    /// Asks the application for an image.
+    Image,
 }
 
 /// Document being edited, with its selection and history.
@@ -158,7 +161,7 @@ impl Editor {
         if !blocks_in_order(&doc).iter().any(|(_, text)| *text) {
             doc.content.push(Node::new(Kind::Paragraph));
         }
-        Self {
+        let mut editor = Self {
             doc,
             index: OnceLock::new(),
             shared: Vec::new(),
@@ -169,7 +172,9 @@ impl Editor {
             redo: Vec::new(),
             typing: None,
             revision: 0,
-        }
+        };
+        editor.end_with_text();
+        editor
     }
 
     /// The document as currently edited.

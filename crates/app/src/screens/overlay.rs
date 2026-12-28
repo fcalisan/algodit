@@ -6,6 +6,7 @@ use algodit_core::{
     day::{format_day, parse_day},
     db::board::Edit,
     fields::{Field, FieldKind, Value, format_number, parse_names, parse_number, parse_range},
+    images,
     task::{format_estimate, parse_estimate},
 };
 use algodit_editor::{EditorEvent, EditorView, document::Node};
@@ -36,6 +37,8 @@ pub(super) enum Slot {
     NewSubtask,
     /// Özel alanın değeri.
     Value(i64),
+    /// Nottaki seçili resmin alt yazısı.
+    Caption,
 
     ProjectName,
     Column(i64),
@@ -244,13 +247,18 @@ impl Shell {
                 let mut editor = EditorView::new(note, cx.skin().editor(), cx);
                 editor.set_accessible_label("Notlar", cx);
                 editor.set_placeholder("Notlar. Blok eklemek için / yaz.", cx);
+                editor.set_image_resolver(|src| images::path(src).map(Into::into), cx);
                 editor.set_checkbox(
                     |checked, cx| checkbox_face(checked, cx).into_any_element(),
                     cx,
                 );
                 editor
             });
-            let subscription = cx.subscribe(&body, move |this, body, event, cx| match event {
+            let changes = move |this: &mut Self,
+                                body: &Entity<EditorView>,
+                                event: &EditorEvent,
+                                window: &mut Window,
+                                cx: &mut Context<Self>| match event {
                 // Açılışta gelmez: not yalnızca değiştirilince yazılır.
                 EditorEvent::Changed => {
                     let edit = Edit::SetBody {
@@ -261,10 +269,18 @@ impl Shell {
                         .update(cx, |model, cx| model.edit_typed(("not", id, 0), edit, cx));
                 }
                 EditorEvent::LinkClicked(url) if is_web_link(url) => cx.open_url(url),
+                EditorEvent::ImageWanted => this.pick_images(window, cx),
+                EditorEvent::ImagesGiven(images) => this.add_images(images.clone(), window, cx),
                 _ => {}
-            });
+            };
+            let subscriptions = [
+                cx.subscribe_in(&body, window, changes),
+                cx.observe_in(&body, window, |this, _, window, cx| {
+                    this.sync_caption(window, cx);
+                }),
+            ];
             overlay.body = Some(body);
-            overlay.subscriptions.push(subscription);
+            overlay.subscriptions.extend(subscriptions);
         }
     }
 
@@ -300,7 +316,7 @@ impl Shell {
     }
 
     /// Kutuyu döner, yoksa `value` ile kurar.
-    fn line(
+    pub(super) fn line(
         &mut self,
         slot: Slot,
         value: String,
@@ -383,6 +399,9 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if slot == Slot::Caption {
+            return self.on_caption(event, window, cx);
+        }
         match event {
             InputEvent::Change => {
                 if let Some(overlay) = &mut self.overlay {
@@ -454,7 +473,7 @@ impl Shell {
         }
     }
 
-    pub(super) fn report(&mut self, problem: &'static str, cx: &mut Context<Self>) {
+    pub(super) fn report(&mut self, problem: impl Into<SharedString>, cx: &mut Context<Self>) {
         if let Some(overlay) = &mut self.overlay {
             overlay.problem = Some(problem.into());
         }

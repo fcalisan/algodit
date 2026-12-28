@@ -17,6 +17,9 @@
 //! - `toggle_format` ve `has_format`: araç çubuğu için. Liste ve alıntı, seçili
 //!   satırların hepsine uygulanır.
 //! - Bölünen uzun satırlarda imleç doğru satırda durur.
+//! - Resimler (`view/images.rs`): seçme, genişlik, yaslama, kırpma, alt yazı,
+//!   yapıştırma ve bırakma. Görünümü adresin sonunda durur (`document/image.rs`).
+//!   Yazının arasındaki resim çizilmez, işaret olarak kalır.
 //! - Bağlantı ekleme kısayolu (`⌘K`) yok; yapıştırılan adres bağlantı olur.
 
 mod a11y;
@@ -28,6 +31,6 @@ mod visible;
 
 pub use keys::bind_keys;
 pub use view::{
-    CheckboxView, EditorEvent, EditorLabels, EditorTheme, EditorView, EmbedCard, ImageResolver,
-    MentionItem,
+    CheckboxView, EditorEvent, EditorLabels, EditorTheme, EditorView, EmbedCard, ImageInput,
+    ImageResolver, MentionItem, SelectedImage,
 };

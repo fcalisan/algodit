@@ -8,7 +8,7 @@ use crate::document::{Editor, Format, Kind, MarkKind, Pos, Selection, looks_like
 
 use crate::keys;
 
-use super::EditorView;
+use super::{EditorEvent, EditorView, images::copied_images};
 
 /// Whether the whole text is a web or mail address.
 fn is_address(text: &str) -> bool {
@@ -32,10 +32,16 @@ impl EditorView {
     }
 
     pub(crate) fn on_left(&mut self, _: &keys::Left, _: &mut Window, cx: &mut Context<Self>) {
+        if self.step_from_image(false, cx) || self.select_image_beside(false, cx) {
+            return;
+        }
         self.nav(cx, |e| e.move_left(false));
     }
 
     pub(crate) fn on_right(&mut self, _: &keys::Right, _: &mut Window, cx: &mut Context<Self>) {
+        if self.step_from_image(true, cx) || self.select_image_beside(true, cx) {
+            return;
+        }
         self.nav(cx, |e| e.move_right(false));
     }
 
@@ -259,14 +265,14 @@ impl EditorView {
     }
 
     pub(crate) fn on_up(&mut self, _: &keys::Up, _: &mut Window, cx: &mut Context<Self>) {
-        if self.slash_step(-1, cx) || self.mention_step(-1, cx) {
+        if self.slash_step(-1, cx) || self.mention_step(-1, cx) || self.step_from_image(false, cx) {
             return;
         }
         self.vertical(-1.0, false, cx);
     }
 
     pub(crate) fn on_down(&mut self, _: &keys::Down, _: &mut Window, cx: &mut Context<Self>) {
-        if self.slash_step(1, cx) || self.mention_step(1, cx) {
+        if self.slash_step(1, cx) || self.mention_step(1, cx) || self.step_from_image(true, cx) {
             return;
         }
         self.vertical(1.0, false, cx);
@@ -293,6 +299,10 @@ impl EditorView {
     // --- Actions: editing ---
 
     pub(super) fn edit(&mut self, cx: &mut Context<Self>, run: impl FnOnce(&mut Editor)) {
+        if self.image.is_some() {
+            // The selection is an image, not the text `run` would change.
+            return;
+        }
         let before = self.editor.revision();
         run(&mut self.editor);
         self.marked = None;
@@ -310,11 +320,31 @@ impl EditorView {
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.edit(cx, Editor::delete_backward);
+        self.delete_or_select_image(false, cx);
+    }
+
+    /// Deletes the selected image, or the text beside the caret. Where an image keeps the caret
+    /// from deleting anything, selects it.
+    fn delete_or_select_image(&mut self, forward: bool, cx: &mut Context<Self>) {
+        if self.remove_image(cx) {
+            return;
+        }
+        let before = self.editor.revision();
+        self.edit(
+            cx,
+            if forward {
+                Editor::delete_forward
+            } else {
+                Editor::delete_backward
+            },
+        );
+        if self.editor.revision() == before {
+            self.select_image_beside(forward, cx);
+        }
     }
 
     pub(crate) fn on_delete(&mut self, _: &keys::Delete, _: &mut Window, cx: &mut Context<Self>) {
-        self.edit(cx, Editor::delete_forward);
+        self.delete_or_select_image(true, cx);
     }
 
     /// Deletes the selection, or what `extend` adds to the caret. At the start of a block it is a
@@ -368,6 +398,13 @@ impl EditorView {
     }
 
     pub(crate) fn on_enter(&mut self, _: &keys::Enter, _: &mut Window, cx: &mut Context<Self>) {
+        if self.selected_image().is_some_and(|image| image.cropping) {
+            self.finish_crop(true, cx);
+            return;
+        }
+        if self.write_after_image(cx) {
+            return;
+        }
         if let Some(slash) = self.slash
             && !self.slash_items().is_empty()
         {
@@ -403,11 +440,11 @@ impl EditorView {
     }
 
     pub(crate) fn on_undo(&mut self, _: &keys::Undo, _: &mut Window, cx: &mut Context<Self>) {
-        self.edit(cx, Editor::undo);
+        self.travel(cx, Editor::undo);
     }
 
     pub(crate) fn on_redo(&mut self, _: &keys::Redo, _: &mut Window, cx: &mut Context<Self>) {
-        self.edit(cx, Editor::redo);
+        self.travel(cx, Editor::redo);
     }
 
     /// Whether the whole selection has the format.
@@ -520,6 +557,7 @@ impl EditorView {
     }
 
     pub(crate) fn toggle_task_at(&mut self, block: usize, cx: &mut Context<Self>) {
+        self.take_image(cx);
         self.edit(cx, |e| {
             e.set_selection(Selection::caret(Pos { block, offset: 0 }));
             e.toggle_task_checked();
@@ -530,6 +568,13 @@ impl EditorView {
 
     /// Puts the selection on the clipboard: Markdown when plain text would lose formatting.
     fn copy_selection(&self, cx: &mut Context<Self>) {
+        if let Some(markdown) = self.image_markdown() {
+            cx.write_to_clipboard(ClipboardItem::new_string_with_metadata(
+                markdown,
+                MARKDOWN.into(),
+            ));
+            return;
+        }
         if self.editor.selection().is_collapsed() {
             return;
         }
@@ -545,7 +590,10 @@ impl EditorView {
     }
 
     pub(crate) fn on_cut(&mut self, _: &keys::Cut, _: &mut Window, cx: &mut Context<Self>) {
-        if !self.editor.selection().is_collapsed() {
+        if self.image.is_some() {
+            self.copy_selection(cx);
+            self.remove_image(cx);
+        } else if !self.editor.selection().is_collapsed() {
             self.copy_selection(cx);
             self.edit(cx, Editor::delete_backward);
         }
@@ -557,9 +605,15 @@ impl EditorView {
         let Some(item) = cx.read_from_clipboard() else {
             return;
         };
+        let images = copied_images(&item);
+        if !images.is_empty() {
+            cx.emit(EditorEvent::ImagesGiven(images));
+            return;
+        }
         let Some(text) = item.text() else {
             return;
         };
+        self.write_after_image(cx);
         let text = text.replace("\r\n", "\n");
         let line = text.trim();
         let in_code = {

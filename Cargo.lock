@@ -246,6 +246,7 @@ dependencies = [
  "jiff 1.1.1",
  "serde",
  "serde_json",
+ "sha2",
  "sqlx",
  "thiserror 2.0.24",
  "toml 1.2.3+spec-1.1.0",

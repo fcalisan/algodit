@@ -79,6 +79,7 @@ impl EditorView {
             self.search_step(true, cx);
             return false;
         };
+        self.take_image(cx);
         self.edit(cx, |editor| {
             editor.replace_matches(&[found], text);
         });
@@ -96,6 +97,7 @@ impl EditorView {
             return 0;
         }
         let mut count = 0;
+        self.take_image(cx);
         self.edit(cx, |editor| count = editor.replace_matches(&matches, text));
         count
     }

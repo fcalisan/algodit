@@ -212,6 +212,7 @@ impl Builder {
     fn close_implicit(&mut self) {
         if self.implicit_paragraph && self.stack.last().is_some_and(|n| n.kind == Kind::Paragraph) {
             self.implicit_paragraph = false;
+            self.promote_lone_image();
             self.pop();
         }
     }

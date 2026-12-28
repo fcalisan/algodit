@@ -2,6 +2,7 @@
 
 mod actions;
 mod geometry;
+mod images;
 mod ime;
 mod menus;
 mod mouse;
@@ -14,10 +15,12 @@ use std::time::Duration;
 use crate::document::Selection;
 use crate::document::{BlockCommand, Editor, Kind, Node, Pos};
 use gpui::{
-    AnyElement, App, ClipboardItem, Context, EventEmitter, FocusHandle, Focusable, Hsla,
-    ImageSource, Pixels, Point, ScrollHandle, SharedString, Task, TextLayout, Window, hsla, point,
-    px,
+    AnyElement, App, Bounds, ClipboardItem, Context, EventEmitter, FocusHandle, Focusable, Hsla,
+    ImageSource, Pixels, Point, ScrollHandle, SharedString, Task, TextLayout, WeakEntity, Window,
+    hsla, point, px,
 };
+
+pub use images::{ImageInput, SelectedImage};
 
 /// Editor colors, fonts and sizes.
 #[derive(Debug, Clone)]
@@ -135,6 +138,12 @@ pub enum EditorEvent {
     MentionClicked(String),
     /// ⌘+click on a link: its URL.
     LinkClicked(String),
+    /// The `/` menu asks for an image: the application responds with
+    /// [`EditorView::insert_image`].
+    ImageWanted,
+    /// Images were pasted or dropped: the application stores them and responds with
+    /// [`EditorView::insert_image`].
+    ImagesGiven(Vec<ImageInput>),
 }
 
 /// Text being composed (IME), within a single block; offsets in characters.
@@ -209,6 +218,8 @@ pub struct EditorLabels {
     pub code_block: SharedString,
     /// `/` menu: horizontal rule.
     pub divider: SharedString,
+    /// `/` menu: image.
+    pub insert_image: SharedString,
     /// Name of the `/` menu for assistive technology.
     pub insert_block: SharedString,
     /// Empty `/` or `[[` menu.
@@ -240,6 +251,7 @@ impl Default for EditorLabels {
             quote: "Alıntı".into(),
             code_block: "Kod".into(),
             divider: "Ayırıcı çizgi".into(),
+            insert_image: "Resim".into(),
             insert_block: "Blok ekle".into(),
             no_results: "Sonuç yok".into(),
             copy: "Kopyala".into(),
@@ -265,6 +277,7 @@ impl EditorLabels {
             BlockCommand::Quote => &self.quote,
             BlockCommand::CodeBlock => &self.code_block,
             BlockCommand::Rule => &self.divider,
+            BlockCommand::Image => &self.insert_image,
             _ => &self.paragraph,
         }
         .clone()
@@ -273,7 +286,7 @@ impl EditorLabels {
 
 /// `/` menu commands: search keywords (lowercase, without Turkish marks) and effect. The label is
 /// searched too.
-pub(crate) const SLASH_COMMANDS: [(&str, BlockCommand); 10] = [
+pub(crate) const SLASH_COMMANDS: [(&str, BlockCommand); 11] = [
     ("paragraf metin text paragraph", BlockCommand::Paragraph),
     ("h1 # heading title", BlockCommand::Heading(1)),
     ("h2 ## heading title", BlockCommand::Heading(2)),
@@ -290,6 +303,7 @@ pub(crate) const SLASH_COMMANDS: [(&str, BlockCommand); 10] = [
     ("quote blockquote >", BlockCommand::Quote),
     ("code block ```", BlockCommand::CodeBlock),
     ("divider rule separator hr ---", BlockCommand::Rule),
+    ("gorsel foto fotograf image picture", BlockCommand::Image),
 ];
 
 /// Editing component: a document, its selection and its history.
@@ -324,6 +338,20 @@ pub struct EditorView {
     pub(crate) embeds: std::collections::HashMap<String, EmbedCard>,
     /// Resolution of image sources, see [`EditorView::set_image_resolver`].
     pub(crate) image_resolver: Option<ImageResolver>,
+    /// The image files of the document, by address.
+    pictures: std::collections::HashMap<String, images::Picture>,
+    /// Revision of the document `pictures` was filled for.
+    pictures_at: Option<u64>,
+    /// Pixels of the screen per logical pixel.
+    scale: f32,
+    /// The selected image; the text has no selection then.
+    pub(crate) image: Option<images::ImageFocus>,
+    /// Place of the selected image, and of the text's width around it, at the last paint.
+    image_box: Rc<std::cell::Cell<Bounds<Pixels>>>,
+    image_row: Rc<std::cell::Cell<Bounds<Pixels>>>,
+    /// The next paint must scroll the selected image into view.
+    reveal_image: bool,
+    this: WeakEntity<Self>,
     /// Drawing of the task boxes, see [`EditorView::set_checkbox`].
     pub(crate) checkbox: Option<CheckboxView>,
     /// Name of the editor for assistive technology.
@@ -394,6 +422,7 @@ fn utf16_to_chars(text: &str, utf16: usize) -> usize {
 impl EditorView {
     /// Opens a document.
     pub fn new(doc: Node, theme: EditorTheme, cx: &mut Context<Self>) -> Self {
+        cx.on_release(Self::drop_images).detach();
         Self {
             editor: Editor::new(doc),
             theme,
@@ -415,6 +444,14 @@ impl EditorView {
             mention_query: String::new(),
             embeds: std::collections::HashMap::new(),
             image_resolver: None,
+            pictures: std::collections::HashMap::new(),
+            pictures_at: None,
+            scale: 1.0,
+            image: None,
+            image_box: Rc::default(),
+            image_row: Rc::default(),
+            reveal_image: false,
+            this: cx.weak_entity(),
             checkbox: None,
             accessible_label: "Document editor".into(),
             a11y_runs: Rc::default(),
@@ -443,6 +480,7 @@ impl EditorView {
 
     /// The caret just moved: show it without waiting for the blink and scroll it into view.
     fn caret_moved(&mut self) {
+        self.image = None;
         self.caret_visible = true;
         self.reveal_caret = true;
     }
@@ -547,6 +585,8 @@ impl EditorView {
         cx: &mut Context<Self>,
     ) {
         self.image_resolver = Some(Rc::new(resolve));
+        self.pictures.clear();
+        self.pictures_at = None;
         self.heights.borrow_mut().clear();
         cx.notify();
     }

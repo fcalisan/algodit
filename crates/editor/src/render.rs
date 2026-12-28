@@ -5,10 +5,10 @@ use std::ops::Range;
 use crate::document::{Kind, MarkKind, Node, Pos};
 use gpui::{
     AccessibleAction, Anchor, AnchoredPositionMode, AnyElement, Bounds, Context, Div,
-    ElementInputHandler, FontStyle, FontWeight, HighlightStyle, Hsla, MouseButton, ObjectFit,
-    ParentElement, PathBuilder, Pixels, Point, Render, Role, Stateful, StatefulInteractiveElement,
-    StrikethroughStyle, Styled, StyledImage, StyledText, TextLayout, Toggled, UnderlineStyle,
-    Window, anchored, canvas, deferred, div, fill, img, point, prelude::*, px, rems, size,
+    ElementInputHandler, FontStyle, FontWeight, HighlightStyle, Hsla, MouseButton, ParentElement,
+    PathBuilder, Pixels, Point, Render, Role, Stateful, StatefulInteractiveElement,
+    StrikethroughStyle, Styled, StyledText, TextLayout, Toggled, UnderlineStyle, Window, anchored,
+    canvas, deferred, div, fill, point, prelude::*, px, rems, size,
 };
 
 use crate::{
@@ -585,44 +585,18 @@ impl EditorView {
                     .unwrap_or_default();
                 self.embed_card(&self.embeds[key])
             }
-            Kind::Other(name) => self.unknown_block(name, node),
+            Kind::Other(name) if name == "image" => self.image_block(node, cx),
+            Kind::Other(name) => self.unknown_block(name),
         })
     }
 
-    /// A node the editor does not know: an image (loaded through the image resolver) or a
-    /// `[name]` marker. The node is kept in the document either way.
-    fn unknown_block(&self, name: &str, node: &Node) -> AnyElement {
-        let theme = &self.theme;
-        let label = match node.attrs.get("alt").and_then(serde_json::Value::as_str) {
-            Some(alt) if name == "image" => format!("[{}: {alt}]", self.labels.image),
-            _ => format!("[{name}]"),
-        };
-        let marker = {
-            let muted = theme.muted;
-            move || {
-                div()
-                    .w_full()
-                    .text_color(muted)
-                    .child(label.clone())
-                    .into_any_element()
-            }
-        };
-        let source = (name == "image")
-            .then(|| node.attrs.get("src").and_then(serde_json::Value::as_str))
-            .flatten()
-            .and_then(|src| self.resolve_image(src));
-        match source {
-            Some(source) => div()
-                .w_full()
-                .child(
-                    img(source)
-                        .max_w_full()
-                        .object_fit(ObjectFit::Contain)
-                        .with_fallback(marker),
-                )
-                .into_any_element(),
-            None => marker(),
-        }
+    /// A node the editor does not know: a `[name]` marker. It is kept in the document.
+    fn unknown_block(&self, name: &str) -> AnyElement {
+        div()
+            .w_full()
+            .text_color(self.theme.muted)
+            .child(format!("[{name}]"))
+            .into_any_element()
     }
 
     /// Box of the task whose first text block is `block`.
@@ -809,7 +783,9 @@ fn overlay(cx: &Context<EditorView>, theme: &crate::EditorTheme) -> AnyElement {
                 window.paint_quad(fill(quad, selection));
             }
             let focused = focus.is_focused(window);
+            let writing = entity.read(cx).image.is_none();
             if focused
+                && writing
                 && visible
                 && let Some(caret) = caret
             {
@@ -819,7 +795,7 @@ fn overlay(cx: &Context<EditorView>, theme: &crate::EditorTheme) -> AnyElement {
                 view.focused = focused;
                 // Scrolling and the place of a menu only take effect on the next paint: request
                 // one.
-                let scrolled = view.reveal_caret_now();
+                let scrolled = view.reveal_caret_now() | view.reveal_image_now();
                 if view.place_menu() || scrolled {
                     cx.notify();
                 }
@@ -949,6 +925,7 @@ impl Render for EditorView {
         if !self.focus_handle.is_focused(window) {
             self.close_menus();
         }
+        self.load_images(window, cx);
         let mut layouts = Vec::new();
         let mut counter = 0;
         let blocks = self.build_document(window, &mut counter, &mut layouts, cx);
@@ -1019,6 +996,7 @@ impl Render for EditorView {
             .on_mouse_move(cx.listener(Self::on_mouse_move))
             .on_mouse_up(MouseButton::Left, cx.listener(Self::on_mouse_up))
             .on_mouse_up_out(MouseButton::Left, cx.listener(Self::on_mouse_up))
+            .on_drop(cx.listener(Self::on_drop_files))
             .child(
                 div()
                     .id("gpui-editor-scroll")

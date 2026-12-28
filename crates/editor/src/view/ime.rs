@@ -101,6 +101,9 @@ impl EntityInputHandler for EditorView {
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if !text.is_empty() {
+            self.write_after_image(cx);
+        }
         let given = range.map(|r| (self.pos_from_utf16(r.start), self.pos_from_utf16(r.end)));
         if let Some(marked) = self.marked.take() {
             let (start, end) = given.unwrap_or((
@@ -142,6 +145,9 @@ impl EntityInputHandler for EditorView {
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if !new_text.is_empty() {
+            self.write_after_image(cx);
+        }
         let (start, end) = match (range, self.marked) {
             (Some(r), _) => (self.pos_from_utf16(r.start), self.pos_from_utf16(r.end)),
             (None, Some(m)) => (

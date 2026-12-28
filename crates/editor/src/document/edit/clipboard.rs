@@ -238,6 +238,7 @@ impl Editor {
             siblings.remove(index);
         }
         siblings.splice(index..index, blocks);
+        self.end_with_text();
         let mut first = parent.clone();
         first.push(index);
         // First text block at or after the inserted nodes.

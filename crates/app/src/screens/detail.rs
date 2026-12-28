@@ -18,6 +18,7 @@ use crate::{
         bevel::Bevel as _,
         controls::{button, checkbox, text_field},
         dropdown::dropdown,
+        image_toolbar::image_toolbar,
         note_toolbar::note_toolbar,
         window_frame::{child_window, small_close},
     },
@@ -73,7 +74,7 @@ impl Shell {
     }
 
     fn title_and_body(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let skin = cx.skin();
+        let roles = cx.skin().roles;
         let overlay = self.overlay.as_ref();
         let title = overlay.and_then(|overlay| overlay.input(Slot::Title));
         let body = overlay.and_then(|overlay| overlay.body.as_ref());
@@ -83,14 +84,22 @@ impl Shell {
                 .font_weight(FontWeight::BOLD)
                 .into_any_element()
         });
+        let caption = overlay.and_then(|overlay| overlay.input(Slot::Caption));
         let body = body.map(|editor| {
+            let toolbar = match editor.read(cx).selected_image() {
+                Some(image) => image_toolbar(&image, editor, caption, cx).into_any_element(),
+                None => {
+                    let add = cx.listener(|this, _, window, cx| this.pick_images(window, cx));
+                    note_toolbar(editor, add, cx)
+                }
+            };
             let notes = div()
                 .id("notlar")
                 .flex_1()
                 .min_h_0()
                 .p(px(2.))
-                .bg(skin.roles.field)
-                .sunken(&skin.roles)
+                .bg(roles.field)
+                .sunken(&roles)
                 .child(editor.clone())
                 .test_support();
             div()
@@ -99,7 +108,7 @@ impl Shell {
                 .flex()
                 .flex_col()
                 .gap(px(6.))
-                .child(note_toolbar(editor, cx))
+                .child(toolbar)
                 .child(notes)
                 .into_any_element()
         });

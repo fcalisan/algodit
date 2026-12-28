@@ -330,6 +330,8 @@ impl Editor {
                 self.convert_block(block, Kind::CodeBlock, attrs);
             }
             BlockCommand::Rule => self.insert_rule_after(block),
+            // The application inserts it once the image is chosen.
+            BlockCommand::Image => {}
         }
     }
 

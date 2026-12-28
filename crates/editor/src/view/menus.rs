@@ -134,12 +134,15 @@ impl EditorView {
         );
         self.marked = None;
         self.changed(cx);
+        if command == BlockCommand::Image {
+            cx.emit(EditorEvent::ImageWanted);
+        }
     }
 
     pub(crate) fn on_cancel(&mut self, _: &keys::Cancel, _: &mut Window, cx: &mut Context<Self>) {
         if self.close_menus() {
             cx.notify();
-        } else {
+        } else if !self.cancel_image(cx) {
             // Nothing to close here: let the application react to Escape.
             cx.propagate();
         }

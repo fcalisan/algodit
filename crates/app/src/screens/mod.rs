@@ -4,6 +4,7 @@ mod board;
 mod connection;
 mod detail;
 mod focus;
+mod note_images;
 mod overlay;
 mod project;
 mod settings;
