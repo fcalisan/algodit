@@ -5,6 +5,7 @@
 
 mod atoms;
 mod clipboard;
+mod format;
 mod history;
 mod input_rules;
 mod lists;
@@ -20,6 +21,7 @@ use std::sync::{Arc, OnceLock};
 use crate::document::{Kind, Mark, Node};
 
 pub use clipboard::looks_like_markdown;
+pub use format::Format;
 pub use search::Match;
 
 use atoms::{Atom, atoms_of, flat_text, rebuild};

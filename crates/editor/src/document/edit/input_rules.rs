@@ -107,22 +107,37 @@ impl Editor {
         container.content.insert(*index, quote);
     }
 
-    /// Wraps the current block in a blockquote, or unwraps it.
+    /// Wraps the selected blocks in one blockquote, or unwraps the quote around the caret.
     pub fn toggle_blockquote(&mut self) {
         self.checkpoint();
-        let block = self.selection.head.block;
-        let path = self.path_of(block);
-        let parent_path = &path[..path.len() - 1];
-        if node_at(&self.doc, parent_path).kind == Kind::Blockquote {
-            if let Some((index, above)) = parent_path.split_last() {
-                let quote = node_at(&self.doc, parent_path).clone();
+        if let Some(quote_path) = self.quote_around(self.selection.head.block) {
+            if let Some((index, above)) = quote_path.split_last() {
+                let quote = node_at(&self.doc, &quote_path).clone();
                 self.node_mut(above)
                     .content
                     .splice(*index..=*index, quote.content);
             }
-        } else {
-            self.wrap_in_blockquote(block);
+            return;
         }
+        let first = self.path_of(self.selection.start().block);
+        let last = self.path_of(self.selection.end().block);
+        // Innermost node holding the whole selection; a list can only hold items, so the quote
+        // goes around it.
+        let shared = first.iter().zip(&last).take_while(|(a, b)| a == b).count();
+        let mut depth = shared.min(first.len() - 1);
+        while matches!(
+            node_at(&self.doc, &first[..depth]).kind,
+            Kind::BulletList | Kind::OrderedList | Kind::TaskList
+        ) {
+            depth -= 1;
+        }
+        let container = self.node_mut(&first[..depth]);
+        let mut quote = Node::new(Kind::Blockquote);
+        quote.content = container
+            .content
+            .drain(first[depth]..=last[depth])
+            .collect();
+        container.content.insert(first[depth], quote);
     }
 
     /// Closes an inline delimiter (`**`, `*`, `_`, `` ` ``, `~~`): applies the mark to the enclosed

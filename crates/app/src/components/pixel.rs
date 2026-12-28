@@ -94,6 +94,23 @@ pub fn wheat(full: u32, growing: bool, roles: &Roles) -> impl IntoElement + use<
     .size_full()
 }
 
+/// `X`'leri tek renkle, piksel piksel çizer.
+pub fn pattern(rows: &'static [&'static str], color: Rgba) -> impl IntoElement + use<> {
+    let columns = rows.first().map_or(0, |row| row.len());
+    canvas(
+        |_, _, _| (),
+        move |bounds, _, window, _| {
+            let grid = Grid::fit(bounds, (columns, rows.len()));
+            for cell in pattern_cells(rows, (0, 0), false) {
+                grid.paint(cell, color, window);
+            }
+        },
+    )
+    .w(px(columns as f32))
+    .h(px(rows.len() as f32))
+    .flex_none()
+}
+
 /// Yan taneler alttan yukarı bir sağda bir solda dizilir, sonuncusu tepededir.
 fn grain_cells(index: usize) -> Vec<Cell> {
     if index as u32 == GRAINS - 1 {

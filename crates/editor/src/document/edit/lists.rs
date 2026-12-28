@@ -22,10 +22,54 @@ impl Editor {
         Some((list, parent[parent.len() - 1]))
     }
 
-    /// Wraps the current block in a list of the given type, changes its list type, or lifts it out.
+    /// Turns the selected blocks into a list of the given type, or back into paragraphs if they
+    /// all are in one. A new list joins the lists of the same type that it touches.
     pub fn toggle_list(&mut self, kind: Kind) {
         self.checkpoint();
-        self.toggle_list_raw(kind);
+        let selection = self.selection;
+        let blocks = self.selected_blocks();
+        let remove = blocks.clone().all(|block| self.is_in_list(block, &kind));
+        for block in blocks {
+            if self.is_in_list(block, &kind) == remove {
+                self.selection = Selection::caret(Pos { block, offset: 0 });
+                self.toggle_list_raw(kind.clone());
+                if !remove {
+                    self.join_lists(block);
+                }
+            }
+        }
+        self.selection = Selection {
+            anchor: self.clamp(selection.anchor),
+            head: self.clamp(selection.head),
+        };
+    }
+
+    pub(super) fn is_in_list(&self, block: usize, kind: &Kind) -> bool {
+        self.list_context(block)
+            .is_some_and(|(list, _)| node_at(&self.doc, &list).kind == *kind)
+    }
+
+    /// Joins the list of the block with the lists of the same type right before and after it.
+    fn join_lists(&mut self, block: usize) {
+        let Some((list_path, _)) = self.list_context(block) else {
+            return;
+        };
+        let Some((&index, above)) = list_path.split_last() else {
+            return;
+        };
+        let siblings = &mut self.node_mut(above).content;
+        let kind = siblings[index].kind.clone();
+        if siblings
+            .get(index + 1)
+            .is_some_and(|next| next.kind == kind)
+        {
+            let next = siblings.remove(index + 1);
+            siblings[index].content.extend(next.content);
+        }
+        if index > 0 && siblings[index - 1].kind == kind {
+            let list = siblings.remove(index);
+            siblings[index - 1].content.extend(list.content);
+        }
     }
 
     pub(super) fn toggle_list_raw(&mut self, kind: Kind) {

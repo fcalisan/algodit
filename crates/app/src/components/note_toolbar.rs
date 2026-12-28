@@ -1,0 +1,270 @@
+//! Notların araç çubuğu: WordPad gibi küçük, kabarık düğmeler.
+
+use algodit_editor::{
+    EditorView,
+    document::{Format, Kind, MarkKind},
+};
+use gpui_kit::{
+    AnyElement, App, AppContext as _, Context, Entity, FontWeight, InteractiveElement as _,
+    IntoElement, MouseButton, ParentElement as _, Render, Role, SharedString,
+    StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, Toggled, Window, div,
+    prelude::FluentBuilder as _, px,
+};
+
+use crate::{
+    components::{bevel::Bevel as _, pixel::pattern},
+    theme::ActiveSkin as _,
+};
+
+const BUTTON: (f32, f32) = (28., 26.);
+
+const BULLETS: [&str; 10] = [
+    "XX............",
+    "XX..XXXXXXXXXX",
+    "..............",
+    "..............",
+    "XX............",
+    "XX..XXXXXXXXXX",
+    "..............",
+    "..............",
+    "XX............",
+    "XX..XXXXXXXXXX",
+];
+const NUMBERS: [&str; 11] = [
+    ".X............",
+    "XX............",
+    ".X..XXXXXXXXXX",
+    ".X............",
+    "XXX...........",
+    "..............",
+    "XX............",
+    "..X...........",
+    ".X..XXXXXXXXXX",
+    "X.............",
+    "XXX...........",
+];
+const CHECK: [&str; 11] = [
+    "XXXXXXXXXXX",
+    "X.........X",
+    "X.......X.X",
+    "X......XX.X",
+    "X.X...XXX.X",
+    "X.XX.XXX..X",
+    "X.XXXXX...X",
+    "X..XXX....X",
+    "X...X.....X",
+    "X.........X",
+    "XXXXXXXXXXX",
+];
+const QUOTE: [&str; 10] = [
+    "XX............",
+    "XX..XXXXXXXXXX",
+    "XX............",
+    "XX............",
+    "XX..XXXXXXXXXX",
+    "XX............",
+    "XX............",
+    "XX..XXXXXX....",
+    "XX............",
+    "XX............",
+];
+
+enum Face {
+    Text(&'static str),
+    Pixels(&'static [&'static str]),
+}
+
+struct Tool {
+    id: &'static str,
+    name: &'static str,
+    keys: &'static str,
+    face: Face,
+    format: Format,
+}
+
+fn tool(
+    id: &'static str,
+    name: &'static str,
+    keys: &'static str,
+    face: Face,
+    format: Format,
+) -> Tool {
+    Tool {
+        id,
+        name,
+        keys,
+        face,
+        format,
+    }
+}
+
+/// Aralarında boşluk bırakılan düğme grupları.
+fn groups() -> [Vec<Tool>; 3] {
+    use Face::{Pixels, Text};
+    let mark = Format::Mark;
+    [
+        vec![
+            tool("kalin", "Kalın", "⌘B", Text("K"), mark(MarkKind::Bold)),
+            tool("egik", "Eğik", "⌘I", Text("E"), mark(MarkKind::Italic)),
+            tool(
+                "alti-cizili",
+                "Altı çizili",
+                "⌘U",
+                Text("A"),
+                mark(MarkKind::Underline),
+            ),
+            tool(
+                "ustu-cizili",
+                "Üstü çizili",
+                "⌘⇧X",
+                Text("Ç"),
+                mark(MarkKind::Strike),
+            ),
+            tool("kod", "Kod", "⌘E", Text("<>"), mark(MarkKind::Code)),
+        ],
+        vec![
+            tool(
+                "baslik-1",
+                "Başlık 1",
+                "⌘⌥1",
+                Text("B1"),
+                Format::Heading(1),
+            ),
+            tool(
+                "baslik-2",
+                "Başlık 2",
+                "⌘⌥2",
+                Text("B2"),
+                Format::Heading(2),
+            ),
+            tool(
+                "baslik-3",
+                "Başlık 3",
+                "⌘⌥3",
+                Text("B3"),
+                Format::Heading(3),
+            ),
+        ],
+        vec![
+            tool(
+                "yapilacak",
+                "Yapılacaklar",
+                "⌘⌥4",
+                Pixels(&CHECK),
+                Format::List(Kind::TaskList),
+            ),
+            tool(
+                "madde",
+                "Madde listesi",
+                "⌘⌥5",
+                Pixels(&BULLETS),
+                Format::List(Kind::BulletList),
+            ),
+            tool(
+                "numara",
+                "Numaralı liste",
+                "⌘⌥6",
+                Pixels(&NUMBERS),
+                Format::List(Kind::OrderedList),
+            ),
+            tool("alinti", "Alıntı", "", Pixels(&QUOTE), Format::Quote),
+        ],
+    ]
+}
+
+/// İmlecin durduğu yerde açık olan biçimlerin düğmesi basılı durur.
+pub fn note_toolbar(editor: &Entity<EditorView>, cx: &App) -> impl IntoElement + use<> {
+    let groups = groups().map(|tools| {
+        div()
+            .flex()
+            .children(tools.into_iter().map(|tool| tool_button(tool, editor, cx)))
+    });
+    div()
+        .id("not-araclari")
+        .role(Role::Toolbar)
+        .aria_label("Not araçları")
+        .flex_none()
+        .flex()
+        .gap(px(8.))
+        .children(groups)
+}
+
+fn tool_button(tool: Tool, editor: &Entity<EditorView>, cx: &App) -> AnyElement {
+    let skin = cx.skin();
+    let roles = skin.roles;
+    let on = editor.read(cx).has_format(&tool.format);
+    let editor = editor.clone();
+    let hint = SharedString::from(
+        format!("{}  {}", tool.name, tool.keys)
+            .trim_end()
+            .to_owned(),
+    );
+    let format = tool.format.clone();
+    div()
+        .id(tool.id)
+        .role(Role::Button)
+        .aria_label(tool.name)
+        .aria_toggled(if on { Toggled::True } else { Toggled::False })
+        .flex_none()
+        .w(px(BUTTON.0))
+        .h(px(BUTTON.1))
+        .flex()
+        .items_center()
+        .justify_center()
+        .bg(if on { roles.empty } else { roles.surface })
+        .map(|this| {
+            if on {
+                this.sunken(&roles)
+            } else {
+                this.raised(&roles)
+            }
+        })
+        .cursor_pointer()
+        .active(move |style| style.sunken(&roles))
+        // Odak notta kalır: seçim kaybolmaz.
+        .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
+        .on_click(move |_, window, cx| {
+            editor.update(cx, |editor, cx| editor.toggle_format(&format, window, cx));
+        })
+        .tooltip(move |_, cx| cx.new(|_| Hint(hint.clone())).into())
+        .child(match tool.face {
+            Face::Pixels(rows) => pattern(rows, roles.ink).into_any_element(),
+            Face::Text(text) => div()
+                .text_size(px(skin.font.size))
+                .map(|this| match tool.format {
+                    Format::Mark(MarkKind::Italic) => this.italic(),
+                    Format::Mark(MarkKind::Underline) => this.underline(),
+                    Format::Mark(MarkKind::Strike) => this.line_through(),
+                    Format::Mark(MarkKind::Code) => this
+                        .font_family(skin.font.mono.clone())
+                        .text_size(px(skin.font.size_small)),
+                    Format::Heading(_) => this
+                        .font_weight(FontWeight::BOLD)
+                        .text_size(px(skin.font.size_small)),
+                    _ => this.font_weight(FontWeight::BOLD),
+                })
+                .child(text)
+                .into_any_element(),
+        })
+        .test_support()
+        .into_any_element()
+}
+
+/// Düğmenin adı ve kısayolu.
+struct Hint(SharedString);
+
+impl Render for Hint {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let skin = cx.skin();
+        div()
+            .px(px(6.))
+            .py(px(3.))
+            .bg(skin.roles.field)
+            .text_color(skin.roles.ink)
+            .border_1()
+            .border_color(skin.roles.ink)
+            .font_family(skin.font.family.clone())
+            .text_size(px(skin.font.size_small))
+            .child(self.0.clone())
+    }
+}

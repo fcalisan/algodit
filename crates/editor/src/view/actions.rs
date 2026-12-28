@@ -4,7 +4,7 @@ use gpui::{ClipboardItem, Context, TextLayout, Window, point};
 /// Clipboard metadata marking Markdown copied by an editor.
 const MARKDOWN: &str = "gpui-editor-markdown";
 
-use crate::document::{Editor, Kind, MarkKind, Pos, Selection, looks_like_markdown};
+use crate::document::{Editor, Format, Kind, MarkKind, Pos, Selection, looks_like_markdown};
 
 use crate::keys;
 
@@ -408,6 +408,18 @@ impl EditorView {
 
     pub(crate) fn on_redo(&mut self, _: &keys::Redo, _: &mut Window, cx: &mut Context<Self>) {
         self.edit(cx, Editor::redo);
+    }
+
+    /// Whether the whole selection has the format.
+    #[must_use]
+    pub fn has_format(&self, format: &Format) -> bool {
+        self.editor.has_format(format)
+    }
+
+    /// Turns the format on or off for the selection and goes on editing: for a toolbar.
+    pub fn toggle_format(&mut self, format: &Format, window: &mut Window, cx: &mut Context<Self>) {
+        self.focus(window, cx);
+        self.edit(cx, |e| e.toggle_format(format));
     }
 
     pub(crate) fn on_bold(&mut self, _: &keys::Bold, _: &mut Window, cx: &mut Context<Self>) {

@@ -48,7 +48,7 @@ Pencereyi kapatınca sayaç menü çubuğunda sürer. Program kapanırsa oturum 
 - Alt işler tek seviyedir ve Bugün listesine girmez.
 - Kategoriler bütün projelerde ortaktır, **Ayarlar**'da eklenir.
 
-**Notlar** bloklardan oluşur: başlık, liste, yapılacak kutusu, alıntı, kod. Satır başında `/` yazınca blok menüsü açılır; `/baslik` ya da `/yap` gibi yazarak süzersin. Şu kısaltmalar da çalışır:
+**Notlar** bloklardan oluşur: başlık, liste, yapılacak kutusu, alıntı, kod. Üstteki araç çubuğu seçili satırları ya da yazıyı biçimler; imlecin durduğu yerdeki biçimin düğmesi basılı görünür, üzerine gelince kısayolu çıkar. Satır başında `/` yazınca blok menüsü açılır; `/baslik` ya da `/yap` gibi yazarak süzersin. Şu kısaltmalar da çalışır:
 
 | Yazdığın | Ne olur |
 |---|---|
@@ -69,7 +69,7 @@ Pencereyi kapatınca sayaç menü çubuğunda sürer. Program kapanırsa oturum 
 | `⌘1` `⌘2` `⌘3` `⌘4` | Bugün, Board, Odak, Ayarlar |
 | `⌘N` | Yeni iş |
 | `⌘I` | Seçili işin detayı; not yazarken eğik yazı |
-| `⌘B` `⌘U` `⌘E` | Notta kalın, altı çizili, kod |
+| `⌘B` `⌘U` `⌘⇧X` `⌘E` | Notta kalın, altı çizili, üstü çizili, kod |
 | `⌘⌥1` `⌘⌥2` `⌘⌥3` | Notta başlık |
 | `⌘⌥4` `⌘⌥5` `⌘⌥6` | Notta yapılacak, madde, numara |
 | `⌘Enter` | Nottaki yapılacağı işaretle |

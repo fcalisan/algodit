@@ -14,6 +14,8 @@
 //! - Art arda gelen iki liste birleşmez; ikincisi `*` ya da `1)` ile yazılır.
 //! - Boş satırda Enter ve satır başında Backspace listeden, alıntıdan çıkarır;
 //!   dışarı alınan madde sırasını korur.
+//! - `toggle_format` ve `has_format`: araç çubuğu için. Liste ve alıntı, seçili
+//!   satırların hepsine uygulanır.
 //! - Bölünen uzun satırlarda imleç doğru satırda durur.
 //! - Bağlantı ekleme kısayolu (`⌘K`) yok; yapıştırılan adres bağlantı olur.
 

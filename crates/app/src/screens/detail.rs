@@ -18,6 +18,7 @@ use crate::{
         bevel::Bevel as _,
         controls::{button, checkbox, text_field},
         dropdown::dropdown,
+        note_toolbar::note_toolbar,
         window_frame::{child_window, small_close},
     },
     screens::{
@@ -83,7 +84,7 @@ impl Shell {
                 .into_any_element()
         });
         let body = body.map(|editor| {
-            div()
+            let notes = div()
                 .id("notlar")
                 .flex_1()
                 .min_h_0()
@@ -91,7 +92,15 @@ impl Shell {
                 .bg(skin.roles.field)
                 .sunken(&skin.roles)
                 .child(editor.clone())
-                .test_support()
+                .test_support();
+            div()
+                .flex_1()
+                .min_h_0()
+                .flex()
+                .flex_col()
+                .gap(px(6.))
+                .child(note_toolbar(editor, cx))
+                .child(notes)
                 .into_any_element()
         });
         title.into_iter().chain(body).collect()
