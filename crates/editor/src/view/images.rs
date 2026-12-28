@@ -3,14 +3,17 @@
 use std::{path::PathBuf, sync::Arc};
 
 use gpui::{
-    AnyElement, App, Bounds, ClipboardEntry, ClipboardItem, Context, Corners, CursorStyle,
-    ElementId, ExternalPaths, ImageSource, ImgResourceLoader, IntoElement, MouseButton,
-    MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, RenderImage, Role, Window, canvas,
-    div, fill, outline, point, prelude::*, px, relative, size,
+    AnyElement, App, Bounds, ClipboardEntry, ClipboardItem, Context, CursorStyle, ElementId,
+    ExternalPaths, ImageSource, ImgResourceLoader, IntoElement, MouseButton, MouseDownEvent,
+    MouseMoveEvent, MouseUpEvent, Pixels, Point, RenderImage, Role, Window, canvas, div, fill,
+    outline, point, prelude::*, px, relative,
 };
 use serde_json::Value;
 
-use super::{EditorEvent, EditorView};
+use super::{
+    EditorEvent, EditorView,
+    preview::{paint_part, visible_size},
+};
 use crate::document::{Align, Crop, Editor, ImageLook, Kind, Node};
 
 /// Side of the handles.
@@ -31,6 +34,8 @@ pub enum ImageInput {
 /// The selected image, for a toolbar.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SelectedImage {
+    /// Name of the image, shown when it cannot be.
+    pub alt: String,
     /// Text under the image.
     pub caption: String,
     /// How it is shown.
@@ -77,6 +82,9 @@ pub(crate) struct ImageFocus {
     drag: Option<Drag>,
     /// The caption is being typed: it is one step of the history.
     captioning: bool,
+    /// The last click on the image was a single one, so the next can be the second of a pair. It
+    /// is not when the first one closed the preview above the image.
+    clicked: bool,
 }
 
 fn attr<'a>(node: &'a Node, key: &str) -> &'a str {
@@ -190,13 +198,21 @@ impl EditorView {
     pub fn selected_image(&self) -> Option<SelectedImage> {
         let focus = self.image.as_ref()?;
         let (node, saved) = self.focused_image()?;
-        let name = ImageLook::read(attr(node, "src")).0;
         Some(SelectedImage {
+            alt: attr(node, "alt").to_owned(),
             caption: attr(node, "title").to_owned(),
             look: focus.draft.unwrap_or(saved),
             cropping: focus.cropping,
-            loaded: matches!(self.pictures.get(name), Some(Picture::Ready(_))),
+            loaded: self.selected_picture().is_some(),
         })
+    }
+
+    pub(super) fn selected_picture(&self) -> Option<Arc<RenderImage>> {
+        let name = ImageLook::read(attr(self.focused_image()?.0, "src")).0;
+        match self.pictures.get(name)? {
+            Picture::Ready(picture) => Some(picture.clone()),
+            _ => None,
+        }
     }
 
     fn focused_image(&self) -> Option<(&Node, ImageLook)> {
@@ -211,6 +227,7 @@ impl EditorView {
             cropping: false,
             drag: None,
             captioning: false,
+            clicked: false,
         });
         self.image_box.set(Bounds::default());
         self.selecting = false;
@@ -450,6 +467,12 @@ impl EditorView {
             if (crop.left..crop.right).contains(&x) && (crop.top..crop.bottom).contains(&y) {
                 self.start_drag(Grip::Crop((0, 0)), event.position, cx);
             }
+            return;
+        }
+        let Some(focus) = &mut self.image else { return };
+        let second = std::mem::replace(&mut focus.clicked, event.click_count == 1);
+        if second && event.click_count == 2 && self.selected_picture().is_some() {
+            cx.emit(EditorEvent::ImageOpened);
         }
     }
 
@@ -568,23 +591,22 @@ impl EditorView {
         let frame = match self.pictures.get(name) {
             Some(Picture::Ready(picture)) => {
                 let shown = if cropping { Crop::FULL } else { look.crop };
-                let pixels = picture.size(0).map(|side| side.0.max(1) as f32);
-                let ratio = (pixels.width * shown.width()) / (pixels.height * shown.height());
+                let part = visible_size(picture, shown);
                 let frame = match look.width {
                     Some(width) => {
                         // While cropping, `width` still belongs to the saved crop.
-                        let part = shown.width() / saved.crop.width();
-                        frame.w(relative((width / 100.0 * part).min(1.0)))
+                        let wider = shown.width() / saved.crop.width();
+                        frame.w(relative((width / 100.0 * wider).min(1.0)))
                     }
                     // One pixel of the image on one pixel of the screen.
-                    None => frame.w(px(pixels.width * shown.width() / self.scale)),
+                    None => frame.w(px(part.width / self.scale)),
                 };
                 let picture = self.picture(picture.clone(), shown, focus);
                 frame.child(
                     div()
                         .relative()
                         .w_full()
-                        .child(picture.w_full().aspect_ratio(ratio))
+                        .child(picture.w_full().aspect_ratio(part.width / part.height))
                         .children(focus.map(|_| self.handles(look, cropping, cx))),
                 )
             }
@@ -653,16 +675,7 @@ impl EditorView {
                 }
             },
             move |bounds, (), window, _| {
-                let whole = size(
-                    bounds.size.width / shown.width(),
-                    bounds.size.height / shown.height(),
-                );
-                let origin =
-                    bounds.origin - point(whole.width * shown.left, whole.height * shown.top);
-                let whole = Bounds::new(origin, whole);
-                window
-                    .paint_image(bounds, whole, Corners::default(), picture, 0, false)
-                    .ok();
+                paint_part(picture, shown, bounds, window);
                 if let Some(crop) = crop {
                     let at = |x: f32, y: f32| {
                         bounds.origin + point(bounds.size.width * x, bounds.size.height * y)

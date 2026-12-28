@@ -19,6 +19,7 @@
 //! - Bölünen uzun satırlarda imleç doğru satırda durur.
 //! - Resimler (`view/images.rs`): seçme, genişlik, yaslama, kırpma, alt yazı,
 //!   yapıştırma ve bırakma. Görünümü adresin sonunda durur (`document/image.rs`).
+//!   Çift tıklanan resmi uygulama büyük gösterir (`view/preview.rs`).
 //!   Yazının arasındaki resim çizilmez, işaret olarak kalır.
 //! - Bağlantı ekleme kısayolu (`⌘K`) yok; yapıştırılan adres bağlantı olur.
 
@@ -32,5 +33,5 @@ mod visible;
 pub use keys::bind_keys;
 pub use view::{
     CheckboxView, EditorEvent, EditorLabels, EditorTheme, EditorView, EmbedCard, ImageInput,
-    ImageResolver, MentionItem, SelectedImage,
+    ImagePreview, ImageResolver, MentionItem, SelectedImage,
 };

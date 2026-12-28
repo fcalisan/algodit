@@ -6,6 +6,7 @@ mod images;
 mod ime;
 mod menus;
 mod mouse;
+mod preview;
 mod search;
 
 use std::rc::Rc;
@@ -21,6 +22,7 @@ use gpui::{
 };
 
 pub use images::{ImageInput, SelectedImage};
+pub use preview::ImagePreview;
 
 /// Editor colors, fonts and sizes.
 #[derive(Debug, Clone)]
@@ -144,6 +146,8 @@ pub enum EditorEvent {
     /// Images were pasted or dropped: the application stores them and responds with
     /// [`EditorView::insert_image`].
     ImagesGiven(Vec<ImageInput>),
+    /// An image was double-clicked: the application shows [`EditorView::image_preview`].
+    ImageOpened,
 }
 
 /// Text being composed (IME), within a single block; offsets in characters.

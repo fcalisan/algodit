@@ -24,7 +24,7 @@ use gpui_kit::{
 use crate::{
     components::controls::checkbox_face,
     model::today,
-    screens::{Screen, Shell},
+    screens::{Screen, Shell, note_images::Preview},
     theme::ActiveSkin as _,
 };
 
@@ -83,6 +83,8 @@ pub(super) struct Overlay {
     pub(super) new_kind: usize,
     /// Onay bekleyen silme.
     pub(super) doomed: Option<Doomed>,
+    /// Nottaki resmin önizlemesi.
+    pub(super) preview: Option<Preview>,
     subscriptions: Vec<Subscription>,
 }
 
@@ -128,6 +130,7 @@ impl Shell {
             problem: None,
             new_kind: 0,
             doomed: None,
+            preview: None,
             subscriptions: Vec::new(),
         });
         window.focus(&self.overlay_focus, cx);
@@ -271,6 +274,7 @@ impl Shell {
                 EditorEvent::LinkClicked(url) if is_web_link(url) => cx.open_url(url),
                 EditorEvent::ImageWanted => this.pick_images(window, cx),
                 EditorEvent::ImagesGiven(images) => this.add_images(images.clone(), window, cx),
+                EditorEvent::ImageOpened => this.open_preview(window, cx),
                 _ => {}
             };
             let subscriptions = [
@@ -632,6 +636,7 @@ impl Shell {
                 .items_center()
                 .justify_center()
                 .child(content)
+                .children(self.preview_layer(cx))
                 // Sekme tuşu alttaki ekrana geçmesin.
                 .focus_trap("pencere", &self.overlay_focus)
                 .into_any_element(),

@@ -62,6 +62,7 @@ Pencereyi kapatınca sayaç menü çubuğunda sürer. Program kapanırsa oturum 
 - Yapıştırdığın adres bağlantı olur; önce yazı seçersen o yazıya bağlanır. `⌘` ile tıklayınca tarayıcıda açılır.
 - Resim eklemek için araç çubuğundaki resim düğmesine bas, `/resim` yaz, kopyaladığın resmi `⌘V` ile yapıştır ya da dosyayı notun üstüne bırak. iPhone fotoğrafları (HEIC) da olur; en çok 50 MB.
 - Resme tıklayınca araç çubuğu resmin araçlarına döner: yaslama, satıra yayma, kırpma, silme ve alt yazı. Boyutu alt köşesindeki tutamaçla değişir. Kırpma resmin aslına dokunmaz; `Kırp` düğmesine yeniden basınca tamamı görünür.
+- Resme çift tıklayınca pencereye sığan en büyük boyda açılır, kırptıysan kırpılmış haliyle. Tıklayınca ya da `Esc` ile kapanır.
 - Resimler `~/Library/Application Support/Algodit/resimler` klasöründe durur, notta yalnızca adresleri yazar. **Veritabanını yedeklerken bu klasörü de kopyala.** Nottan silinen resmin dosyası klasörde kalır.
 - Notlar veritabanında Markdown olarak durur. Art arda boş satırlar kayıtta tek boşluğa iner.
 
@@ -76,7 +77,7 @@ Pencereyi kapatınca sayaç menü çubuğunda sürer. Program kapanırsa oturum 
 | `⌘⌥1` `⌘⌥2` `⌘⌥3` | Notta başlık |
 | `⌘⌥4` `⌘⌥5` `⌘⌥6` | Notta yapılacak, madde, numara |
 | `⌘Enter` | Nottaki yapılacağı işaretle |
-| `⌫`, `Enter`, `Esc` | Seçili resmi sil, altına yaz, seçimi bırak |
+| `⌫`, `Enter`, `Esc` | Seçili resmi sil, altına yaz, seçimi bırak (önizleme açıksa `Esc` onu kapatır) |
 | Ok tuşları, `Enter`, `Boşluk` | Seç, başlat, bitir |
 | `Esc` | Açık pencereyi kapat |
 | `⌘W`, `⌘Q` | Pencereyi kapat, çık |

@@ -87,9 +87,13 @@ pub fn bind_keys(cx: &mut App) {
     cx.on_action(|_: &ShowBoard, cx| show_screen(Screen::Board, cx));
     cx.on_action(|_: &ShowFocus, cx| show_screen(Screen::Focus, cx));
     cx.on_action(|_: &ShowSettings, cx| show_screen(Screen::Settings, cx));
-    // Odak silinen bir düğmede kalmış olsa da Escape pencereyi kapatır.
+    // Odak silinen bir düğmede kalmış olsa da Escape en üstteki pencereyi kapatır.
     cx.on_action(|_: &CloseOverlay, cx| {
-        in_main_window(cx, |shell, window, cx| shell.close_overlay(window, cx));
+        in_main_window(cx, |shell, window, cx| {
+            if !shell.close_preview(window, cx) {
+                shell.close_overlay(window, cx);
+            }
+        });
     });
     cx.on_action(|_: &ShowDetail, cx| {
         in_main_window(cx, |shell, window, cx| {
