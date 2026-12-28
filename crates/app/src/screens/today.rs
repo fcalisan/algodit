@@ -8,15 +8,15 @@ use algodit_core::{
     task::{format_clock, format_estimate},
 };
 use gpui_kit::{
-    AnyElement, App, Context, FontWeight, InteractiveElement as _, IntoElement, KeyDownEvent,
-    ParentElement as _, Role, SharedString, StatefulInteractiveElement as _, Styled as _,
-    TestSupportExt as _, Window, div, prelude::FluentBuilder as _, px,
+    AnyElement, App, ClickEvent, Context, FontWeight, InteractiveElement as _, IntoElement,
+    KeyDownEvent, ParentElement as _, Role, SharedString, StatefulInteractiveElement as _,
+    Styled as _, TestSupportExt as _, Window, div, prelude::FluentBuilder as _, px,
 };
 
 use crate::{
     components::{
         bevel::Bevel as _,
-        controls::{button, checkbox, text_field},
+        controls::{button, checkbox, swatch, text_field},
         display::display,
         pixel::wheat,
     },
@@ -78,11 +78,9 @@ impl Shell {
 
     fn start_selected(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.model.read(cx).active.is_some() {
-            return self.show(Screen::Focus, window, cx);
-        }
-        if let Some(id) = self.selected {
-            self.model.update(cx, |model, cx| model.start(id, cx));
             self.show(Screen::Focus, window, cx);
+        } else if let Some(id) = self.selected {
+            self.start_task(id, window, cx);
         }
     }
 
@@ -167,6 +165,11 @@ impl Shell {
             }
             _ => format_estimate(task.estimate()),
         };
+        let categories = &model.data.categories;
+        let category = categories
+            .iter()
+            .find(|category| Some(category.id) == task.category_id)
+            .map(|category| skin.tag(category.color));
         let toggle = self.model.clone();
         div()
             .id(("is", id as u64))
@@ -203,7 +206,16 @@ impl Shell {
                             .truncate()
                             .when(task.done, |this| this.line_through())
                             .child(task.title.clone()),
-                    ),
+                    )
+                    .children(category.map(|color| swatch(color, cx)))
+                    .children(task.project.clone().map(|project| {
+                        div()
+                            .flex_none()
+                            .max_w(px(120.))
+                            .truncate()
+                            .when(!selected, |this| this.text_color(roles.ink_muted))
+                            .child(project)
+                    })),
             )
             .child(
                 div()
@@ -212,9 +224,12 @@ impl Shell {
                     .child(task.rhythm.clone().unwrap_or_else(|| "kesintisiz".into())),
             )
             .child(div().w(px(TIME_WIDTH)).px(px(10.)).text_right().child(time))
-            .on_click(cx.listener(move |this, _, window, cx| {
+            .on_click(cx.listener(move |this, event: &ClickEvent, window, cx| {
                 this.selected = Some(id);
                 window.focus(&this.list_focus, cx);
+                if event.click_count() == 2 {
+                    this.open_task(id, window, cx);
+                }
                 cx.notify();
             }))
             .test_support()
@@ -262,9 +277,18 @@ impl Shell {
             .child(
                 button("sil", "Sil")
                     .disabled(!deletable)
-                    .on_click(cx.listener(|this, _, _, cx| {
+                    .on_click(cx.listener(|this, _, window, cx| {
                         if let Some(id) = this.selected {
-                            this.model.update(cx, |model, _| model.delete_task(id));
+                            this.ask_delete(id, window, cx);
+                        }
+                    })),
+            )
+            .child(
+                button("detay", "Detay")
+                    .disabled(self.selected.is_none())
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        if let Some(id) = this.selected {
+                            this.open_task(id, window, cx);
                         }
                     })),
             )

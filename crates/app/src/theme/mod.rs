@@ -19,6 +19,7 @@ const FONTS: [&[u8]; 2] = [
 pub struct Font {
     pub family: SharedString,
     pub size: f32,
+    pub size_small: f32,
     pub size_title: f32,
 }
 
@@ -73,7 +74,21 @@ pub struct Skin {
     pub font: Font,
     pub shape: Shape,
     pub roles: Roles,
+    /// Kategori renkleri; adları `TAG_NAMES` ile aynı sıradadır.
+    pub tags: [Rgba; TAG_NAMES.len()],
 }
+
+/// Etiket renklerinin ekran okuyucudaki adları.
+pub const TAG_NAMES: [&str; 8] = [
+    "Kırmızı",
+    "Turuncu",
+    "Sarı",
+    "Yeşil",
+    "Turkuaz",
+    "Mavi",
+    "Mor",
+    "Gri",
+];
 
 impl Global for Skin {}
 
@@ -83,25 +98,33 @@ struct File {
     shape: Shape,
     palette: HashMap<String, String>,
     roles: HashMap<String, String>,
+    tags: Vec<String>,
 }
 
 impl Skin {
     fn parse(json: &str) -> Result<Self, serde_json::Error> {
         let file: File = serde_json::from_str(json)?;
-        // Rol adlarını paletteki renge çevir; bilinmeyen ad doğrudan renk sayılır.
+        // Paletteki adı renge çevir; bilinmeyen ad doğrudan renk sayılır.
+        let color = |name: String| {
+            serde_json::Value::String(file.palette.get(&name).cloned().unwrap_or(name))
+        };
         let roles: serde_json::Map<_, _> = file
             .roles
             .into_iter()
-            .map(|(role, color)| {
-                let color = file.palette.get(&color).cloned().unwrap_or(color);
-                (role, serde_json::Value::String(color))
-            })
+            .map(|(role, name)| (role, color(name)))
             .collect();
+        let tags: Vec<_> = file.tags.into_iter().map(color).collect();
         Ok(Self {
             font: file.font,
             shape: file.shape,
             roles: serde_json::from_value(roles.into())?,
+            tags: serde_json::from_value(tags.into())?,
         })
+    }
+
+    /// Kayıtlı sıra temada yoksa son renk kullanılır.
+    pub fn tag(&self, index: i16) -> Rgba {
+        self.tags[usize::try_from(index).unwrap_or(0).min(self.tags.len() - 1)]
     }
 
     pub fn gap(&self) -> Pixels {

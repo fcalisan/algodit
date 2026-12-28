@@ -1,0 +1,114 @@
+//! Günlerin yazılıp okunması: `yarın`, `cuma`, `5.1`, `5 Ocak 2027`.
+
+use jiff::{ToSpan as _, civil::Date};
+
+const MONTHS: [&str; 12] = [
+    "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim",
+    "Kasım", "Aralık",
+];
+const DAYS: [&str; 7] = [
+    "Pazartesi",
+    "Salı",
+    "Çarşamba",
+    "Perşembe",
+    "Cuma",
+    "Cumartesi",
+    "Pazar",
+];
+
+/// `28 Aralık Pazartesi`. Geçmiş gün ve başka yıl için yıl da yazılır.
+pub fn format_day(day: Date, today: Date) -> String {
+    let month = MONTHS[day.month() as usize - 1];
+    let weekday = DAYS[day.weekday().to_monday_zero_offset() as usize];
+    if day.year() == today.year() && day >= today {
+        format!("{} {month} {weekday}", day.day())
+    } else {
+        format!("{} {month} {} {weekday}", day.day(), day.year())
+    }
+}
+
+/// Yazılanı güne çevirir. Yılı yazılmayan gün bugünden önceyse gelecek yıldadır.
+pub fn parse_day(text: &str, today: Date) -> Option<Date> {
+    let text = lower(text);
+    let mut words: Vec<&str> = text
+        .split(|c: char| c.is_whitespace() || matches!(c, '.' | '/' | '-'))
+        .filter(|word| !word.is_empty())
+        .collect();
+    match words[..] {
+        ["bugün"] => return Some(today),
+        ["yarın"] => return today.tomorrow().ok(),
+        // Haftanın günü tek başınaysa sıradaki o gündür.
+        [word] => {
+            let target = index_of(&DAYS, word)? as i64;
+            let now = i64::from(today.weekday().to_monday_zero_offset());
+            let ahead = (target - now + 6).rem_euclid(7) + 1;
+            return today.checked_add(ahead.days()).ok();
+        }
+        _ => {}
+    }
+    if words.len() > 2 && index_of(&DAYS, words[words.len() - 1]).is_some() {
+        words.pop();
+    }
+    let (day, month, year) = match words[..] {
+        [day, month] => (day, month, None),
+        [day, month, year] => (day, month, Some(year)),
+        _ => return None,
+    };
+    let day: i8 = day.parse().ok()?;
+    let month: i8 = match month.parse() {
+        Ok(number) => number,
+        Err(_) => index_of(&MONTHS, month)? as i8 + 1,
+    };
+    if let Some(year) = year {
+        let year: i16 = year.parse().ok().filter(|year| *year >= 2000)?;
+        return Date::new(year, month, day).ok();
+    }
+    // 29 Şubat her yıl yoktur; en yakın uygun yıl aranır.
+    (0..8)
+        .filter_map(|ahead| Date::new(today.year() + ahead, month, day).ok())
+        .find(|date| *date >= today)
+}
+
+fn index_of(names: &[&str], word: &str) -> Option<usize> {
+    names.iter().position(|name| lower(name) == word)
+}
+
+/// Türkçe küçük harf: `I` → `ı`, `İ` → `i`.
+fn lower(text: &str) -> String {
+    text.replace('I', "ı").replace('İ', "i").to_lowercase()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use jiff::civil::date;
+
+    /// Pazartesi.
+    const TODAY: Date = date(2026, 12, 28);
+
+    #[test]
+    fn gun_okunur() {
+        let day = |text| parse_day(text, TODAY);
+        assert_eq!(day("bugün"), Some(TODAY));
+        assert_eq!(day(" YARIN "), Some(date(2026, 12, 29)));
+        assert_eq!(day("cuma"), Some(date(2027, 1, 1)));
+        assert_eq!(day("Pazartesi"), Some(date(2027, 1, 4)));
+        assert_eq!(day("30.12"), Some(date(2026, 12, 30)));
+        assert_eq!(day("5.1"), Some(date(2027, 1, 5)));
+        assert_eq!(day("5 ocak"), Some(date(2027, 1, 5)));
+        assert_eq!(day("1 Aralık 2026"), Some(date(2026, 12, 1)));
+        assert_eq!(day("29 şubat"), Some(date(2028, 2, 29)));
+        for wrong in ["", "31.2", "5", "5.13", "bir gün", "5.1.27"] {
+            assert_eq!(day(wrong), None, "{wrong}");
+        }
+    }
+
+    #[test]
+    fn yazilan_gun_geri_okunur() {
+        for ahead in -400..800_i64 {
+            let day = TODAY.checked_add(ahead.days()).unwrap();
+            let text = format_day(day, TODAY);
+            assert_eq!(parse_day(&text, TODAY), Some(day), "{text}");
+        }
+    }
+}

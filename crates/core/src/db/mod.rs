@@ -1,6 +1,9 @@
 //! PostgreSQL bağlantısı ve sorgular.
 
+pub mod board;
+pub mod fields;
 pub mod focus;
+pub mod projects;
 pub mod recorder;
 pub mod settings;
 pub mod tasks;
@@ -50,6 +53,14 @@ async fn create_database(options: &PgConnectOptions) -> Result<(), Error> {
         .await?;
     admin.close().await
 }
+
+/// Sonucu okunmayan tek sorgu.
+macro_rules! run {
+    ($pool:expr, $sql:expr $(, $value:expr)* $(,)?) => {
+        sqlx::query($sql)$(.bind($value))*.execute($pool).await.map(drop)
+    };
+}
+pub(crate) use run;
 
 fn secs(duration: Duration) -> i32 {
     i32::try_from(duration.as_secs()).unwrap_or(i32::MAX)

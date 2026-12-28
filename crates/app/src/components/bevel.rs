@@ -31,6 +31,17 @@ pub trait Bevel: Styled + Sized {
         ])
     }
 
+    /// Sürüklenen kartın geleceği yer: üst kenarda kalın çizgi.
+    fn insertion_line(self, roles: &Roles) -> Self {
+        self.shadow(vec![BoxShadow {
+            color: roles.title_to.into(),
+            offset: point(px(0.), px(-3.)),
+            blur_radius: px(0.),
+            spread_radius: px(0.),
+            inset: false,
+        }])
+    }
+
     /// Durum çubuğu gibi ince çökük.
     fn grooved(self, roles: &Roles) -> Self {
         self.shadow(vec![

@@ -6,7 +6,11 @@ use std::time::{Duration, SystemTime};
 use sqlx::PgPool;
 
 use super::{
-    Error, focus, settings,
+    Error,
+    board::{Board, Detail, Edit},
+    focus,
+    projects::{self, CategoryRow, ProjectRow},
+    settings,
     tasks::{self, RhythmRow, TaskRow},
 };
 use crate::{settings::Settings, task::Draft};
@@ -23,6 +27,9 @@ pub enum Change {
         task_id: i64,
         extra: Duration,
     },
+    Edit(Edit),
+    /// Detayı açık olan iş. Değişiklik değildir, neyin okunacağını seçer.
+    ShowTask(Option<i64>),
 
     StartSession {
         task_id: i64,
@@ -59,11 +66,29 @@ pub struct Snapshot {
     pub rhythms: Vec<RhythmRow>,
     pub settings: Settings,
     pub points: i32,
+    pub projects: Vec<ProjectRow>,
+    pub categories: Vec<CategoryRow>,
+    /// En son açılan proje. Hiç proje yoksa boştur.
+    pub board: Option<Board>,
+    pub detail: Option<Detail>,
 }
 
 impl Snapshot {
-    pub async fn load(pool: &PgPool) -> Result<Self, Error> {
+    /// `detail`, detayı açık olan iştir.
+    pub async fn load(pool: &PgPool, detail: Option<i64>) -> Result<Self, Error> {
+        let (projects, open) = projects::all(pool).await?;
+        let open = projects.iter().find(|project| Some(project.id) == open);
         Ok(Self {
+            board: match open {
+                Some(project) => Some(Board::load(pool, project.clone()).await?),
+                None => None,
+            },
+            detail: match detail {
+                Some(id) => Detail::load(pool, id).await?,
+                None => None,
+            },
+            projects,
+            categories: projects::categories(pool).await?,
             tasks: tasks::today(pool).await?,
             rhythms: tasks::rhythms(pool).await?,
             settings: settings::load(pool).await?,
@@ -76,20 +101,30 @@ pub struct Recorder {
     pool: PgPool,
     /// Son başlayan oturum. Mola da bu oturuma yazılır.
     session: Option<i64>,
+    detail: Option<i64>,
 }
 
 impl Recorder {
     pub fn new(pool: PgPool, session: Option<i64>) -> Self {
-        Self { pool, session }
+        Self {
+            pool,
+            session,
+            detail: None,
+        }
     }
 
     pub async fn apply(&mut self, change: &Change) -> Result<(), Error> {
         let pool = &self.pool;
         match change {
-            Change::AddTask(draft) => tasks::add(pool, draft).await.map(drop),
+            Change::AddTask(draft) => tasks::add(pool, draft, None).await,
             Change::SetDone { task_id, done } => tasks::set_done(pool, *task_id, *done).await,
             Change::DeleteTask(id) => tasks::delete(pool, *id).await,
             Change::ExtendTask { task_id, extra } => tasks::extend(pool, *task_id, *extra).await,
+            Change::Edit(edit) => edit.apply(pool).await,
+            Change::ShowTask(id) => {
+                self.detail = *id;
+                Ok(())
+            }
             Change::StartSession { task_id, planned } => {
                 self.session = Some(focus::start(pool, *task_id, *planned).await?);
                 Ok(())
@@ -110,7 +145,7 @@ impl Recorder {
     }
 
     pub async fn snapshot(&self) -> Result<Snapshot, Error> {
-        Snapshot::load(&self.pool).await
+        Snapshot::load(&self.pool, self.detail).await
     }
 }
 

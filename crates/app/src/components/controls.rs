@@ -2,8 +2,8 @@
 
 use gpui_kit::{
     AnyElement, App, ClickEvent, ElementId, Entity, FontWeight, InteractiveElement as _,
-    IntoElement, ParentElement, RenderOnce, Role, SharedString, StatefulInteractiveElement as _,
-    Styled as _, TestSupportExt as _, Toggled, Window,
+    IntoElement, ParentElement, RenderOnce, Rgba, Role, SharedString,
+    StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, Toggled, Window,
     component::input::{Input, InputState},
     div,
     prelude::FluentBuilder as _,
@@ -19,6 +19,7 @@ pub struct Button {
     id: ElementId,
     label: SharedString,
     primary: bool,
+    pressed: bool,
     disabled: bool,
     on_click: Option<ClickHandler>,
 }
@@ -28,6 +29,7 @@ pub fn button(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Butto
         id: id.into(),
         label: label.into(),
         primary: false,
+        pressed: false,
         disabled: false,
         on_click: None,
     }
@@ -37,6 +39,12 @@ impl Button {
     /// Ekrandaki asıl eylem: kalın yazı ve siyah çerçeve.
     pub fn primary(mut self) -> Self {
         self.primary = true;
+        self
+    }
+
+    /// Seçili görünüm gibi basılı duran düğme.
+    pub fn pressed(mut self, pressed: bool) -> Self {
+        self.pressed = pressed;
         self
     }
 
@@ -82,6 +90,11 @@ impl RenderOnce for Button {
                     .border_1()
                     .border_color(roles.ink)
                     .raised_inside(1., &roles)
+            })
+            .when(self.pressed, |this| {
+                this.bg(roles.empty)
+                    .sunken(&roles)
+                    .aria_toggled(Toggled::True)
             })
             .focus_visible(|style| style.border_1().border_color(roles.title_to))
             .map(|this| match self.on_click {
@@ -146,7 +159,11 @@ fn check_mark(color: gpui_kit::Rgba) -> impl IntoElement {
 }
 
 /// Çökük giriş kutusu.
-pub fn text_field(state: &Entity<InputState>, label: &'static str, cx: &App) -> gpui_kit::Div {
+pub fn text_field(
+    state: &Entity<InputState>,
+    label: impl Into<SharedString>,
+    cx: &App,
+) -> gpui_kit::Div {
     let skin = cx.skin();
     div()
         .h(px(skin.shape.control))
@@ -162,6 +179,34 @@ pub fn text_field(state: &Entity<InputState>, label: &'static str, cx: &App) -> 
                 .aria_label(label)
                 .text_size(px(skin.font.size)),
         )
+}
+
+/// Kategori renginin küçük karesi.
+pub fn swatch(color: Rgba, cx: &App) -> gpui_kit::Div {
+    div()
+        .flex_none()
+        .size(px(11.))
+        .bg(color)
+        .border_1()
+        .border_color(cx.skin().roles.ink)
+}
+
+/// Karttaki küçük bilgi etiketi.
+pub fn chip(text: impl Into<SharedString>, color: Option<Rgba>, cx: &App) -> gpui_kit::Div {
+    let skin = cx.skin();
+    div()
+        .max_w_full()
+        .h(px(20.))
+        .px(px(6.))
+        .flex()
+        .items_center()
+        .gap(px(5.))
+        .bg(skin.roles.empty)
+        .text_color(skin.roles.ink)
+        .text_size(px(skin.font.size_small))
+        .grooved(&skin.roles)
+        .children(color.map(|color| swatch(color, cx)))
+        .child(div().min_w_0().truncate().child(text.into()))
 }
 
 /// Başlıklı grup.

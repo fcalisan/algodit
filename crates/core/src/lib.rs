@@ -1,7 +1,9 @@
 //! İş kuralları ve veritabanı. Arayüzü bilmez.
 
 pub mod config;
+pub mod day;
 pub mod db;
+pub mod fields;
 pub mod focus;
 pub mod scoring;
 pub mod settings;

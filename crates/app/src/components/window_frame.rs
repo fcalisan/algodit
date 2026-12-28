@@ -1,7 +1,7 @@
 //! Pencere çerçevesi: başlık çubuğu, sekmeler ve durum çubuğu.
 
 use gpui_kit::{
-    AnyElement, App, FontWeight, InteractiveElement as _, IntoElement, MouseButton,
+    AnyElement, App, ElementId, FontWeight, InteractiveElement as _, IntoElement, MouseButton,
     ParentElement as _, Role, SharedString, StatefulInteractiveElement as _, Styled as _,
     TestSupportExt as _, Window, div, linear_color_stop, linear_gradient,
     prelude::FluentBuilder as _, px,
@@ -89,6 +89,45 @@ fn title_bar(roles: &Roles) -> impl IntoElement + use<> {
         )
 }
 
+/// Ana pencerenin içinde açılan pencere. Çocuklar başlığın altına dizilir.
+pub fn child_window(
+    title: impl Into<SharedString>,
+    cx: &App,
+    on_close: impl Fn(&mut Window, &mut App) + 'static,
+) -> gpui_kit::Div {
+    let roles = cx.skin().roles;
+    div()
+        .flex()
+        .flex_col()
+        .p(px(4.))
+        .bg(roles.surface)
+        .raised(&roles)
+        .child(
+            div()
+                .flex_none()
+                .h(px(28.))
+                .px(px(5.))
+                .flex()
+                .items_center()
+                .gap_2()
+                .bg(roles.title_from)
+                .text_color(roles.title_ink)
+                .font_weight(FontWeight::BOLD)
+                .child(div().flex_1().min_w_0().truncate().child(title.into()))
+                .child(small_close("pencere-kapat", "Kapat", cx, on_close)),
+        )
+}
+
+/// Küçük çarpı düğmesi.
+pub fn small_close(
+    id: impl Into<ElementId>,
+    label: impl Into<SharedString>,
+    cx: &App,
+    on_click: impl Fn(&mut Window, &mut App) + 'static,
+) -> AnyElement {
+    caption_button(id, label, &CLOSE, &cx.skin().roles, on_click)
+}
+
 const MINIMIZE: [&str; 9] = [
     ".........",
     ".........",
@@ -124,8 +163,8 @@ const CLOSE: [&str; 9] = [
 ];
 
 fn caption_button(
-    id: &'static str,
-    label: &'static str,
+    id: impl Into<ElementId>,
+    label: impl Into<SharedString>,
     glyph: &'static [&'static str; 9],
     roles: &Roles,
     on_click: impl Fn(&mut Window, &mut App) + 'static,
@@ -145,10 +184,11 @@ fn caption_button(
             })
     });
     div()
-        .id(id)
+        .id(id.into())
         .role(Role::Button)
         .aria_label(label)
         .relative()
+        .flex_none()
         .w(px(22.))
         .h(px(20.))
         .bg(roles.surface)

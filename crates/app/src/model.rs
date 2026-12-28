@@ -3,15 +3,17 @@
 //! Ekranlar bu modeli okur ve yöntemlerini çağırır. Model değişiklikleri
 //! veritabanı sırasına yazar; ekran hiçbir zaman veritabanını beklemez.
 
+mod board;
+
 use std::time::{Duration, Instant, SystemTime};
 
 use algodit_core::{
     config,
     db::{
         self,
+        board::Edit,
         focus::Unfinished,
         recorder::{Change, Recorder, Snapshot, is_connection_error},
-        tasks::TaskRow,
     },
     focus::{Event, Focus, Phase},
     scoring,
@@ -23,9 +25,13 @@ use smol::channel::{Receiver, Sender, unbounded};
 
 use crate::platform::{activity::KeepAwake, notify};
 
+pub use board::TypedKey;
+
 /// Program aniden kapanırsa en çok bu kadar süre kaybolur.
 const SAVE_EVERY: Duration = Duration::from_secs(15);
 const RETRY_EVERY: Duration = Duration::from_secs(3);
+/// Kapanışta kayıtların bitmesi için en uzun bekleme.
+const QUIT_WAIT: Duration = Duration::from_secs(3);
 const DAY_CHECK_EVERY: Duration = Duration::from_secs(60);
 
 pub enum Connection {
@@ -65,6 +71,9 @@ pub struct Model {
     jobs: Option<Sender<Job>>,
     ticker: Option<Task<()>>,
     keep_awake: Option<KeepAwake>,
+    /// Yazılmakta olan kutular ve bekleme süresi.
+    typed: Vec<(TypedKey, Edit)>,
+    typing: Option<Task<()>>,
     _tasks: Vec<Task<()>>,
 }
 
@@ -80,6 +89,8 @@ impl Model {
             jobs: None,
             ticker: None,
             keep_awake: None,
+            typed: Vec::new(),
+            typing: None,
             _tasks: Vec::new(),
         };
         model.connect(cx);
@@ -160,6 +171,12 @@ impl Model {
             Report::Loaded(snapshot) => {
                 self.data = *snapshot;
                 self.error = None;
+                // Süren işin adı detayda değişmiş olabilir.
+                let title = self.active.as_ref().and_then(|a| self.task(a.task_id));
+                let title = title.map(|task| task.title.clone());
+                if let (Some(active), Some(title)) = (&mut self.active, title) {
+                    active.title = title.into();
+                }
             }
             Report::Error(message) => self.error = Some(message.into()),
         }
@@ -186,6 +203,7 @@ impl Model {
     }
 
     fn on_quit(&mut self, _: &mut Context<Self>) -> impl Future<Output = ()> + use<> {
+        self.flush_typed();
         if let Some(active) = &mut self.active
             && matches!(active.focus.phase(), Phase::Focus | Phase::Paused)
         {
@@ -198,9 +216,17 @@ impl Model {
         }
         let (done, flushed) = unbounded();
         self.send(Job::Flush(done));
-        async move {
-            flushed.recv().await.ok();
-        }
+        // GPUI kapanışta yalnızca 200 ms bekler; yavaş bir anda son yazılanlar
+        // kaybolmasın diye burada beklenir.
+        smol::block_on(smol::future::or(
+            async {
+                flushed.recv().await.ok();
+            },
+            async {
+                smol::Timer::after(QUIT_WAIT).await;
+            },
+        ));
+        std::future::ready(())
     }
 
     // ----- İşler ve ayarlar -----
@@ -236,6 +262,7 @@ impl Model {
     }
 
     pub fn delete_task(&mut self, task_id: i64) {
+        self.flush_typed();
         if !self.is_active(task_id) {
             self.change(Change::DeleteTask(task_id));
         }
@@ -255,10 +282,6 @@ impl Model {
         self.change(Change::DeleteRhythm(id));
     }
 
-    pub fn task(&self, id: i64) -> Option<&TaskRow> {
-        self.data.tasks.iter().find(|task| task.id == id)
-    }
-
     pub fn is_active(&self, task_id: i64) -> bool {
         self.active.as_ref().is_some_and(|a| a.task_id == task_id)
     }
@@ -270,12 +293,14 @@ impl Model {
         if self.active.is_some() {
             return;
         }
+        self.flush_typed();
         let ratio = self.data.settings.rest_ratio();
         let Some(task) = self.task(task_id).filter(|task| !task.done) else {
             return;
         };
         let focus = Focus::start(task.plan(ratio));
         self.active = Some(Active::new(task_id, task.title.clone(), focus));
+        self.plan_for_today(task_id);
         self.on_round_started(cx);
     }
 
@@ -562,7 +587,8 @@ impl Active {
     }
 }
 
-fn today() -> jiff::civil::Date {
+/// Bilgisayarın saat dilimine göre bugün.
+pub fn today() -> jiff::civil::Date {
     jiff::ZonedDateTime::now().date()
 }
 
@@ -571,7 +597,7 @@ async fn open_database() -> Result<(db::Pool, Snapshot, Option<Unfinished>), Str
     let open = async {
         let pool = db::connect(&url).await?;
         let unfinished = db::focus::unfinished(&pool).await?;
-        let snapshot = Snapshot::load(&pool).await?;
+        let snapshot = Snapshot::load(&pool, None).await?;
         Ok((pool, snapshot, unfinished))
     };
     open.await.map_err(|error: db::Error| error.to_string())
@@ -580,6 +606,8 @@ async fn open_database() -> Result<(db::Pool, Snapshot, Option<Unfinished>), Str
 /// Değişiklikleri sırayla yazar. Bağlantı koparsa aynı değişikliği tekrar dener.
 async fn write_loop(mut recorder: Recorder, jobs: Receiver<Job>, reports: Sender<Report>) {
     while let Ok(job) = jobs.recv().await {
+        // Yazılamayan değişikliğin hatası; sonraki değişikliğe kadar görünür.
+        let mut lost = None;
         match job {
             Job::Flush(done) => {
                 done.send(()).await.ok();
@@ -590,10 +618,11 @@ async fn write_loop(mut recorder: Recorder, jobs: Receiver<Job>, reports: Sender
                 let mut failed = false;
                 while let Err(error) = recorder.apply(&change).await {
                     failed = true;
-                    reports.send(Report::Error(error.to_string())).await.ok();
                     if !is_connection_error(&error) {
+                        lost = Some(error.to_string());
                         break;
                     }
+                    reports.send(Report::Error(error.to_string())).await.ok();
                     smol::Timer::after(RETRY_EVERY).await;
                 }
                 // Sık kayıtta listeyi yeniden okumaya gerek yok; hata yazısı
@@ -608,5 +637,8 @@ async fn write_loop(mut recorder: Recorder, jobs: Receiver<Job>, reports: Sender
             Err(error) => Report::Error(error.to_string()),
         };
         reports.send(report).await.ok();
+        if let Some(message) = lost {
+            reports.send(Report::Error(message)).await.ok();
+        }
     }
 }

@@ -1,16 +1,21 @@
 //! Ayarlar: günlük hedef, mola oranı, puan oranı ve ritimler.
 
-use algodit_core::settings::Settings;
+use algodit_core::{db::board::Edit, settings::Settings};
 use gpui_kit::{
-    AppContext as _, Context, Entity, IntoElement, ParentElement as _, SharedString, Styled as _,
-    Window, component::input::InputState, div, prelude::FluentBuilder as _, px,
+    AppContext as _, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Window,
+    component::input::InputState, div, prelude::FluentBuilder as _, px,
 };
 
 use crate::{
-    components::controls::{button, group, text_field},
+    components::{
+        controls::{button, chip, group, text_field},
+        dropdown::dropdown,
+        window_frame::small_close,
+    },
     model::Model,
     screens::Shell,
-    theme::ActiveSkin as _,
+    theme::{ActiveSkin as _, TAG_NAMES},
 };
 
 pub(super) struct SettingsForm {
@@ -19,6 +24,9 @@ pub(super) struct SettingsForm {
     points_per_minute: Entity<InputState>,
     work_min: Entity<InputState>,
     rest_min: Entity<InputState>,
+    category: Entity<InputState>,
+    /// Yeni kategorinin rengi.
+    color: usize,
     /// Kutularda gösterilen kayıtlı ayarlar.
     shown: Option<Settings>,
     message: Option<SharedString>,
@@ -34,6 +42,8 @@ impl SettingsForm {
             points_per_minute: input(""),
             work_min: input("50"),
             rest_min: input("10"),
+            category: input(""),
+            color: 0,
             shown: None,
             message: None,
         }
@@ -92,8 +102,10 @@ impl Shell {
     pub(super) fn settings_screen(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let gap = cx.skin().pad();
         div()
+            .id("ayarlar")
             .flex_1()
             .min_h_0()
+            .overflow_y_scroll()
             .flex()
             .flex_col()
             .gap(gap)
@@ -105,6 +117,7 @@ impl Shell {
                     .child(self.score_group(cx))
                     .child(self.rhythm_group(cx)),
             )
+            .child(self.category_group(cx))
             .when_some(self.settings.message.clone(), |this, message| {
                 this.child(message)
             })
@@ -145,6 +158,82 @@ impl Shell {
                         })),
                 ),
             )
+    }
+
+    fn category_group(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let categories = self.model.read(cx).data.categories.clone();
+        let rows = categories.into_iter().map(|category| {
+            let (model, id) = (self.model.clone(), category.id);
+            div()
+                .flex()
+                .items_center()
+                .gap_2()
+                .child(chip(
+                    category.name.clone(),
+                    Some(cx.skin().tag(category.color)),
+                    cx,
+                ))
+                .child(small_close(
+                    ("kategori-sil", id as u64),
+                    format!("Sil: {}", category.name),
+                    cx,
+                    move |_, cx| {
+                        model.update(cx, |model, _| model.edit(Edit::DeleteCategory(id)));
+                    },
+                ))
+        });
+        let shell = cx.entity();
+        let colors = TAG_NAMES
+            .iter()
+            .enumerate()
+            .map(|(index, name)| (SharedString::from(*name), cx.skin().tag(index as i16)));
+        let picker = dropdown("kategori-rengi", "Renk", move |index, _, cx| {
+            shell.update(cx, |this, cx| {
+                this.settings.color = index;
+                cx.notify();
+            });
+        })
+        .tagged(colors)
+        .selected(Some(self.settings.color));
+        group("Kategoriler", cx)
+            .flex_none()
+            .child(div().flex().flex_wrap().gap(cx.skin().gap()).children(rows))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .child(
+                        text_field(&self.settings.category, "Yeni kategori", cx)
+                            .flex_1()
+                            .min_w_0(),
+                    )
+                    .child(div().w(px(140.)).child(picker))
+                    .child(button("kategori-ekle", "Ekle").on_click(cx.listener(
+                        |this, _, window, cx| {
+                            this.add_category(window, cx);
+                        },
+                    ))),
+            )
+    }
+
+    fn add_category(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let input = self.settings.category.clone();
+        let name = input.read(cx).value().trim().to_owned();
+        if name.is_empty() {
+            return;
+        }
+        let color = self.settings.color;
+        self.model.update(cx, |model, _| {
+            model.edit(Edit::AddCategory {
+                name,
+                color: color as i16,
+            });
+        });
+        input.update(cx, |input, cx| input.set_value("", window, cx));
+        // Sıradaki kategori başka renkle başlasın.
+        self.settings.color = (color + 1) % TAG_NAMES.len();
+        cx.notify();
     }
 
     fn rhythm_group(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {

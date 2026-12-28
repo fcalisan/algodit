@@ -3,6 +3,7 @@
 pub mod bevel;
 pub mod controls;
 pub mod display;
+pub mod dropdown;
 pub mod minute_field;
 pub mod pixel;
 pub mod window_frame;

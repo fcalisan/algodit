@@ -59,6 +59,21 @@ pub fn parse_quick_add<'a>(
     })
 }
 
+/// Yalnızca süre yazılan kutu: `40`, `40dk`, `1 sa 30 dk`. Boş kutu ve
+/// `süresiz` için `Some(None)`, anlaşılmayan yazı için `None` döner.
+pub fn parse_estimate(text: &str) -> Option<Option<Duration>> {
+    let text = text.trim();
+    if text.is_empty() || text == format_estimate(None) {
+        return Some(None);
+    }
+    if text.bytes().all(|byte| byte.is_ascii_digit()) {
+        return parse_estimate(&format!("{text}dk"));
+    }
+    // Hızlı ekleme başlıksız satırı ayırmaz; başlık yerine `?` konur.
+    let draft = parse_quick_add(&format!("? {text}"), [])?;
+    (draft.title == "?" && draft.estimate.is_some()).then_some(draft.estimate)
+}
+
 /// `40dk`, `2sa`, `1,5saat` gibi tek parça bir süreyi dakikaya çevirir.
 fn parse_minutes(word: &str) -> Option<f64> {
     let split = word.find(|c: char| !c.is_ascii_digit() && c != ',' && c != '.')?;
@@ -130,6 +145,18 @@ mod tests {
         assert_eq!(draft("40dk"), ("40dk".into(), None, None));
         assert_eq!(draft("Skor 3-1").0, "Skor 3-1");
         assert_eq!(parse_quick_add("   ", ["25-5"]), None);
+    }
+
+    #[test]
+    fn sure_kutusu_okunur() {
+        let minutes = |text| parse_estimate(text).map(|d| d.map(|d| d.as_secs() / 60));
+        assert_eq!(minutes("40"), Some(Some(40)));
+        assert_eq!(minutes("1 sa 30 dk"), Some(Some(90)));
+        assert_eq!(minutes(""), Some(None));
+        assert_eq!(minutes("süresiz"), Some(None));
+        for wrong in ["0", "kırk", "40 elma", "40dk rapor", "30sa"] {
+            assert_eq!(minutes(wrong), None, "{wrong}");
+        }
     }
 
     #[test]

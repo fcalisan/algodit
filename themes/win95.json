@@ -1,6 +1,6 @@
 {
   "name": "Windows 95",
-  "font": { "family": "Arimo", "size": 14, "size_title": 22 },
+  "font": { "family": "Arimo", "size": 14, "size_small": 12, "size_title": 22 },
   "shape": { "radius": 0, "gap": 12, "pad": 16, "row": 36, "control": 34 },
   "palette": {
     "gri": "#c3c2be",
@@ -24,8 +24,12 @@
     "led": "#ff3b30",
     "led-sonuk": "#3d0f0c",
     "led-zemin": "#120404",
-    "kirmizi": "#a31515"
+    "kirmizi": "#a31515",
+    "turuncu": "#c8641e",
+    "turkuaz": "#2f8f9d",
+    "mor": "#6b4a8f"
   },
+  "tags": ["kirmizi", "turuncu", "altin", "zumrut", "turkuaz", "lacivert-acik", "mor", "kursun"],
   "roles": {
     "surface": "gri",
     "field": "beyaz",

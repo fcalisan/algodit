@@ -4,11 +4,15 @@
 
 İşlerini süreyle yöneten, puanla motive eden kişisel masaüstü programı. Rust, [GPUI](https://www.gpui.rs) ve PostgreSQL ile yazıldı. Tek kullanıcı içindir; veriler bilgisayarından çıkmaz.
 
-> **English:** Algodit is a personal, single-user desktop app for macOS. You add tasks with a time estimate, work in focus rounds, take breaks and earn one point per focused minute. It is built with Rust, GPUI and PostgreSQL. The interface is in Turkish.
+> **English:** Algodit is a personal, single-user desktop app for macOS. You add tasks with a time estimate, organise them in projects as a kanban board or a list, work in focus rounds, take breaks and earn one point per focused minute. It is built with Rust, GPUI and PostgreSQL. The interface is in Turkish.
 
 | Bugün | Odak |
 |---|---|
 | ![Bugün ekranı](assets/screenshots/bugun.png) | ![Odak ekranı](assets/screenshots/odak.png) |
+
+| Board | İş detayı |
+|---|---|
+| ![Board ekranı](assets/screenshots/board.png) | ![İş detayı penceresi](assets/screenshots/detay.png) |
 
 ## Ne yapar
 
@@ -28,7 +32,32 @@ Süre ile ritim ayrıdır, istediğin gibi birleşir:
 
 Pencereyi kapatınca sayaç menü çubuğunda sürer. Program kapanırsa oturum duraklatılmış olarak geri gelir, en çok 15 saniye kaybolur. Bilgisayar uyurken odak süresi ilerlemez, mola ilerler.
 
-**Kısayollar:** `⌘N` yeni iş, `⌘1` `⌘2` `⌘3` ekranlar, `⌘W` pencereyi kapat, `⌘Q` çık. Listede ok tuşları seçer, `Enter` başlatır, `Boşluk` bitirir.
+### Projeler ve board
+
+- **Board** ekranında her projenin kendi sütunları vardır. Aynı işlere **Kanban** ya da **Liste** olarak bakarsın.
+- Kartı sürükleyip sütununu ya da sırasını değiştirirsin. **Bitti** sütununa bırakmak işi bitirir, geri çekmek yeniden açar.
+- Yeni iş, başlığı lacivert olan sütuna eklenir. Başka sütunun başlığına tıklayınca hedef o olur.
+- Board'daki iş, başlatınca ya da detayında gün verince **Bugün** listesine de girer.
+- **Proje özellikleri** sütunları ve özel alanları düzenler: metin, sayı, tarih, onay, tek seçim, çoklu seçim, aralık.
+
+### İş detayı
+
+İşe çift tıkla. Notlar, alt işler, proje, sütun, kategori, süre, ritim, gün ve projenin özel alanları buradadır. Yazdıkların kendiliğinden kaydedilir.
+
+- Güne `yarın`, `cuma`, `5.1` ya da `5 Ocak 2027` yazabilirsin. İleri tarihli iş, günü gelince Bugün'de görünür.
+- Alt işler tek seviyedir ve Bugün listesine girmez.
+- Kategoriler bütün projelerde ortaktır, **Ayarlar**'da eklenir.
+
+### Kısayollar
+
+| Tuş | Ne yapar |
+|---|---|
+| `⌘1` `⌘2` `⌘3` `⌘4` | Bugün, Board, Odak, Ayarlar |
+| `⌘N` | Yeni iş |
+| `⌘I` | Seçili işin detayı |
+| Ok tuşları, `Enter`, `Boşluk` | Seç, başlat, bitir |
+| `Esc` | Açık pencereyi kapat |
+| `⌘W`, `⌘Q` | Pencereyi kapat, çık |
 
 ## Kurulum
 
@@ -60,7 +89,7 @@ themes/        Tema dosyaları: ham renkler ve görevleri.
 Yeni tema için `themes/` altına bir JSON eklenir. Pencere çerçevesi ve sayaç gibi biçime bağlı çizimler `crates/app/src/components/` içindedir.
 
 ```bash
-cargo test                      # sayaç, mola, puan ve metin ayıklama
+cargo test                      # sayaç, mola, puan, gün ve metin ayıklama
 cargo clippy --workspace
 ```
 
@@ -73,7 +102,7 @@ GPUI_KIT_DRIVER=stdin cargo run -p algodit --features driver < akis.txt
 ## Yol haritası
 
 - [x] **Çekirdek döngü:** iş, sayaç, mola, puan, Windows 95 teması
-- [ ] **Board ve detay:** kanban ve todo görünümü, alt iş, kategori, özel alanlar
+- [x] **Board ve detay:** kanban ve liste görünümü, alt iş, kategori, özel alanlar
 - [ ] **Blok editör:** iş detayında yumuşak bir yazı alanı
 - [ ] **Fikir bulutu ve challenge:** hızlı fikir yakalama, günlük görevler
 - [ ] **Kasa:** şifreli gizli alan

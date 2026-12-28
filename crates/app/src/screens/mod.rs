@@ -1,11 +1,15 @@
 //! Pencerenin içeriği: sekmeler ve seçili ekran.
 
+mod board;
 mod connection;
+mod detail;
 mod focus;
+mod overlay;
+mod project;
 mod settings;
 mod today;
 
-use algodit_core::focus::Phase;
+use algodit_core::{day::format_day, focus::Phase};
 use gpui_kit::{
     AnyElement, App, AppContext as _, Context, Entity, FocusHandle, IntoElement, KeyBinding,
     ParentElement as _, Render, ScrollHandle, SharedString, Subscription, Window, actions,
@@ -13,10 +17,13 @@ use gpui_kit::{
 };
 
 use crate::{
-    components::window_frame::{status_bar, tab, tab_page, window_frame},
-    model::{Connection, Model},
+    components::{
+        dropdown,
+        window_frame::{status_bar, tab, tab_page, window_frame},
+    },
+    model::{Connection, Model, today},
     platform::window::in_main_window,
-    screens::settings::SettingsForm,
+    screens::{board::BoardState, overlay::Overlay, settings::SettingsForm},
 };
 
 actions!(
@@ -26,14 +33,18 @@ actions!(
         CloseWindow,
         NewTask,
         ShowToday,
+        ShowBoard,
         ShowFocus,
-        ShowSettings
+        ShowSettings,
+        ShowDetail,
+        CloseOverlay
     ]
 );
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Screen {
     Today,
+    Board,
     Focus,
     Settings,
 }
@@ -46,6 +57,9 @@ pub struct Shell {
     list_focus: FocusHandle,
     list_scroll: ScrollHandle,
     quick_add: Entity<InputState>,
+    board: BoardState,
+    overlay: Option<Overlay>,
+    overlay_focus: FocusHandle,
     extra_minutes: Entity<InputState>,
     settings: SettingsForm,
     last_phase: Option<Phase>,
@@ -58,40 +72,60 @@ pub fn bind_keys(cx: &mut App) {
         KeyBinding::new("cmd-w", CloseWindow, None),
         KeyBinding::new("cmd-n", NewTask, None),
         KeyBinding::new("cmd-1", ShowToday, None),
-        KeyBinding::new("cmd-2", ShowFocus, None),
-        KeyBinding::new("cmd-3", ShowSettings, None),
+        KeyBinding::new("cmd-2", ShowBoard, None),
+        KeyBinding::new("cmd-3", ShowFocus, None),
+        KeyBinding::new("cmd-4", ShowSettings, None),
+        KeyBinding::new("cmd-i", ShowDetail, None),
+        KeyBinding::new("escape", CloseOverlay, None),
     ]);
+    dropdown::bind_keys(cx);
     // Odaktaki öğe ekrandan kalksa da çalışsınlar diye uygulama genelindedir.
     cx.on_action(|_: &Quit, cx| cx.quit());
     cx.on_action(|_: &CloseWindow, cx| in_main_window(cx, |_, window, _| window.remove_window()));
-    cx.on_action(|_: &ShowToday, cx| {
-        in_main_window(cx, |shell, window, cx| {
-            shell.show(Screen::Today, window, cx)
-        });
+    cx.on_action(|_: &ShowToday, cx| show_screen(Screen::Today, cx));
+    cx.on_action(|_: &ShowBoard, cx| show_screen(Screen::Board, cx));
+    cx.on_action(|_: &ShowFocus, cx| show_screen(Screen::Focus, cx));
+    cx.on_action(|_: &ShowSettings, cx| show_screen(Screen::Settings, cx));
+    // Odak silinen bir düğmede kalmış olsa da Escape pencereyi kapatır.
+    cx.on_action(|_: &CloseOverlay, cx| {
+        in_main_window(cx, |shell, window, cx| shell.close_overlay(window, cx));
     });
-    cx.on_action(|_: &ShowFocus, cx| {
+    cx.on_action(|_: &ShowDetail, cx| {
         in_main_window(cx, |shell, window, cx| {
-            shell.show(Screen::Focus, window, cx)
-        });
-    });
-    cx.on_action(|_: &ShowSettings, cx| {
-        in_main_window(cx, |shell, window, cx| {
-            shell.show(Screen::Settings, window, cx)
+            let id = match shell.screen {
+                Screen::Today => shell.selected,
+                Screen::Board => shell.board.selected,
+                _ => None,
+            };
+            if let Some(id) = id
+                && shell.overlay.is_none()
+            {
+                shell.open_task(id, window, cx);
+            }
         });
     });
     cx.on_action(|_: &NewTask, cx| {
         in_main_window(cx, |shell, window, cx| {
-            shell.show(Screen::Today, window, cx);
-            shell
-                .quick_add
-                .update(cx, |input, cx| input.focus(window, cx));
+            let on_board = shell.screen == Screen::Board && shell.model.read(cx).board().is_some();
+            let (screen, input) = if on_board {
+                (Screen::Board, shell.board.add.clone())
+            } else {
+                (Screen::Today, shell.quick_add.clone())
+            };
+            shell.show(screen, window, cx);
+            input.update(cx, |input, cx| input.focus(window, cx));
         });
     });
+}
+
+fn show_screen(screen: Screen, cx: &mut App) {
+    in_main_window(cx, move |shell, window, cx| shell.show(screen, window, cx));
 }
 
 impl Shell {
     pub fn new(model: Entity<Model>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let quick_add = cx.new(|cx| InputState::new(window, cx).placeholder("Rapor yaz 40dk"));
+        let add_card = cx.new(|cx| InputState::new(window, cx).placeholder("Rapor yaz 40dk"));
         let extra_minutes = cx.new(|cx| InputState::new(window, cx).default_value("15"));
         let settings = SettingsForm::new(window, cx);
 
@@ -105,6 +139,15 @@ impl Shell {
                     _ => {}
                 }
             }),
+            cx.subscribe_in(
+                &add_card,
+                window,
+                |this, _, event, window, cx| match event {
+                    InputEvent::PressEnter { .. } => this.add_card(window, cx),
+                    InputEvent::Change => cx.notify(),
+                    _ => {}
+                },
+            ),
             cx.subscribe_in(&extra_minutes, window, |this, _, event, window, cx| {
                 if matches!(event, InputEvent::PressEnter { .. }) {
                     this.answer_not_done(window, cx);
@@ -123,6 +166,9 @@ impl Shell {
             list_focus: cx.focus_handle(),
             list_scroll: ScrollHandle::new(),
             quick_add,
+            board: BoardState::new(add_card, cx.focus_handle()),
+            overlay: None,
+            overlay_focus: cx.focus_handle(),
             extra_minutes,
             settings,
             last_phase: None,
@@ -144,8 +190,14 @@ impl Shell {
         if began || (asks && self.last_phase != phase) {
             self.screen = Screen::Focus;
         }
+        if self.last_phase != phase && self.screen == Screen::Focus && phase.is_some() {
+            // Sorulan soru açık bir pencerenin altında kalmasın.
+            self.close_overlay(window, cx);
+        }
         self.last_phase = phase;
 
+        let model = self.model.read(cx);
+        self.board.sync(model.board());
         let gone = |id| {
             !model
                 .data
@@ -157,6 +209,7 @@ impl Shell {
             self.select_next_open(cx);
         }
         self.settings.sync(&self.model, window, cx);
+        self.sync_overlay(window, cx);
         cx.notify();
     }
 
@@ -181,16 +234,36 @@ impl Shell {
 
     fn show(&mut self, screen: Screen, window: &mut Window, cx: &mut Context<Self>) {
         self.screen = screen;
-        if screen == Screen::Today {
-            // Ok tuşları ve Enter hemen çalışsın.
-            window.focus(&self.list_focus, cx);
-        }
+        self.close_overlay(window, cx);
+        self.focus_screen_keys(window, cx);
         cx.notify();
+    }
+
+    /// Ok tuşları ve Enter hemen çalışsın.
+    fn focus_screen_keys(&self, window: &mut Window, cx: &mut Context<Self>) {
+        match self.screen {
+            Screen::Today => window.focus(&self.list_focus, cx),
+            Screen::Board => window.focus(&self.board.focus, cx),
+            _ => {}
+        }
+    }
+
+    /// İşi başlatıp Odak ekranını açar; başka iş sürüyorsa yalnızca ekranı açar.
+    fn start_task(&mut self, id: i64, window: &mut Window, cx: &mut Context<Self>) {
+        let model = self.model.read(cx);
+        if model.active.is_none() {
+            if model.task(id).is_none_or(|task| task.done) {
+                return;
+            }
+            self.model.update(cx, |model, cx| model.start(id, cx));
+        }
+        self.show(Screen::Focus, window, cx);
     }
 
     fn tabs(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         [
             ("sekme-bugun", "Bugün", Screen::Today),
+            ("sekme-board", "Board", Screen::Board),
             ("sekme-odak", "Odak", Screen::Focus),
             ("sekme-ayarlar", "Ayarlar", Screen::Settings),
         ]
@@ -211,9 +284,10 @@ impl Shell {
         }
         let mut cells = match self.screen {
             Screen::Focus => self.focus_status(cx),
+            Screen::Board => self.board_status(cx),
             _ => self.today_status(cx),
         };
-        cells.push(date_label(&jiff::ZonedDateTime::now()).into());
+        cells.push(format_day(today(), today()).into());
         (cells, false)
     }
 }
@@ -226,33 +300,16 @@ impl Render for Shell {
         }
         let content = match self.screen {
             Screen::Today => self.today_screen(cx).into_any_element(),
+            Screen::Board => self.board_screen(cx),
             Screen::Focus => self.focus_screen(window, cx).into_any_element(),
             Screen::Settings => self.settings_screen(cx).into_any_element(),
         };
         let tabs = self.tabs(cx);
         let (cells, failed) = self.status(cx);
+        let overlay = self.overlay_layer(window, cx);
         frame
             .child(tab_page(tabs, content, cx))
             .child(status_bar(cells, failed, cx))
+            .children(overlay)
     }
-}
-
-/// `28 Aralık Pazartesi`
-fn date_label(now: &jiff::ZonedDateTime) -> String {
-    const MONTHS: [&str; 12] = [
-        "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim",
-        "Kasım", "Aralık",
-    ];
-    const DAYS: [&str; 7] = [
-        "Pazartesi",
-        "Salı",
-        "Çarşamba",
-        "Perşembe",
-        "Cuma",
-        "Cumartesi",
-        "Pazar",
-    ];
-    let month = MONTHS[now.month() as usize - 1];
-    let day = DAYS[now.weekday().to_monday_zero_offset() as usize];
-    format!("{} {month} {day}", now.day())
 }
