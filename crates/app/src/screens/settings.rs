@@ -1,4 +1,4 @@
-//! Ayarlar: günlük hedef, mola oranı, puan oranı ve ritimler.
+//! Ayarlar: günlük hedef, mola oranı, puan oranı, ritimler ve tema.
 
 use std::{env, path::Path};
 
@@ -17,7 +17,7 @@ use crate::{
     },
     model::{Backup, Model},
     screens::Shell,
-    theme::{ActiveSkin as _, TAG_NAMES},
+    theme::{self, ActiveSkin as _, TAG_NAMES},
 };
 
 pub(super) struct SettingsForm {
@@ -86,6 +86,7 @@ impl SettingsForm {
             daily_goal: goal.ok_or("Günlük hedef 1 ile 999 arasında olmalı.")? as i32,
             rest_percent: rest.ok_or("Mola oranı 0 ile 100 arasında olmalı.")? as u32,
             points_per_minute: rate.ok_or("Dakika puanı 0,1 ile 10 arasında olmalı.")?,
+            theme: cx.skin().id.to_owned(),
         })
     }
 
@@ -103,34 +104,30 @@ impl SettingsForm {
 impl Shell {
     pub(super) fn settings_screen(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let gap = cx.skin().pad();
+        let column = || div().flex_1().min_w_0().flex().flex_col().gap(gap);
         div()
             .id("ayarlar")
             .flex_1()
             .min_h_0()
             .overflow_y_scroll()
             .flex()
-            .flex_col()
+            .items_start()
             .gap(gap)
             .child(
-                div()
-                    .flex()
-                    .items_start()
-                    .gap(gap)
+                column()
                     .child(self.score_group(cx))
-                    .child(self.rhythm_group(cx)),
+                    .child(self.category_group(cx))
+                    .when_some(self.settings.message.clone(), |this, message| {
+                        this.child(message)
+                    })
+                    .children(self.model.read(cx).hotkey_problem.clone()),
             )
             .child(
-                div()
-                    .flex()
-                    .items_start()
-                    .gap(gap)
-                    .child(self.category_group(cx))
-                    .child(self.backup_group(cx)),
+                column()
+                    .child(self.rhythm_group(cx))
+                    .child(self.backup_group(cx))
+                    .child(self.theme_group(cx)),
             )
-            .when_some(self.settings.message.clone(), |this, message| {
-                this.child(message)
-            })
-            .children(self.model.read(cx).hotkey_problem.clone())
     }
 
     fn score_group(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
@@ -145,7 +142,6 @@ impl Shell {
                 .child(div().w(px(48.)).child(unit))
         };
         group("Hedef ve mola", cx)
-            .flex_1()
             .child(row("Günlük hedef", &form.goal, "puan"))
             .child(row("Bir dakikanın puanı", &form.points_per_minute, "puan"))
             .child(row("Kesintisiz işte mola oranı", &form.rest_percent, "%"))
@@ -206,8 +202,6 @@ impl Shell {
         .tagged(colors)
         .selected(Some(self.settings.color));
         group("Kategoriler", cx)
-            .flex_1()
-            .min_w_0()
             .child(div().flex().flex_wrap().gap(cx.skin().gap()).children(rows))
             .child(
                 div()
@@ -250,8 +244,6 @@ impl Shell {
             "Yedek al"
         };
         group("Yedek", cx)
-            .flex_1()
-            .min_w_0()
             .child("Veritabanı ve resimler kopyalanır. Kasa şifreli kalır.")
             .child(
                 div().flex().justify_end().child(
@@ -263,6 +255,26 @@ impl Shell {
                 ),
             )
             .children(result)
+    }
+
+    /// Seçilen tema hemen uygulanır; yazılmakta olan kutulara dokunulmaz.
+    fn theme_group(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let shell = cx.entity();
+        let picker = dropdown("tema", "Tema", move |index, _, cx| {
+            shell.update(cx, |this, cx| {
+                let mut settings = this.model.read(cx).data.settings.clone();
+                settings.theme = theme::id_at(index).to_owned();
+                this.settings.shown = Some(settings.clone());
+                this.model
+                    .update(cx, |model, cx| model.save_settings(settings, cx));
+            });
+        })
+        .items(theme::names(cx))
+        .selected(Some(theme::active(cx)));
+        group("Tema", cx)
+            .flex_row()
+            .items_center()
+            .child(div().flex_1().min_w_0().child(picker))
     }
 
     fn add_category(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -305,7 +317,7 @@ impl Shell {
                     }),
                 )
         });
-        group("Ritimler", cx).flex_1().children(rows).child(
+        group("Ritimler", cx).children(rows).child(
             div()
                 .flex()
                 .items_center()

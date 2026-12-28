@@ -180,7 +180,7 @@ impl Shell {
                                     .on_click(move |_, _, cx| {
                                         toggle.update(cx, |model, cx| model.toggle_pause(cx));
                                     })
-                                    .child(logo(48., roles.title_from, roles.growth, &roles))
+                                    .child(logo(48., roles.accent, roles.growth, &roles))
                                     .test_support(),
                             )
                             .child(display(

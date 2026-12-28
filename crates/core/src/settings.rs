@@ -9,6 +9,8 @@ pub struct Settings {
     pub rest_percent: u32,
     pub daily_goal: i32,
     pub points_per_minute: f64,
+    /// Temanın kayıtlı adı. Tanınmayan ad varsayılan temadır.
+    pub theme: String,
 }
 
 impl Default for Settings {
@@ -17,6 +19,7 @@ impl Default for Settings {
             rest_percent: 25,
             daily_goal: 100,
             points_per_minute: 1.0,
+            theme: "win95".to_owned(),
         }
     }
 }

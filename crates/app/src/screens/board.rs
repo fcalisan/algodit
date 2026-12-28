@@ -273,11 +273,11 @@ impl Shell {
             .items_center()
             .gap_2()
             .bg(if is_target {
-                roles.title_from
+                roles.accent
             } else {
                 roles.ink_muted
             })
-            .text_color(roles.title_ink)
+            .text_color(roles.accent_ink)
             .font_weight(FontWeight::BOLD)
             .child(
                 div()

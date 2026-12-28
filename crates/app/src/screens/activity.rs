@@ -181,7 +181,7 @@ impl Shell {
                     .aria_label(format!("{}: {}", app.name, spent(app.spent)))
                     .tab_index(0)
                     .cursor_pointer()
-                    .focus_visible(|style| style.border_1().border_color(roles.title_to))
+                    .focus_visible(|style| style.border_1().border_color(roles.accent_line))
                     .on_click(cx.listener(move |this, _, window, cx| {
                         this.open_overlay(Kind::AppTime(id), window, cx);
                     }))

@@ -1,8 +1,9 @@
 //! Tema: `themes/*.json` dosyasından okunan ham renkler ve anlamlı roller.
 //!
 //! Ekran kodu yalnızca buradaki rolleri kullanır, ham renk yazmaz. Yeni tema
-//! eklemek için önce JSON dosyası yazılır, sonra `components/` içindeki
-//! biçime bağlı parçalar (pencere çerçevesi, sekme, sayaç) uyarlanır.
+//! eklemek için JSON dosyası yazılır ve `FILES` listesine eklenir; gerekiyorsa
+//! `components/` içindeki biçime bağlı parçalar (pencere çerçevesi, sekme,
+//! sayaç) uyarlanır.
 
 use std::{borrow::Cow, collections::HashMap};
 
@@ -10,7 +11,11 @@ use algodit_editor::EditorTheme;
 use gpui_kit::{App, Global, Hsla, Pixels, Rgba, SharedString, component::Theme, px};
 use serde::Deserialize;
 
-const WIN95: &str = include_str!("../../../../themes/win95.json");
+/// Temaların kayıtlı adı ve dosyası, Ayarlar'daki sırayla. İlki varsayılandır.
+const FILES: [(&str, &str); 2] = [
+    ("win95", include_str!("../../../../themes/win95.json")),
+    ("mac", include_str!("../../../../themes/mac.json")),
+];
 const FONTS: [&[u8]; 4] = [
     include_bytes!("../../../../assets/fonts/Arimo-Regular.ttf"),
     include_bytes!("../../../../assets/fonts/Arimo-Bold.ttf"),
@@ -53,6 +58,11 @@ pub struct Roles {
     pub title_from: Rgba,
     pub title_to: Rgba,
     pub title_ink: Rgba,
+    /// Öne çıkan yüzey: board'da hedef sütunun başlığı.
+    pub accent: Rgba,
+    pub accent_ink: Rgba,
+    /// Odak çerçevesi, bağlantı, seçili yazı ve sürükleme çizgisi.
+    pub accent_line: Rgba,
     pub edge_light: Rgba,
     pub edge_soft: Rgba,
     pub edge_shade: Rgba,
@@ -78,6 +88,9 @@ pub struct Roles {
 
 #[derive(Clone)]
 pub struct Skin {
+    /// Ayarlarda saklanan ad.
+    pub id: &'static str,
+    pub name: SharedString,
     pub font: Font,
     pub shape: Shape,
     pub roles: Roles,
@@ -97,10 +110,17 @@ pub const TAG_NAMES: [&str; 8] = [
     "Gri",
 ];
 
-impl Global for Skin {}
+/// Bütün temalar ve seçili olanı.
+struct Skins {
+    all: Vec<Skin>,
+    active: usize,
+}
+
+impl Global for Skins {}
 
 #[derive(Deserialize)]
 struct File {
+    name: SharedString,
     font: Font,
     shape: Shape,
     palette: HashMap<String, String>,
@@ -109,7 +129,7 @@ struct File {
 }
 
 impl Skin {
-    fn parse(json: &str) -> Result<Self, serde_json::Error> {
+    fn parse(id: &'static str, json: &str) -> Result<Self, serde_json::Error> {
         let file: File = serde_json::from_str(json)?;
         // Paletteki adı renge çevir; bilinmeyen ad doğrudan renk sayılır.
         let color = |name: String| {
@@ -122,6 +142,8 @@ impl Skin {
             .collect();
         let tags: Vec<_> = file.tags.into_iter().map(color).collect();
         Ok(Self {
+            id,
+            name: file.name,
             font: file.font,
             shape: file.shape,
             roles: serde_json::from_value(roles.into())?,
@@ -146,10 +168,10 @@ impl Skin {
             text: roles.ink.into(),
             muted: roles.ink_muted.into(),
             caret: roles.ink.into(),
-            selection: Hsla::from(roles.title_to).opacity(SELECTION_OPACITY),
+            selection: Hsla::from(roles.accent_line).opacity(SELECTION_OPACITY),
             active: roles.selection.into(),
             active_text: roles.selection_ink.into(),
-            link: roles.title_to.into(),
+            link: roles.accent_line.into(),
             code_background: roles.empty.into(),
             border: roles.edge_shade.into(),
             ..EditorTheme::default()
@@ -165,28 +187,65 @@ impl Skin {
     }
 }
 
-/// Yazı tiplerini ve temayı yükler. `gpui_kit::init` sonrasında çağrılır.
+/// Yazı tiplerini ve temaları yükler. `gpui_kit::init` sonrasında çağrılır.
 pub fn install(cx: &mut App) {
     let fonts = FONTS.map(Cow::Borrowed).to_vec();
     if let Err(error) = cx.text_system().add_fonts(fonts) {
         eprintln!("yazı tipi yüklenemedi: {error}");
     }
-    let skin = Skin::parse(WIN95).expect("themes/win95.json geçerli olmalı");
+    let all = load().expect("themes/ içindeki dosyalar geçerli olmalı");
+    cx.set_global(Skins { all, active: 0 });
+    paint_kit(cx);
+}
 
-    // Kit'in giriş kutusu renklerini kendi temasından alır.
-    let kit = Theme::global_mut(cx);
-    let roles = &skin.roles;
-    kit.font_family = skin.font.family.clone();
-    kit.font_size = px(skin.font.size);
-    kit.radius = px(skin.shape.radius);
-    kit.radius_lg = px(skin.shape.radius);
-    kit.background = roles.surface.into();
-    kit.foreground = roles.ink.into();
-    kit.muted_foreground = roles.ink_muted.into();
-    kit.caret = roles.ink.into();
-    kit.selection = Hsla::from(roles.title_to).opacity(SELECTION_OPACITY);
+fn load() -> Result<Vec<Skin>, serde_json::Error> {
+    FILES
+        .into_iter()
+        .map(|(id, json)| Skin::parse(id, json))
+        .collect()
+}
 
-    cx.set_global(skin);
+/// Temaların adları, Ayarlar'daki sırayla.
+pub fn names(cx: &App) -> Vec<SharedString> {
+    let skins = cx.global::<Skins>();
+    skins.all.iter().map(|skin| skin.name.clone()).collect()
+}
+
+/// Sıradaki temanın kayıtlı adı.
+pub fn id_at(index: usize) -> &'static str {
+    FILES[index].0
+}
+
+/// Seçili temanın sırası.
+pub fn active(cx: &App) -> usize {
+    cx.global::<Skins>().active
+}
+
+/// Kayıtlı adı `id` olan temaya geçer ve bütün pencereleri yeniden çizer.
+/// Tanınmayan ad varsayılan temadır.
+pub fn apply(id: &str, cx: &mut App) {
+    let next = FILES.iter().position(|(name, _)| *name == id).unwrap_or(0);
+    if next != active(cx) {
+        cx.global_mut::<Skins>().active = next;
+        paint_kit(cx);
+    }
+}
+
+/// Kit'in giriş kutusu renklerini kendi temasından alır.
+fn paint_kit(cx: &mut App) {
+    let skin = cx.skin().clone();
+    Theme::update(cx, |kit| {
+        let roles = &skin.roles;
+        kit.font_family = skin.font.family.clone();
+        kit.font_size = px(skin.font.size);
+        kit.radius = px(skin.shape.radius);
+        kit.radius_lg = px(skin.shape.radius);
+        kit.background = roles.surface.into();
+        kit.foreground = roles.ink.into();
+        kit.muted_foreground = roles.ink_muted.into();
+        kit.caret = roles.ink.into();
+        kit.selection = Hsla::from(roles.accent_line).opacity(SELECTION_OPACITY);
+    });
 }
 
 pub trait ActiveSkin {
@@ -195,7 +254,8 @@ pub trait ActiveSkin {
 
 impl ActiveSkin for App {
     fn skin(&self) -> &Skin {
-        self.global::<Skin>()
+        let skins = self.global::<Skins>();
+        &skins.all[skins.active]
     }
 }
 
@@ -204,7 +264,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn tema_dosyasi_okunur() {
-        assert!(Skin::parse(WIN95).is_ok());
+    fn tema_dosyalari_okunur() {
+        for (id, json) in FILES {
+            if let Err(error) = Skin::parse(id, json) {
+                panic!("themes/{id}.json okunamadı: {error}");
+            }
+        }
     }
 }

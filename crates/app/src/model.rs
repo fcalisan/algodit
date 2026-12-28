@@ -29,7 +29,10 @@ use algodit_core::{
 use gpui_kit::{AppContext as _, Context, SharedString, Task};
 use smol::channel::{Receiver, Sender, unbounded};
 
-use crate::platform::{activity::KeepAwake, notify};
+use crate::{
+    platform::{activity::KeepAwake, notify},
+    theme,
+};
 
 use activity::Activity;
 use guard::Guard;
@@ -200,6 +203,7 @@ impl Model {
         self._tasks.extend([writer, reader, day_check]);
         self.connection = Connection::Ready;
         self.data = snapshot;
+        theme::apply(&self.data.settings.theme, cx);
         self.on_apps_loaded(cx);
         if let Some(unfinished) = unfinished {
             self.restore(unfinished, cx);
@@ -332,6 +336,7 @@ impl Model {
     }
 
     pub fn save_settings(&mut self, settings: Settings, cx: &mut Context<Self>) {
+        theme::apply(&settings.theme, cx);
         self.data.settings = settings.clone();
         self.change(Change::SaveSettings(settings));
         cx.notify();

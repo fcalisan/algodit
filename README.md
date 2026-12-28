@@ -64,7 +64,7 @@ Her gün başağın altında üç küçük görev durur. Koşulu dolan görev ke
 
 - **Board** ekranında her projenin kendi sütunları vardır. Aynı işlere **Kanban** ya da **Liste** olarak bakarsın.
 - Kartı sürükleyip sütununu ya da sırasını değiştirirsin. **Bitti** sütununa bırakmak işi bitirir, geri çekmek yeniden açar.
-- Yeni iş, başlığı lacivert olan sütuna eklenir. Başka sütunun başlığına tıklayınca hedef o olur.
+- Yeni iş, başlığı vurgulu olan sütuna eklenir. Başka sütunun başlığına tıklayınca hedef o olur.
 - Board'daki iş, başlatınca ya da detayında gün verince **Bugün** listesine de girer.
 - **Proje özellikleri** sütunları ve özel alanları düzenler: metin, sayı, tarih, onay, tek seçim, çoklu seçim, aralık.
 
@@ -200,6 +200,10 @@ PostgreSQL Docker'daysa düğme `pg_dump`'ı bulamaz. O zaman dökümü bu komut
 docker compose exec -T postgres pg_dump -U postgres --format=custom algodit > algodit.dump
 ```
 
+### Tema
+
+**Ayarlar**'daki **Tema** kutusundan seçilir: Windows 95 ya da Klasik Mac. Hemen uygulanır, program yeniden açılınca da durur.
+
 ### Kısayollar
 
 | Tuş | Ne yapar |
@@ -248,7 +252,7 @@ crates/app     Pencere, ekranlar, menü çubuğu.
 themes/        Tema dosyaları: ham renkler ve görevleri.
 ```
 
-Yeni tema için `themes/` altına bir JSON eklenir. Pencere çerçevesi ve sayaç gibi biçime bağlı çizimler `crates/app/src/components/` içindedir.
+Yeni tema için `themes/` altına bir JSON eklenir ve `crates/app/src/theme/mod.rs` içindeki `FILES` listesine yazılır; Ayarlar'da kendiliğinden görünür. Pencere çerçevesi ve sayaç gibi biçime bağlı çizimler `crates/app/src/components/` içindedir.
 
 ```bash
 cargo test --workspace          # sayaç, mola, puan, görev, gün, şifreleme, aktivite, editör başlığı, site adı, metin ayıklama ve not biçimleri

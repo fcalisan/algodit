@@ -96,7 +96,7 @@ impl RenderOnce for Button {
                     .sunken(&roles)
                     .aria_toggled(Toggled::True)
             })
-            .focus_visible(|style| style.border_1().border_color(roles.title_to))
+            .focus_visible(|style| style.border_1().border_color(roles.accent_line))
             .map(|this| match self.on_click {
                 Some(on_click) if !self.disabled => this
                     .cursor_pointer()
