@@ -47,7 +47,7 @@ cargo install cargo-packager --locked
 cd crates/app && cargo packager --release
 ```
 
-Bildirimler için programı bu paketten aç; macOS ilk seferinde izin ister. `cargo run` ile açılan program bildirim göstermez.
+Bildirimler için programı bu paketten aç; izin ilk **Başla**'da istenir. `cargo run` ile açılan program bildirim göstermez. Mac'te bir Odak modu açıksa (Uyku, Rahatsız Etme) bildirim sessizce Bildirim Merkezi'ne düşer; görmek için Sistem Ayarları → Odak bölümünde Algodit'e izin ver.
 
 ## Yapı
 

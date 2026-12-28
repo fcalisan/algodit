@@ -410,6 +410,8 @@ impl Model {
     }
 
     fn on_round_started(&mut self, cx: &mut Context<Self>) {
+        cx.background_spawn(async { notify::request_permission() })
+            .detach();
         if let Some(active) = &self.active
             && active.focus.phase() == Phase::Focus
         {
