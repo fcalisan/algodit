@@ -25,7 +25,10 @@
 - **Başlık rengi vurgu rengi değildir.** Hedef sütun, sürükleme çizgisi ve odak çerçevesi `accent` rollerini kullanır; yoksa Klasik Mac'te beyaz üstüne beyaz kalırlar.
 - **Kit'in kipi renklerden önce değişir** (`Theme::change`), çünkü kip değişince kit bütün renklerini baştan yükler. Kip, zeminin parlaklığından seçilir.
 - **Tema `Report::Loaded` ile uygulanmaz.** Eski bir okuma yeni seçimi bir an geri alabilir; yalnızca bağlanınca ve kaydedince uygulanır.
-- **Karşıtlık (Fosfor):** normal yazıda en düşük 5,0, sekiz kategori renginde en düşük 5,4.
+- **Karşıtlık (Fosfor):** normal yazıda en düşük 5,0, notta seçili yazıda 5,4, sekiz kategori renginde en düşük 5,4.
+- **Bilinen sınır:** tema veritabanında durur. Bağlanana kadar ve "Veritabanına ulaşılamıyor" ekranında pencere Windows 95 görünür.
+- **Sürücünün `appearance` komutu sistemi taklit etmez**, kit'in renklerini doğrudan değiştirir. Program Mac'in açık/koyu görünümünü izlemez.
+- **Çok sayıda deneme aynı anda sürülünce** bazıları veritabanına bağlanamadı (`os error 57`). Üçlü dörtlü gruplarda da bir kez oldu; tek açılan programda görülmedi, nedeni bulunmadı.
 
 ## Sonrası
 
@@ -36,6 +39,6 @@ Yol haritasında madde kalmadı. Yeni aşama Fatih'e sorulur.
 - **Gerçek veritabanı:** yeni migration varsa yedeğin kopyasında programın kendisiyle denenir, tablo özetleri karşılaştırılır, Fatih'e haber verilir.
 - **Deneme** yalnızca geçici veritabanı ve geçici `HOME` ile yapılır. Fatih'in gerçek pencere başlıkları ve adresleri ekrana ya da dosyaya yazdırılmaz.
 - Sürücüde `⌘C`, `⌘X`, `⌘V`, **Kopyala** düğmesi ve `foreground on` kullanılmaz: Fatih'in panosuna ve ekranına dokunur.
-- **Uygulanan migration değiştirilmez** (0001-0006, hepsi gerçek veride).
+- **Uygulanan migration değiştirilmez** (0001-0006, hepsi gerçek veride). `sqlx` sağlama toplamına bakar ve program açılmaz. Düzeltme yeni dosyayla yapılır.
 - Commit, push, silme ve imza kimliği için önce sorulur. Commit mesajı Türkçe, Claude satırı yok.
 - Test yalnızca saf hesaplara yazılır. Ekran kodu ham renk kullanmaz (`theme::Roles`).

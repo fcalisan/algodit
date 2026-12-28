@@ -27,8 +27,6 @@ const FONTS: [&[u8]; 4] = [
     include_bytes!("../../../../assets/fonts/Arimo-Italic.ttf"),
     include_bytes!("../../../../assets/fonts/Arimo-BoldItalic.ttf"),
 ];
-/// Seçili yazının arkasındaki rengin koyuluğu.
-const SELECTION_OPACITY: f32 = 0.35;
 
 #[derive(Clone, Deserialize)]
 pub struct Font {
@@ -102,6 +100,19 @@ pub struct Roles {
     pub display_dim: Rgba,
     pub display_ground: Rgba,
     pub danger: Rgba,
+}
+
+impl Roles {
+    fn is_dark(&self) -> bool {
+        Hsla::from(self.surface).l < 0.5
+    }
+
+    /// Seçili yazının rengi. Yazının üstüne sürülür: koyu zeminde daha koyu
+    /// olursa yazı okunmaz.
+    fn text_selection(&self) -> Hsla {
+        let opacity = if self.is_dark() { 0.25 } else { 0.35 };
+        Hsla::from(self.accent_line).opacity(opacity)
+    }
 }
 
 #[derive(Clone)]
@@ -188,7 +199,7 @@ impl Skin {
             text: roles.ink.into(),
             muted: roles.ink_muted.into(),
             caret: roles.ink.into(),
-            selection: Hsla::from(roles.accent_line).opacity(SELECTION_OPACITY),
+            selection: roles.text_selection(),
             active: roles.selection.into(),
             active_text: roles.selection_ink.into(),
             link: roles.accent_line.into(),
@@ -255,7 +266,7 @@ pub fn apply(id: &str, cx: &mut App) {
 fn paint_kit(cx: &mut App) {
     let skin = cx.skin().clone();
     // Aşağıda yazılmayan renkler (kaydırma çubuğu gibi) kit'in kipinden gelir.
-    let mode = if Hsla::from(skin.roles.surface).l < 0.5 {
+    let mode = if skin.roles.is_dark() {
         ThemeMode::Dark
     } else {
         ThemeMode::Light
@@ -273,7 +284,7 @@ fn paint_kit(cx: &mut App) {
         kit.foreground = roles.ink.into();
         kit.muted_foreground = roles.ink_muted.into();
         kit.caret = roles.ink.into();
-        kit.selection = Hsla::from(roles.accent_line).opacity(SELECTION_OPACITY);
+        kit.selection = roles.text_selection();
     });
 }
 
