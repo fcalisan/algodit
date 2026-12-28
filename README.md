@@ -83,7 +83,7 @@ Her gün başağın altında üç küçük görev durur. Koşulu dolan görev ke
 - Resim eklemek için araç çubuğundaki resim düğmesine bas, `/resim` yaz, kopyaladığın resmi `⌘V` ile yapıştır ya da dosyayı notun üstüne bırak. iPhone fotoğrafları (HEIC) da olur; en çok 50 MB.
 - Resme tıklayınca araç çubuğu resmin araçlarına döner: yaslama, satıra yayma, kırpma, silme ve alt yazı. Boyutu alt köşesindeki tutamaçla değişir. Kırpma resmin aslına dokunmaz; `Kırp` düğmesine yeniden basınca tamamı görünür.
 - Resme çift tıklayınca pencereye sığan en büyük boyda açılır, kırptıysan kırpılmış haliyle. Tıklayınca ya da `Esc` ile kapanır.
-- Resimler `~/Library/Application Support/Algodit/resimler` klasöründe durur, notta yalnızca adresleri yazar. **Veritabanını yedeklerken bu klasörü de kopyala.** Nottan silinen resmin dosyası klasörde kalır.
+- Resimler `~/Library/Application Support/Algodit/resimler` klasöründe durur, notta yalnızca adresleri yazar. Nottan silinen resmin dosyası klasörde kalır.
 - Notlar veritabanında Markdown olarak durur. Art arda boş satırlar kayıtta tek boşluğa iner.
 
 ### Fikirler
@@ -139,6 +139,29 @@ Parola ve kurtarma kodu:
 - Ana parola en az 10 karakterdir. Birkaç kelimelik bir cümle, kısa ve karışık bir paroladan daha güçlüdür.
 
 Şifreleme: paroladan Argon2id ile anahtar türetilir, veriler XChaCha20-Poly1305 ile kapatılır. Veritabanını açan biri kaç kayıt olduğunu ve yaklaşık boylarını görür; başlıklar dahil içlerini göremez.
+
+### Yedek
+
+**Ayarlar**'daki **Yedek al**, veritabanını ve not resimlerini `~/Library/Application Support/Algodit/yedekler/<tarih-saat>` klasörüne kopyalar. İçinde `algodit.dump` ve `resimler` durur; yarıda kalan yedek bu adla görünmez.
+
+- **Yedek aynı bilgisayarda durur.** Disk bozulursa o da gider; klasörü ara sıra başka bir diske kopyala. Finder'da `⇧⌘G` ile adresi yazınca açılır.
+- Kasa yedekte de şifrelidir ve o günkü parola ya da kodla açılır. **Parolayı değiştirmek eski yedekleri korumaz:** eski parolayı bilen, eski yedeği açabilir.
+- Eski yedekler kendiliğinden silinmez.
+
+Geri yüklemek için yedeği boş bir veritabanına aç. Araçlar PostgreSQL'in `bin` klasöründedir:
+
+```bash
+createdb -h 127.0.0.1 -U postgres algodit_geri
+pg_restore -h 127.0.0.1 -U postgres -d algodit_geri algodit.dump
+```
+
+Sonra `config.toml` içindeki adresin sonunu `algodit_geri` yap ve yedekteki `resimler` klasörünü eski yerine koy.
+
+PostgreSQL Docker'daysa düğme `pg_dump`'ı bulamaz. O zaman dökümü bu komutla al, `resimler` klasörünü de kendin kopyala:
+
+```bash
+docker compose exec -T postgres pg_dump -U postgres --format=custom algodit > algodit.dump
+```
 
 ### Kısayollar
 

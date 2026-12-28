@@ -1,8 +1,8 @@
 # Sıradaki adım: Aşama 5, Kasa
 
-**Buradan başla:** [Adım 4](#adım-4-yedek-düğmesi). Fatih planı ve aşağıdaki seçimleri 28 Aralık 2026'da onayladı.
+**Buradan başla:** [Adım 5](#adım-5-kapanış). Fatih planı ve aşağıdaki seçimleri 28 Aralık 2026'da onayladı.
 
-**Durum (28 Aralık 2026):** Aşama 1, 2, 3 ve 4 bitti (`a9b498e`). Aşama 5'te Adım 1 (kasa kurulur ve açılır), Adım 2 (kayıtlar) ve Adım 3 (kendini koruma) bitti. Hiçbir şey push edilmedi.
+**Durum (28 Aralık 2026):** Aşama 1, 2, 3 ve 4 bitti (`a9b498e`). Aşama 5'te Adım 1 (kasa kurulur ve açılır), Adım 2 (kayıtlar), Adım 3 (kendini koruma) ve Adım 4 (yedek düğmesi) bitti. Hiçbir şey push edilmedi.
 
 **Süre:** toplam 55-80 dakika Claude çalışması. Aşama 4'te her adım 13-15 dakika sürdü, tahmin ona göre. Fatih'in deneme zamanı buna dahil değil.
 
@@ -11,10 +11,10 @@
 | 1. Kasa kurulur ve açılır ✓ | Ana parola, kurtarma kodu, elle kilitleme | 15-20 dk |
 | 2. Kayıtlar ✓ | Giriş, Kişi ve Not kayıtları; gizli satır; süzme | 15-20 dk |
 | 3. Kendini koruma ✓ | Kendiliğinden kilit, panodan silme | 10-15 dk |
-| 4. Yedek düğmesi | Tek tıkla veritabanı ve resim yedeği | 5-10 dk |
+| 4. Yedek düğmesi ✓ | Tek tıkla veritabanı ve resim yedeği | 5-10 dk |
 | 5. Kapanış | README, ekran görüntüleri, paket | 10-15 dk |
 
-Her adım çalışan bir programla biter ve ayrı commit olur. README aynı commit'te güncellenir: her adımın altında ne yazılacağı var. Adım 4 atlanabilir. **Paket Adım 3 bitmeden yapılmaz:** kilitsiz kasaya gerçek parola girmesin.
+Her adım çalışan bir programla biter ve ayrı commit olur. README aynı commit'te güncellenir: her adımın altında ne yazılacağı var. **Paket Adım 3 bitmeden yapılmaz:** kilitsiz kasaya gerçek parola girmesin.
 
 ## Fatih ne istemişti
 
@@ -104,7 +104,7 @@ CREATE TABLE vault_items (
 - Kilitlenince süzme kutusu silinir (`sync_vault`), açık kayıt penceresi de kapanmalı (`sync_record`). İkincisi Adım 3'te denendi.
 - Kod: `vault/record.rs` (çekirdek), `model/records.rs`, `screens/records.rs`.
 
-**Denenmeyen, Fatih elle dener:** nota resim yapıştırma ve sürükleme ("Kasaya resim eklenemez" yazmalı), **Kopyala** düğmesi. Sürücü bunları yapamaz.
+**Fatih elle denedi, sonuç olumlu (28 Aralık 2026):** nota resim yapıştırma ve sürükleme ("Kasaya resim eklenemez" yazmalı), **Kopyala** düğmesi. Sürücü bunları yapamaz.
 
 **Kayıt** (şifrenin içinde JSON): başlık, satırlar (ad, değer, gizli mi), not (Markdown). Yeni alan `#[serde(default)]` ile eklenir, migration gerekmez.
 
@@ -148,7 +148,7 @@ CREATE TABLE vault_items (
 - Pano kodu ayrı bir deneme panosunda denendi, gerçek panoya dokunulmadı.
 - Korumalı pano editörün biçim işaretini taşımaz. Editör son kopyaladığını hatırlar: kalın yazı aynı nota kalın, başka nota yıldızlarıyla yapışır.
 
-**Denenmeyen, Fatih elle dener:** **Kopyala** ve 30 saniye, satırda ve notta `⌘C` ile `⌘X`, notta kalın yazıyı kesip yapıştırma, sağ tıkla kopyalama, bilgisayarı gerçekten uyutma.
+**Fatih elle denedi, sonuç olumlu (28 Aralık 2026):** **Kopyala** ve 30 saniye, satırda ve notta `⌘C` ile `⌘X`, notta kalın yazıyı kesip yapıştırma, sağ tıkla kopyalama, bilgisayarı gerçekten uyutma.
 
 **Kilit:** tek yer `Model::lock_vault`. Önce bekleyen yazılar kaydedilir, sonra anahtar ve kayıtlar bellekten silinir (`zeroize`). Editörün ve kutuların kendi belleği bırakılır ama üstüne yazılmaz, bunu değiştiremiyoruz. `Shell` kilidi görünce açık kayıt penceresini ve süzme kutusunu kapatır.
 
@@ -163,7 +163,7 @@ Kilitleyenler: **Kilitle** düğmesi, 5 dakika, uyku (`cx.on_system_sleep`), pen
 - Yazı panoya **ilk seferde** korumalı yazılmalı. Önce düz yazıp sonra düzeltmek işe yaramaz, pano geçmişi tutan program ilkini görmüş olur.
 - **Not:** editör panoya üç yerde yazıyor: `copy_selection` içinde iki, `copy_code_block` içinde bir. Üçü de programın verdiği yazıcıdan geçer; kasa korumalı olanı, iş ve fikir şimdikini verir. Fark `crates/editor/src/lib.rs` başına yazılır.
 - **Kopyala düğmesi:** korumalı yazıcıya bağlı (`Model::copy_secret`). Basınca pencerenin altında kopyalandığı ve 30 saniyede silineceği yazar.
-- **Satırlar:** noktalı satır zaten kopyalanmıyor. Açık satırda kutunun `Copy` ve `Cut` eylemleri kasa penceresinde önce yakalanır (`capture_action`), seçili yazı korumalı yazılır. **Denenmedi.**
+- **Satırlar:** noktalı satır zaten kopyalanmıyor. Açık satırda kutunun `Copy` ve `Cut` eylemleri kasa penceresinde önce yakalanır (`capture_action`), seçili yazı korumalı yazılır.
 
 **Kaynaktan doğrulananlar (GPUI 0.3.0, `gpui-base` 1.1.0):**
 - `capture_action` içinde `cx.stop_propagation()` şart: yoksa kutunun kendi `copy`'si de çalışır, `clearContents` ile korumalı yazıyı ezer ve 30 saniyelik silme hiç çalışmaz.
@@ -179,6 +179,16 @@ Kilitleyenler: **Kilitle** düğmesi, 5 dakika, uyku (`cx.on_system_sleep`), pen
 **README:** ne zaman kilitlendiği, panonun 30 saniyede boşaldığı, kasa açıkken bilgisayarı ele geçiren bir programa karşı korumadığı.
 
 ## Adım 4: Yedek düğmesi
+
+**Durum:** bitti, geçici veritabanında denendi. Yedek boş veritabanına yüklendi: 18 tablonun hepsi satır satır aynı, kasa parolayla açılıyor. Plana eklenenler:
+- Yedek, bekleyen yazılar kaydedildikten sonra ayrı görevde alınır; kayıt sırasını tutmaz. Yedek sürerken çıkınca yazılanlar kaybolmaz.
+- Önce veritabanı, sonra resimler kopyalanır: dökümdeki her notun resmi kopyada da olur.
+- Parola `pg_dump`'a ortam değişkeniyle gider, komut satırında görünmez.
+- Aynı saniyedeki ikinci tıklama yeni yedek almaz.
+- `pg_config` yalnızca yetkili (superuser) kullanıcıya açıktır; değilse düğme sunucunun hatasını yazar.
+- Kod: `core/src/backup.rs`, `model/backup.rs`, düğme `screens/settings.rs` içinde.
+
+**Denenmeyen:** gerçek Docker. Yerine sunucunun Mac'te olmayan bir klasör söylemesi denendi. README'deki `docker compose` komutu çalıştırılmadı.
 
 Ayarlar'da **Yedek al**: `~/Library/Application Support/Algodit/yedekler/<tarih-saat>/` içine `algodit.dump` ve `resimler` kopyası yazar, sonunda yeri söyler.
 

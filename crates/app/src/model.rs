@@ -3,6 +3,7 @@
 //! Ekranlar bu modeli okur ve yöntemlerini çağırır. Model değişiklikleri
 //! veritabanı sırasına yazar; ekran hiçbir zaman veritabanını beklemez.
 
+mod backup;
 mod board;
 mod guard;
 mod records;
@@ -31,6 +32,7 @@ use crate::platform::{activity::KeepAwake, notify};
 
 use guard::Guard;
 
+pub use backup::Backup;
 pub use board::TypedKey;
 pub use vault::{Vault, VaultView};
 
@@ -85,7 +87,11 @@ pub struct Model {
     guard: Guard,
     /// `⌃⌥F` kurulamadıysa nedeni.
     pub hotkey_problem: Option<SharedString>,
+    /// Son yedek. Program açıldığından beri alınmadıysa boştur.
+    pub backup: Option<Backup>,
     day: jiff::civil::Date,
+    /// Yedek için; değişiklikler `jobs` sırasından geçer.
+    pool: Option<db::Pool>,
     jobs: Option<Sender<Job>>,
     ticker: Option<Task<()>>,
     keep_awake: Option<KeepAwake>,
@@ -111,7 +117,9 @@ impl Model {
             vault: Vault::default(),
             guard: Guard::default(),
             hotkey_problem: None,
+            backup: None,
             day: today(),
+            pool: None,
             jobs: None,
             ticker: None,
             keep_awake: None,
@@ -158,6 +166,7 @@ impl Model {
         });
         let (jobs, job_queue) = unbounded();
         let (reports, report_queue) = unbounded();
+        self.pool = Some(pool.clone());
         let writer =
             cx.background_spawn(write_loop(Recorder::new(pool, session), job_queue, reports));
         let reader = cx.spawn(async move |this, cx| {

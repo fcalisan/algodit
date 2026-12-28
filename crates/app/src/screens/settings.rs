@@ -1,5 +1,7 @@
 //! Ayarlar: günlük hedef, mola oranı, puan oranı ve ritimler.
 
+use std::{env, path::Path};
+
 use algodit_core::{db::board::Edit, settings::Settings};
 use gpui_kit::{
     AppContext as _, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _,
@@ -13,7 +15,7 @@ use crate::{
         dropdown::dropdown,
         window_frame::small_close,
     },
-    model::Model,
+    model::{Backup, Model},
     screens::Shell,
     theme::{ActiveSkin as _, TAG_NAMES},
 };
@@ -117,7 +119,14 @@ impl Shell {
                     .child(self.score_group(cx))
                     .child(self.rhythm_group(cx)),
             )
-            .child(self.category_group(cx))
+            .child(
+                div()
+                    .flex()
+                    .items_start()
+                    .gap(gap)
+                    .child(self.category_group(cx))
+                    .child(self.backup_group(cx)),
+            )
             .when_some(self.settings.message.clone(), |this, message| {
                 this.child(message)
             })
@@ -197,7 +206,8 @@ impl Shell {
         .tagged(colors)
         .selected(Some(self.settings.color));
         group("Kategoriler", cx)
-            .flex_none()
+            .flex_1()
+            .min_w_0()
             .child(div().flex().flex_wrap().gap(cx.skin().gap()).children(rows))
             .child(
                 div()
@@ -216,6 +226,43 @@ impl Shell {
                         },
                     ))),
             )
+    }
+
+    fn backup_group(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let backup = &self.model.read(cx).backup;
+        let running = matches!(backup, Some(Backup::Running));
+        let roles = cx.skin().roles;
+        let result = match backup {
+            Some(Backup::Taken(folder)) => {
+                Some(div().child(format!("Yedek alındı: {}", short(folder))))
+            }
+            Some(Backup::Failed(reason)) => Some(
+                div()
+                    .text_color(roles.danger)
+                    .child(format!("Yedek alınamadı: {reason}")),
+            ),
+            _ => None,
+        };
+        let model = self.model.clone();
+        let label = if running {
+            "Yedek alınıyor…"
+        } else {
+            "Yedek al"
+        };
+        group("Yedek", cx)
+            .flex_1()
+            .min_w_0()
+            .child("Veritabanı ve resimler kopyalanır. Kasa şifreli kalır.")
+            .child(
+                div().flex().justify_end().child(
+                    button("yedek-al", label)
+                        .disabled(running)
+                        .on_click(move |_, _, cx| {
+                            model.update(cx, |model, cx| model.take_backup(cx));
+                        }),
+                ),
+            )
+            .children(result)
     }
 
     fn add_category(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -281,5 +328,13 @@ impl Shell {
                     })),
                 ),
         )
+    }
+}
+
+/// Ev klasörünü `~` ile kısaltır.
+fn short(path: &Path) -> String {
+    match env::home_dir().and_then(|home| path.strip_prefix(home).ok().map(Path::to_owned)) {
+        Some(rest) => format!("~/{}", rest.display()),
+        None => path.display().to_string(),
     }
 }

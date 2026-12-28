@@ -1,5 +1,6 @@
 //! İş kuralları ve veritabanı. Arayüzü bilmez.
 
+pub mod backup;
 pub mod challenge;
 pub mod config;
 pub mod day;

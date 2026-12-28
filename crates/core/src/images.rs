@@ -60,6 +60,23 @@ pub fn path(src: &str) -> Option<PathBuf> {
     Some(folder().ok()?.join(name))
 }
 
+/// Bütün resimleri `to` klasörüne kopyalar. Yazılması sürenler alınmaz.
+pub(crate) fn copy_all(to: &Path) -> io::Result<()> {
+    fs::create_dir_all(to)?;
+    let folder = folder()?;
+    if !folder.exists() {
+        return Ok(());
+    }
+    for entry in fs::read_dir(folder)? {
+        let entry = entry?;
+        let path = entry.path();
+        if path.is_file() && path.extension().is_none_or(|kind| kind != "yarim") {
+            fs::copy(&path, to.join(entry.file_name()))?;
+        }
+    }
+    Ok(())
+}
+
 fn folder() -> io::Result<PathBuf> {
     Ok(config::path()?.with_file_name("resimler"))
 }
