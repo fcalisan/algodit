@@ -1,6 +1,7 @@
 //! Pencerenin içeriği: sekmeler ve seçili ekran.
 
 mod board;
+mod capture;
 mod connection;
 mod detail;
 mod focus;
@@ -24,9 +25,11 @@ use crate::{
         window_frame::{status_bar, tab, tab_page, window_frame},
     },
     model::{Connection, Model, today},
-    platform::window::in_main_window,
+    platform::window::{in_main_window, open_capture_window},
     screens::{board::BoardState, ideas::IdeasState, overlay::Overlay, settings::SettingsForm},
 };
+
+pub use capture::Capture;
 
 actions!(
     algodit,
@@ -34,6 +37,7 @@ actions!(
         Quit,
         CloseWindow,
         NewTask,
+        CaptureIdea,
         ShowToday,
         ShowBoard,
         ShowFocus,
@@ -76,6 +80,8 @@ pub fn bind_keys(cx: &mut App) {
         KeyBinding::new("cmd-q", Quit, None),
         KeyBinding::new("cmd-w", CloseWindow, None),
         KeyBinding::new("cmd-n", NewTask, None),
+        // Program öndeyken sistem kısayolu kurulamamışsa da çalışır.
+        KeyBinding::new("ctrl-alt-f", CaptureIdea, None),
         KeyBinding::new("cmd-1", ShowToday, None),
         KeyBinding::new("cmd-2", ShowBoard, None),
         KeyBinding::new("cmd-3", ShowFocus, None),
@@ -88,6 +94,9 @@ pub fn bind_keys(cx: &mut App) {
     // Odaktaki öğe ekrandan kalksa da çalışsınlar diye uygulama genelindedir.
     cx.on_action(|_: &Quit, cx| cx.quit());
     cx.on_action(|_: &CloseWindow, cx| in_main_window(cx, |_, window, _| window.remove_window()));
+    cx.on_action(|_: &CaptureIdea, cx| {
+        in_main_window(cx, |shell, _, cx| open_capture_window(&shell.model, cx));
+    });
     cx.on_action(|_: &ShowToday, cx| show_screen(Screen::Today, cx));
     cx.on_action(|_: &ShowBoard, cx| show_screen(Screen::Board, cx));
     cx.on_action(|_: &ShowFocus, cx| show_screen(Screen::Focus, cx));
@@ -142,7 +151,9 @@ impl Shell {
     pub fn new(model: Entity<Model>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let quick_add = cx.new(|cx| InputState::new(window, cx).placeholder("Rapor yaz 40dk"));
         let add_card = cx.new(|cx| InputState::new(window, cx).placeholder("Rapor yaz 40dk"));
-        let add_idea = cx.new(|cx| InputState::new(window, cx).placeholder("Aklına ne geldi?"));
+        let add_idea = cx.new(|cx| {
+            InputState::new(window, cx).placeholder("Aklına ne geldi? Başka programdayken: ⌃⌥F")
+        });
         let extra_minutes = cx.new(|cx| InputState::new(window, cx).default_value("15"));
         let settings = SettingsForm::new(window, cx);
 

@@ -70,6 +70,8 @@ Pencereyi kapatınca sayaç menü çubuğunda sürer. Program kapanırsa oturum 
 
 Aklına geleni **Fikirler** ekranına yazıp `Enter`'a basarsın, sonra detaylandırırsın. Fikre çift tıklayınca notu ve projeleri açılır; not, iş detayındaki editörün aynısıdır.
 
+**Başka bir programdayken** `⌃⌥F`'ye bas: farenin olduğu ekranda tek satırlık bir pencere açılır. Yazıp `Enter`'a basınca fikir kaydedilir, pencere kapanır ve klavye önceki programa döner; `Esc` vazgeçer. Algodit'in penceresi kapalıyken de çalışır, programın açık olması yeterlidir. Veritabanına ulaşılamıyorsa pencere kapanmaz, yazın durur.
+
 **İşe çevir** fikri listeden kaldırır, notuyla birlikte iş yapar. Başlık hızlı ekleme satırı gibi okunur: `Rapor yaz 40dk` adlı fikir 40 dakikalık iş olur.
 
 - Fikir tek projeye bağlıysa iş o projenin ilk sütununa, değilse **Bugün**'e gider. Nereye gideceği düğmelerin yanında yazar.
@@ -80,6 +82,7 @@ Aklına geleni **Fikirler** ekranına yazıp `Enter`'a basarsın, sonra detaylan
 | Tuş | Ne yapar |
 |---|---|
 | `⌘1` `⌘2` `⌘3` `⌘4` `⌘5` | Bugün, Board, Odak, Fikirler, Ayarlar |
+| `⌃⌥F` | Her programdayken hızlı fikir |
 | `⌘N` | Yeni iş; Fikirler'de yeni fikir |
 | `⌘I` | Seçili işin ya da fikrin detayı; not yazarken eğik yazı |
 | `⌘B` `⌘U` `⌘⇧X` `⌘E` | Notta kalın, altı çizili, üstü çizili, kod |
@@ -90,6 +93,8 @@ Aklına geleni **Fikirler** ekranına yazıp `Enter`'a basarsın, sonra detaylan
 | Ok tuşları, `Enter`, `Boşluk` | Seç, başlat, bitir; Fikirler'de `Enter` fikri açar |
 | `Esc` | Açık pencereyi kapat |
 | `⌘W`, `⌘Q` | Pencereyi kapat, çık |
+
+`⌃⌥F` başka bir programdaysa **Ayarlar**'da uyarı çıkar; kısayol o zaman yalnızca Algodit öndeyken çalışır.
 
 ## Kurulum
 

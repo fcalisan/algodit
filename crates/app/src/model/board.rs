@@ -13,7 +13,7 @@ use algodit_core::{
 };
 use gpui_kit::Context;
 
-use super::{Model, today};
+use super::{Connection, Model, today};
 
 /// Yazarken her harf kaydedilmez; bu kadar durunca kaydedilir.
 const TYPING_PAUSE: Duration = Duration::from_millis(600);
@@ -38,6 +38,21 @@ impl Model {
     /// Notu `id` fikrine ait olarak okunduysa döner.
     pub fn open_idea(&self, id: i64) -> Option<&OpenIdea> {
         self.data.idea.as_ref().filter(|idea| idea.id == id)
+    }
+
+    /// Bağlantı yoksa `false` döner ve yeniden bağlanmayı dener; yazı kutuda kalmalıdır.
+    pub fn add_idea(&mut self, title: String, cx: &mut Context<Self>) -> bool {
+        match self.connection {
+            Connection::Ready => {
+                self.edit(Edit::Idea(IdeaEdit::Add(title)));
+                true
+            }
+            Connection::Connecting => false,
+            Connection::Failed(_) => {
+                self.connect(cx);
+                false
+            }
+        }
     }
 
     /// `title` hızlı ekleme satırı gibi okunur: `Rapor yaz 40dk` süresiyle iş

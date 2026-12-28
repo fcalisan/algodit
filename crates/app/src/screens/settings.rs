@@ -121,6 +121,7 @@ impl Shell {
             .when_some(self.settings.message.clone(), |this, message| {
                 this.child(message)
             })
+            .children(self.model.read(cx).hotkey_problem.clone())
     }
 
     fn score_group(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {

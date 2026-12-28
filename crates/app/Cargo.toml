@@ -12,6 +12,7 @@ driver = ["gpui-kit/driver"]
 [dependencies]
 algodit-core = { path = "../core" }
 algodit-editor = { path = "../editor" }
+global-hotkey = "0.11"
 gpui-kit = "=1.1.0"
 jiff = "1.1.1"
 serde = { version = "1.0.230", features = ["derive"] }
@@ -22,8 +23,8 @@ tray-icon = { version = "0.29", default-features = false }
 [target.'cfg(target_os = "macos")'.dependencies]
 block2 = "0.6"
 objc2 = "0.6"
-objc2-app-kit = { version = "0.3", features = ["NSWindow", "NSView", "NSResponder"] }
-objc2-foundation = { version = "0.3", features = ["NSBundle", "NSError", "NSProcessInfo", "NSString"] }
+objc2-app-kit = { version = "0.3", features = ["NSEvent", "NSResponder", "NSScreen", "NSView", "NSWindow"] }
+objc2-foundation = { version = "0.3", features = ["NSBundle", "NSDictionary", "NSError", "NSGeometry", "NSProcessInfo", "NSString", "NSValue"] }
 objc2-user-notifications = { version = "0.3", default-features = false, features = ["std", "block2", "UNUserNotificationCenter"] }
 raw-window-handle = "0.6"
 

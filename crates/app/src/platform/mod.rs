@@ -1,6 +1,12 @@
 //! macOS'a özgü parçalar.
 
 pub mod activity;
+pub mod hotkey;
 pub mod notify;
 pub mod tray;
 pub mod window;
+
+/// Pencere bir betikle mi sürülüyor? Öyleyse çalışan kişinin klavyesine dokunulmaz.
+pub fn is_driven() -> bool {
+    cfg!(feature = "driver") && std::env::var_os("GPUI_KIT_DRIVER").is_some()
+}

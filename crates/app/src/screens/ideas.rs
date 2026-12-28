@@ -89,12 +89,11 @@ impl Shell {
         if title.is_empty() {
             return;
         }
-        self.model.update(cx, |model, _| {
-            model.edit(Edit::Idea(IdeaEdit::Add(title)));
-        });
-        self.ideas
-            .add
-            .update(cx, |input, cx| input.set_value("", window, cx));
+        if self.model.update(cx, |model, cx| model.add_idea(title, cx)) {
+            self.ideas
+                .add
+                .update(cx, |input, cx| input.set_value("", window, cx));
+        }
     }
 
     /// Fikri siler; notu varsa önce sorar.

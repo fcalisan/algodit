@@ -67,6 +67,8 @@ pub struct Model {
     pub active: Option<Active>,
     /// Son kayıt hatası. Kayıt başarılı olunca silinir.
     pub error: Option<SharedString>,
+    /// `⌃⌥F` kurulamadıysa nedeni.
+    pub hotkey_problem: Option<SharedString>,
     day: jiff::civil::Date,
     jobs: Option<Sender<Job>>,
     ticker: Option<Task<()>>,
@@ -85,6 +87,7 @@ impl Model {
             data: Snapshot::default(),
             active: None,
             error: None,
+            hotkey_problem: None,
             day: today(),
             jobs: None,
             ticker: None,

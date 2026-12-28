@@ -10,13 +10,14 @@ use gpui_kit::{App, AppContext as _, Entity, Global, Menu, MenuItem};
 
 use crate::{
     model::Model,
-    platform::{tray::Tray, window::open_main_window},
+    platform::{hotkey::Hotkey, is_driven, tray::Tray, window::open_main_window},
 };
 
 /// Pencere kapansa da yaşayan parçalar.
 struct Running {
     model: Entity<Model>,
     _tray: Option<Tray>,
+    _hotkey: Option<Hotkey>,
 }
 
 impl Global for Running {}
@@ -47,9 +48,21 @@ fn main() {
         let tray = Tray::install(&model, cx)
             .inspect_err(|error| eprintln!("menü çubuğu simgesi eklenemedi: {error}"))
             .ok();
+        let hotkey = (!is_driven()).then(|| Hotkey::install(&model, cx));
+        let hotkey = hotkey.and_then(|installed| {
+            installed
+                .inspect_err(|error| {
+                    eprintln!("hızlı yakalama kısayolu kurulamadı: {error}");
+                    let problem = "⌃⌥F kurulamadı; başka bir program kullanıyor olabilir. \
+                                   Kısayol yalnızca Algodit öndeyken çalışır.";
+                    model.update(cx, |model, _| model.hotkey_problem = Some(problem.into()));
+                })
+                .ok()
+        });
         cx.set_global(Running {
             model: model.clone(),
             _tray: tray,
+            _hotkey: hotkey,
         });
         open_main_window(&model, cx);
     });

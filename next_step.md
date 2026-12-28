@@ -1,15 +1,15 @@
 # Sıradaki adım: Aşama 4, Fikir bulutu ve challenge
 
-**Buradan başla:** [Adım 2: Hızlı yakalama](#adım-2-hızlı-yakalama), önce oradaki 5 dakikalık deneme.
+**Buradan başla:** [Adım 3: Günün görevleri](#adım-3-günün-görevleri).
 
-**Durum (28 Aralık 2026):** Aşama 1, 2 ve 3 bitti. Aşama 4'te Adım 1 (Fikirler) bitti, gerçek pencerede denendi. Hiçbir şey push edilmedi, yeni paket yapılmadı.
+**Durum (28 Aralık 2026):** Aşama 1, 2 ve 3 bitti. Aşama 4'te Adım 1 (Fikirler, `fcf4824`) ve Adım 2 (Hızlı yakalama) bitti. Hiçbir şey push edilmedi, yeni paket yapılmadı.
 
 **Süre:** toplam 45-75 dakika Claude çalışması, kaba tahmin. Fatih'in deneme ve karar zamanı buna dahil değil.
 
 | Adım | Sonunda ne çalışır | Süre |
 |---|---|---|
 | 1. Fikirler ✓ | Fikir yazılır, notu tutulur, projeye bağlanır, işe çevrilir | 15-25 dk |
-| 2. Hızlı yakalama | Başka programdayken kısayolla fikir yazılır | 10-15 dk |
+| 2. Hızlı yakalama ✓ | Başka programdayken kısayolla fikir yazılır | 10-15 dk |
 | 3. Günün görevleri | Her gün 3 küçük görev, bitince bonus puan | 10-15 dk |
 | 4. `⌘O` arama | İş, fikir ve proje tek kutudan bulunur | 5-10 dk |
 | 5. Kapanış | README, ekran görüntüleri, paket | 5-10 dk |
@@ -85,9 +85,11 @@ CREATE INDEX idea_links_task ON idea_links (task_id);
 
 ## Adım 2: Hızlı yakalama
 
+**Durum:** bitti. Fatih 28 Aralık 2026'da elle denedi, çalışıyor. Sürücüde pencere panel değil normal açılır ve sistem kısayolu kaydedilmez (`platform::is_driven`), Fatih'in klavyesini almasın diye; orada `key ctrl-alt-f` ile açılır.
+
 Kısayol → ekranın ortasında tek satırlık küçük pencere → `Enter` kaydeder ve kapanır, `Esc` vazgeçer. Ana pencere kapalıyken de çalışır.
 
-**Önce 5 dakikalık deneme.** Riskli kısım burası ve henüz çalıştırılmadı:
+**Yazmadan önceki riskler** (Fatih'in denemesinde sorun çıkmadı; paketlenmiş programda henüz denenmedi):
 - `global-hotkey = "0.11"` (`tray-icon` ile aynı ekip). Kaynağında normal tuşlar `RegisterEventHotKey` ile kaydediliyor. Bunun Erişilebilirlik izni istememesi bekleniyor. Ana iş parçacığında, `Tray::install` gibi kurulmalı.
 - Pencere `WindowKind::PopUp`. GPUI bunu programı öne getirmeyen panel olarak açıyor. Klavyeyi alıp almadığı ve kapanınca önceki programa dönüp dönmediği denenmeli. Olmazsa pencere normal açılır, program öne gelir.
 - Kısayol harfe değil tuşun klavyedeki yerine bağlanıyor. Fatih'in Türkçe klavyesinde doğru tuşta çalıştığı denenmeli.
