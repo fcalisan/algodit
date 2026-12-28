@@ -15,7 +15,7 @@ use super::{
     search::{self, Found, Search},
     settings,
     tasks::{self, RhythmRow, TaskRow},
-    vault,
+    vault::{self, SealedRecord},
 };
 use crate::{settings::Settings, task::Draft, vault::Locks};
 
@@ -184,6 +184,12 @@ impl Recorder {
                 None => Ok(()),
             },
         }
+    }
+
+    /// Kasanın kayıtları `Snapshot` içinde gelmez: yazarken dönen eski hâl
+    /// yenisinin üstüne geçerdi.
+    pub async fn vault_records(&self) -> Result<Vec<SealedRecord>, Error> {
+        vault::records(&self.pool).await
     }
 
     pub async fn snapshot(&self) -> Result<Snapshot, Error> {

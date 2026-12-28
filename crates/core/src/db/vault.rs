@@ -14,7 +14,16 @@ pub enum VaultEdit {
     Create(Locks),
     SetPassword(Lock),
     SetRecovery(Lock),
+    /// Kayıt yeniyse ekler, değilse yerine yazar.
+    Save {
+        id: i64,
+        sealed: Vec<u8>,
+    },
+    Delete(i64),
 }
+
+/// Kapalı bir kayıt: numarası ve şifreli hâli.
+pub type SealedRecord = (i64, Vec<u8>);
 
 #[derive(FromRow)]
 struct Row {
@@ -46,6 +55,13 @@ pub async fn locks(pool: &PgPool) -> Result<Option<Locks>, Error> {
     Ok(both.map(|(password, recovery)| Locks { password, recovery }))
 }
 
+/// Bütün kayıtlar. Kasa açılırken bir kez okunur.
+pub(super) async fn records(pool: &PgPool) -> Result<Vec<SealedRecord>, Error> {
+    sqlx::query_as("SELECT id, sealed FROM vault_items")
+        .fetch_all(pool)
+        .await
+}
+
 impl VaultEdit {
     pub(super) async fn apply(&self, pool: &PgPool) -> Result<(), Error> {
         match self {
@@ -57,6 +73,14 @@ impl VaultEdit {
             }
             Self::SetPassword(lock) => replace(pool, PASSWORD, lock).await,
             Self::SetRecovery(lock) => replace(pool, RECOVERY, lock).await,
+            Self::Save { id, sealed } => run!(
+                pool,
+                "INSERT INTO vault_items (id, sealed) VALUES ($1, $2)
+                 ON CONFLICT (id) DO UPDATE SET sealed = excluded.sealed",
+                id,
+                sealed,
+            ),
+            Self::Delete(id) => run!(pool, "DELETE FROM vault_items WHERE id = $1", id),
         }
     }
 }

@@ -186,10 +186,11 @@ fn groups() -> [Vec<Tool>; 3] {
     ]
 }
 
-/// İmlecin durduğu yerde açık olan biçimlerin düğmesi basılı durur.
+/// İmlecin durduğu yerde açık olan biçimlerin düğmesi basılı durur. `add_image`
+/// verilmezse resim düğmesi çizilmez.
 pub fn note_toolbar(
     editor: &Entity<EditorView>,
-    add_image: impl Fn(&(), &mut Window, &mut App) + 'static,
+    add_image: Option<impl Fn(&(), &mut Window, &mut App) + 'static>,
     cx: &App,
 ) -> AnyElement {
     let groups = groups().map(|tools| {
@@ -200,16 +201,16 @@ pub fn note_toolbar(
         )
     });
     let ink = cx.skin().roles.ink;
-    let image = tool_button(
-        "resim-ekle",
-        ("Resim ekle", ""),
-        pattern(&IMAGE, ink),
-        false,
-        cx,
-        move |window, cx| {
-            add_image(&(), window, cx);
-        },
-    );
+    let image = add_image.map(|add_image| {
+        tool_button(
+            "resim-ekle",
+            ("Resim ekle", ""),
+            pattern(&IMAGE, ink),
+            false,
+            cx,
+            move |window, cx| add_image(&(), window, cx),
+        )
+    });
     div()
         .id("not-araclari")
         .role(Role::Toolbar)
@@ -220,7 +221,7 @@ pub fn note_toolbar(
         .items_center()
         .gap(px(8.))
         .children(groups)
-        .child(image)
+        .children(image)
         .into_any_element()
 }
 

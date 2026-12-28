@@ -9,12 +9,13 @@ mod ideas;
 mod note_images;
 mod overlay;
 mod project;
+mod records;
 mod search;
 mod settings;
 mod today;
 mod vault;
 
-use algodit_core::{day::format_day, focus::Phase};
+use algodit_core::{day::format_day, focus::Phase, vault::Template};
 use gpui_kit::{
     AnyElement, App, AppContext as _, Context, Entity, FocusHandle, IntoElement, KeyBinding,
     ParentElement as _, Render, ScrollHandle, SharedString, Subscription, Window, actions,
@@ -29,8 +30,8 @@ use crate::{
     model::{Connection, Model, today},
     platform::window::{in_main_window, open_capture_window},
     screens::{
-        board::BoardState, ideas::IdeasState, overlay::Overlay, settings::SettingsForm,
-        vault::VaultForm,
+        board::BoardState, ideas::IdeasState, overlay::Overlay, records::RecordsState,
+        settings::SettingsForm, vault::VaultForm,
     },
 };
 
@@ -76,6 +77,7 @@ pub struct Shell {
     board: BoardState,
     ideas: IdeasState,
     vault: VaultForm,
+    records: RecordsState,
     overlay: Option<Overlay>,
     overlay_focus: FocusHandle,
     extra_minutes: Entity<InputState>,
@@ -138,12 +140,18 @@ pub fn bind_keys(cx: &mut App) {
                 Screen::Ideas if let Some(id) = shell.ideas.selected => {
                     shell.open_idea(id, window, cx);
                 }
+                Screen::Vault if let Some(id) = shell.picked_record(cx) => {
+                    shell.open_record(id, window, cx);
+                }
                 _ => {}
             }
         });
     });
     cx.on_action(|_: &NewTask, cx| {
         in_main_window(cx, |shell, window, cx| {
+            if shell.screen == Screen::Vault {
+                return shell.new_record(Template::Login, window, cx);
+            }
             let on_board = shell.screen == Screen::Board && shell.model.read(cx).board().is_some();
             let (screen, input) = if shell.screen == Screen::Ideas {
                 (Screen::Ideas, shell.ideas.add.clone())
@@ -172,6 +180,7 @@ impl Shell {
         let extra_minutes = cx.new(|cx| InputState::new(window, cx).default_value("15"));
         let settings = SettingsForm::new(window, cx);
         let vault = VaultForm::new(window, cx);
+        let records = RecordsState::new(window, cx);
 
         let subscriptions = vec![
             cx.observe_in(&model, window, Self::on_model_changed),
@@ -218,6 +227,7 @@ impl Shell {
             board: BoardState::new(add_card, cx.focus_handle()),
             ideas: IdeasState::new(add_idea, cx.focus_handle()),
             vault,
+            records,
             overlay: None,
             overlay_focus: cx.focus_handle(),
             extra_minutes,
@@ -262,6 +272,7 @@ impl Shell {
         }
         self.settings.sync(&self.model, window, cx);
         self.sync_vault(window, cx);
+        self.sync_records(cx);
         self.sync_overlay(window, cx);
         cx.notify();
     }

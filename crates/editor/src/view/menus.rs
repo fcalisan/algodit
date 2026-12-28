@@ -49,6 +49,7 @@ impl EditorView {
         let query = plain(&self.slash_query().unwrap_or_default());
         SLASH_COMMANDS
             .iter()
+            .filter(|(_, command)| self.offers_images || *command != BlockCommand::Image)
             .map(|(keywords, command)| (keywords, self.labels.command(*command), *command))
             .filter(|(keywords, label, _)| {
                 plain(label).contains(&query) || keywords.contains(query.as_str())

@@ -1,8 +1,10 @@
-//! Kasanın şifrelemesi. Veritabanını ve ekranı bilmez.
+//! Kasanın şifrelemesi ve kayıtları. Veritabanını ve ekranı bilmez.
 //!
 //! Kayıtları rastgele bir kasa anahtarı kapatır. O anahtar da iki kez kapatılıp
 //! saklanır: ana parolayla ve kurtarma koduyla. Böylece parola değişince
 //! kayıtlar yeniden şifrelenmez.
+
+mod record;
 
 use argon2::{Algorithm, Argon2, Params, Version};
 use chacha20poly1305::{
@@ -11,6 +13,8 @@ use chacha20poly1305::{
 };
 use unicode_normalization::UnicodeNormalization as _;
 use zeroize::Zeroizing;
+
+pub use record::{Line, Record, Template, Text, new_id};
 
 pub const SHORTEST_PASSWORD: usize = 10;
 

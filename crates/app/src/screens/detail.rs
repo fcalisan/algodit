@@ -23,7 +23,10 @@ use crate::{
         window_frame::{child_window, small_close},
     },
     model::Model,
-    screens::{Shell, overlay::Slot},
+    screens::{
+        Shell,
+        overlay::{Kind, Slot},
+    },
     theme::ActiveSkin as _,
 };
 
@@ -87,7 +90,9 @@ impl Shell {
             let toolbar = match editor.read(cx).selected_image() {
                 Some(image) => image_toolbar(&image, editor, caption, cx).into_any_element(),
                 None => {
-                    let add = cx.listener(|this, _, window, cx| this.pick_images(window, cx));
+                    let images = !overlay.is_some_and(|o| matches!(o.kind, Kind::Secret(_)));
+                    let add = images
+                        .then(|| cx.listener(|this, _, window, cx| this.pick_images(window, cx)));
                     note_toolbar(editor, add, cx)
                 }
             };

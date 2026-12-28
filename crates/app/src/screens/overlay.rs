@@ -24,7 +24,7 @@ use gpui_kit::{
 use crate::{
     components::controls::checkbox_face,
     model::{TypedKey, today},
-    screens::{Screen, Shell, note_images::Preview, search::SearchState},
+    screens::{Screen, Shell, note_images::Preview, records::RecordLine, search::SearchState},
     theme::ActiveSkin as _,
 };
 
@@ -64,6 +64,9 @@ pub(super) enum Kind {
     Search,
     /// Fikre bağlanacak iş aranıyor.
     LinkTask(i64),
+    /// Kasadaki kayıt.
+    Secret(i64),
+    DeleteSecret(i64),
 }
 
 /// Proje özelliklerinde silinmeden önce sorulanlar.
@@ -93,7 +96,9 @@ pub(super) struct Overlay {
     /// Nottaki resmin önizlemesi.
     pub(super) preview: Option<Preview>,
     pub(super) search: SearchState,
-    subscriptions: Vec<Subscription>,
+    /// Kasa kaydının satırları.
+    pub(super) record_lines: Vec<RecordLine>,
+    pub(super) subscriptions: Vec<Subscription>,
 }
 
 /// Yeni alan için seçilebilen türler.
@@ -147,6 +152,7 @@ impl Shell {
             doomed: None,
             preview: None,
             search: SearchState::default(),
+            record_lines: Vec::new(),
             subscriptions: Vec::new(),
         });
         window.focus(&self.overlay_focus, cx);
@@ -167,6 +173,7 @@ impl Shell {
             Kind::Task(_) | Kind::Idea(_) | Kind::DeleteTask(_)
         );
         let searches = matches!(overlay.kind, Kind::Search | Kind::LinkTask(_));
+        let is_record = matches!(overlay.kind, Kind::Secret(_));
         for slot in overlay.dirty.clone() {
             self.commit(slot, window, cx);
         }
@@ -178,6 +185,9 @@ impl Shell {
             }
             if searches {
                 model.search(None);
+            }
+            if is_record {
+                model.drop_draft();
             }
         });
         self.focus_screen_keys(window, cx);
@@ -219,6 +229,7 @@ impl Shell {
             Some(Kind::Idea(id)) => self.sync_idea(id, window, cx),
             Some(Kind::Project(id)) => self.sync_project(id, window, cx),
             Some(Kind::Search | Kind::LinkTask(_)) => self.sync_search(window, cx),
+            Some(Kind::Secret(id) | Kind::DeleteSecret(id)) => self.sync_record(id, window, cx),
             _ => {}
         }
     }
@@ -290,18 +301,7 @@ impl Shell {
         };
         let kind = overlay.kind;
         if overlay.body.is_none() {
-            let note = Node::from_markdown(note);
-            let body = cx.new(|cx| {
-                let mut editor = EditorView::new(note, cx.skin().editor(), cx);
-                editor.set_accessible_label("Notlar", cx);
-                editor.set_placeholder("Notlar. Blok eklemek için / yaz.", cx);
-                editor.set_image_resolver(|src| images::path(src).map(Into::into), cx);
-                editor.set_checkbox(
-                    |checked, cx| checkbox_face(checked, cx).into_any_element(),
-                    cx,
-                );
-                editor
-            });
+            let body = note_view(note, true, cx);
             let changes = move |this: &mut Self,
                                 body: &Entity<EditorView>,
                                 event: &EditorEvent,
@@ -452,6 +452,9 @@ impl Shell {
         }
         if slot == Slot::Search {
             return self.on_search(event, window, cx);
+        }
+        if let Some(Kind::Secret(id)) = self.overlay.as_ref().map(|overlay| overlay.kind) {
+            return self.on_record_title(id, event, cx);
         }
         match event {
             InputEvent::Change => {
@@ -680,6 +683,8 @@ impl Shell {
             Kind::NewProject => self.new_project_window(cx),
             Kind::Project(id) => self.project_window(id, window, cx)?,
             Kind::Search | Kind::LinkTask(_) => self.search_window(window, cx)?,
+            Kind::Secret(id) => self.record_window(id, window, cx)?,
+            Kind::DeleteSecret(id) => self.delete_record_window(id, cx)?,
         };
         Some(
             div()
@@ -698,6 +703,26 @@ impl Shell {
     }
 }
 
+/// Not editörü. `images` kapalıysa nottaki hiçbir resim adresi okunmaz.
+pub(super) fn note_view(note: &str, images: bool, cx: &mut Context<Shell>) -> Entity<EditorView> {
+    let note = Node::from_markdown(note);
+    cx.new(|cx| {
+        let mut editor = EditorView::new(note, cx.skin().editor(), cx);
+        editor.set_accessible_label("Notlar", cx);
+        editor.set_placeholder("Notlar. Blok eklemek için / yaz.", cx);
+        editor.set_image_resolver(
+            move |src| images.then(|| images::path(src))?.map(Into::into),
+            cx,
+        );
+        editor.offer_images(images, cx);
+        editor.set_checkbox(
+            |checked, cx| checkbox_face(checked, cx).into_any_element(),
+            cx,
+        );
+        editor
+    })
+}
+
 /// Notu sahibine yazan değişiklik.
 fn note_edit(kind: Kind, body: String) -> Option<(TypedKey, Edit)> {
     match kind {
@@ -711,7 +736,7 @@ fn note_edit(kind: Kind, body: String) -> Option<(TypedKey, Edit)> {
 }
 
 /// Nottaki bağlantı yalnızca tarayıcıda ya da postada açılır; dosya ve program açmaz.
-fn is_web_link(url: &str) -> bool {
+pub(super) fn is_web_link(url: &str) -> bool {
     ["https://", "http://", "mailto:"]
         .iter()
         .any(|scheme| url.starts_with(scheme))

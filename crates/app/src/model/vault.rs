@@ -1,5 +1,5 @@
-//! Kasanın model yöntemleri. Açık kasanın anahtarı yalnızca burada durur;
-//! veritabanına ve öteki ekranlara gitmez.
+//! Kasanın kapısı: kurma, açma, kilitleme, parola ve kod. Anahtar yalnızca
+//! modelde durur; veritabanına ve öteki ekranlara gitmez.
 
 use algodit_core::{
     db::{board::Edit, vault::VaultEdit},
@@ -7,12 +7,14 @@ use algodit_core::{
 };
 use gpui_kit::{AppContext as _, Context, SharedString, Task};
 
-use super::Model;
+use super::{Job, Model, records::OpenVault};
 
 #[derive(Default)]
 pub struct Vault {
     /// Yalnızca kasa açıkken doludur.
-    key: Option<VaultKey>,
+    pub(super) open: Option<OpenVault>,
+    /// Parola doğru, kayıtlar okunuyor.
+    pub(super) opening: Option<VaultKey>,
     /// Parola denenirken doludur; bırakılırsa sonuç yok sayılır.
     trying: Option<Task<()>>,
     /// Yazıldığı henüz okunmamış değişiklik.
@@ -60,7 +62,7 @@ pub enum VaultView {
 
 impl Vault {
     pub fn is_busy(&self) -> bool {
-        self.trying.is_some() || self.writing.is_some()
+        self.trying.is_some() || self.writing.is_some() || self.opening.is_some()
     }
 
     pub fn shown_code(&self) -> Option<&str> {
@@ -72,7 +74,7 @@ impl Model {
     pub fn vault_view(&self) -> VaultView {
         if self.vault.new_code.is_some() {
             VaultView::Code
-        } else if self.vault.key.is_some() {
+        } else if self.vault.open.is_some() {
             VaultView::Open
         } else if self.data.vault.is_some() {
             VaultView::Locked
@@ -162,7 +164,7 @@ impl Model {
         cx.notify();
     }
 
-    /// Anahtarı bellekten siler.
+    /// Anahtarı ve kayıtları bellekten siler.
     pub fn lock_vault(&mut self, cx: &mut Context<Self>) {
         self.flush_typed();
         // Yazılan parolanın ya da kodun sonucu kilitliyken de söylenir.
@@ -185,7 +187,10 @@ impl Model {
             Writing::Recovery(lock) => *lock == stored.recovery,
         });
         match written {
-            Some(Writing::Create(key, _)) => self.vault.key = Some(key),
+            // Yeni kasa boştur, okunacak kayıt yoktur.
+            Some(Writing::Create(key, _)) => {
+                self.vault.open = Some(OpenVault::new(key, Vec::new()));
+            }
             Some(Writing::Password(_)) => {
                 self.vault.note = Some(("Parola değişti.".into(), false));
             }
@@ -196,15 +201,27 @@ impl Model {
         }
     }
 
-    /// Yazılamayan değişiklik kilitlerse eskisinin geçerli olduğunu söyler.
+    /// Yazılamayan değişikliğin sonucunu söyler. Kilitlerde eskisi geçerlidir.
     pub(super) fn on_vault_lost(&mut self, lost: &VaultEdit) {
-        let problem = match lost {
-            VaultEdit::Create(_) => "Kasa kurulamadı, kod geçersiz.",
-            VaultEdit::SetPassword(_) => "Parola kaydedilemedi, eskisi geçerli.",
-            VaultEdit::SetRecovery(_) => "Yeni kod kaydedilemedi, eski kod geçerli.",
+        let (problem, of_lock) = match lost {
+            VaultEdit::Create(_) => ("Kasa kurulamadı, kod geçersiz.", true),
+            VaultEdit::SetPassword(_) => ("Parola kaydedilemedi, eskisi geçerli.", true),
+            VaultEdit::SetRecovery(_) => ("Yeni kod kaydedilemedi, eski kod geçerli.", true),
+            // Kasa kilitlenmiş olabilir: kaydın adı burada söylenmez.
+            VaultEdit::Save { .. } => ("Son yazılan kayıt kaydedilemedi.", false),
+            VaultEdit::Delete(_) => ("Silinemedi: kayıt kasa yeniden açılınca geri gelir.", false),
         };
-        if self.vault.writing.take().is_some() {
+        if !of_lock || self.vault.writing.take().is_some() {
             self.vault.note = Some((problem.into(), true));
+        }
+    }
+
+    /// Parola doğru: kayıtlar okununca kasa açılır. Açık kasada bellektekiler
+    /// esastır, yeniden okunmaz.
+    fn enter_vault(&mut self, key: VaultKey) {
+        if self.vault.open.is_none() {
+            self.vault.opening = Some(key);
+            self.send(Job::ReadVault);
         }
     }
 
@@ -230,11 +247,11 @@ impl Model {
     fn on_vault_tried(&mut self, tried: Result<Tried, &'static str>, cx: &mut Context<Self>) {
         self.vault.trying = None;
         match tried {
-            Ok(Tried::Opened(key)) => self.vault.key = Some(key),
+            Ok(Tried::Opened(key)) => self.enter_vault(key),
             Ok(Tried::PasswordChanged(key, lock)) => {
                 self.vault.writing = Some(Writing::Password(lock.clone()));
                 self.edit(Edit::Vault(VaultEdit::SetPassword(lock)));
-                self.vault.key = Some(key);
+                self.enter_vault(key);
             }
             Ok(Tried::CodeMade(code)) => self.vault.new_code = Some(code),
             Err(problem) => self.vault.note = Some((problem.into(), true)),

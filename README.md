@@ -110,12 +110,28 @@ Aklına geleni **Fikirler** ekranına yazıp `Enter`'a basarsın, sonra detaylan
 
 **Kasa** sekmesi gizli bilgilerin yeridir ve yalnızca ana parolayla açılır. İçindekiler veritabanına şifreli yazılır; parola hiçbir yerde saklanmaz.
 
+Her kaydın başlığı, satırları ve notu vardır. Üç hazır şablondan biriyle başlarsın, sonra satır ekler ya da silersin:
+
+| Düğme | Hazır satırlar |
+|---|---|
+| **Yeni giriş** | Site, Kullanıcı adı, Parola (gizli) |
+| **Yeni kişi** | Telefon, E-posta, Adres |
+| **Yeni not** | Yok, yalnızca not |
+
+- Gizli satır noktalı durur, **Göster** açar. Başka bir satırı gizlemek için **Gizli satır ekle**'yi kullan.
+- **Kopyala** satırın değerini panoya koyar; gizli satırı göstermeden de çalışır.
+- Yazdıkların kendiliğinden kaydedilir. Hiçbir şey yazmadan kapattığın yeni kayıt saklanmaz.
+- **Süz** kutusu başlığa, açık satırların değerine ve nota bakar; gizli satırların içinde aramaz. `⌘O` ise kasada hiç aramaz.
+- Not, iş detayındaki editörün aynısıdır ama resim almaz: resimler şifresiz bir klasörde durur.
+
+Parola ve kurtarma kodu:
+
 - Kasayı kurarken 32 karakterlik bir **kurtarma kodu** görünür. Kâğıda yaz: bir daha gösterilmez. Parolanı unutursan **Parolamı unuttum** ile bu kodu yazıp yeni parola koyarsın.
 - **Parolayı ve kodu birlikte kaybedersen kasa bir daha açılamaz.** Geri getirmenin yolu yoktur.
 - Kodu bulan da kasayı açabilir. Kaybolduysa kasa açıkken **Yeni kurtarma kodu** al, eskisi geçersiz olur.
 - Ana parola en az 10 karakterdir. Birkaç kelimelik bir cümle, kısa ve karışık bir paroladan daha güçlüdür.
 
-Şifreleme: paroladan Argon2id ile anahtar türetilir, veriler XChaCha20-Poly1305 ile kapatılır.
+Şifreleme: paroladan Argon2id ile anahtar türetilir, veriler XChaCha20-Poly1305 ile kapatılır. Veritabanını açan biri kaç kayıt olduğunu ve yaklaşık boylarını görür; başlıklar dahil içlerini göremez.
 
 ### Kısayollar
 
@@ -124,14 +140,14 @@ Aklına geleni **Fikirler** ekranına yazıp `Enter`'a basarsın, sonra detaylan
 | `⌘1` `⌘2` `⌘3` `⌘4` `⌘5` `⌘6` | Bugün, Board, Odak, Fikirler, Kasa, Ayarlar |
 | `⌃⌥F` | Her programdayken hızlı fikir |
 | `⌘O` | Ara |
-| `⌘N` | Yeni iş; Fikirler'de yeni fikir |
-| `⌘I` | Seçili işin ya da fikrin detayı; not yazarken eğik yazı |
+| `⌘N` | Yeni iş; Fikirler'de yeni fikir, Kasa'da yeni giriş |
+| `⌘I` | Seçili işin, fikrin ya da kasa kaydının detayı; not yazarken eğik yazı |
 | `⌘B` `⌘U` `⌘⇧X` `⌘E` | Notta kalın, altı çizili, üstü çizili, kod |
 | `⌘⌥1` `⌘⌥2` `⌘⌥3` | Notta başlık |
 | `⌘⌥4` `⌘⌥5` `⌘⌥6` | Notta yapılacak, madde, numara |
 | `⌘Enter` | Nottaki yapılacağı işaretle |
 | `⌫`, `Enter`, `Esc` | Seçili resmi sil, altına yaz, seçimi bırak (önizleme açıksa `Esc` onu kapatır) |
-| Ok tuşları, `Enter`, `Boşluk` | Seç, başlat, bitir; Fikirler'de `Enter` fikri açar |
+| Ok tuşları, `Enter`, `Boşluk` | Seç, başlat, bitir; Fikirler'de ve Kasa'da `Enter` seçileni açar |
 | `Esc` | Açık pencereyi kapat |
 | `⌘W`, `⌘Q` | Pencereyi kapat, çık |
 

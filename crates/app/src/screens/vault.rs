@@ -1,4 +1,4 @@
-//! Kasa: kurma, açma, parola ve kurtarma kodu.
+//! Kasanın kapısı: kurma, açma, parola ve kurtarma kodu. İçi `records.rs` dosyasında.
 
 use algodit_core::vault::{SHORTEST_PASSWORD, Secret};
 use gpui_kit::{
@@ -17,7 +17,7 @@ use crate::{
         controls::{button, dialog, text_field},
     },
     model::VaultView,
-    screens::{Screen, Shell},
+    screens::{Screen, Shell, records::RecordsState},
     theme::ActiveSkin as _,
 };
 
@@ -149,6 +149,10 @@ impl Shell {
         if now.0 == before.0 && !tried {
             return;
         }
+        if now.0 != VaultView::Open {
+            // Süzme kutusuna yazılan da kilitlenince silinir.
+            self.records = RecordsState::new(window, cx);
+        }
         if tried && failed && self.vault.page == Page::Forgot {
             // Uzun kod yeniden yazılmasın, yanlış harfi düzeltilsin.
             return self.focus_vault(window, cx);
@@ -169,12 +173,14 @@ impl Shell {
         cx.notify();
     }
 
-    /// Yazmaya hemen başlanabilsin.
+    /// Yazmaya hemen başlanabilsin; açık kasada ok tuşları listede çalışsın.
     pub(super) fn focus_vault(&self, window: &mut Window, cx: &mut Context<Self>) {
         let view = self.model.read(cx).vault_view();
         if let Some(line) = self.vault.lines(view).first() {
             let input = self.vault.input(*line).clone();
             input.update(cx, |input, cx| input.focus(window, cx));
+        } else if view == VaultView::Open {
+            window.focus(&self.records.focus, cx);
         }
     }
 
@@ -223,7 +229,7 @@ impl Shell {
         let model = self.model.read(cx);
         let text = match model.vault_view() {
             VaultView::Locked => "Kasa kilitli",
-            VaultView::Open => "Kasa açık",
+            VaultView::Open => return self.records_status(cx),
             // Açık kasanın kodu yenileniyor.
             VaultView::Code if model.data.vault.is_some() => "Kasa açık",
             VaultView::Missing | VaultView::Code => "Kasa henüz kurulmadı",
@@ -413,7 +419,18 @@ impl Shell {
     }
 
     fn open_vault(&self, cx: &mut Context<Self>) -> AnyElement {
-        let roles = cx.skin().roles;
+        let picked = self.picked_record(cx);
+        let on_picked = |act: fn(&mut Self, i64, &mut Window, &mut Context<Self>)| {
+            cx.listener(move |this, _, window, cx| {
+                if let Some(id) = this.picked_record(cx) {
+                    act(this, id, window, cx);
+                }
+            })
+        };
+        let (delete, open) = (
+            on_picked(Self::ask_delete_record),
+            on_picked(Self::open_record),
+        );
         let turn = |page| {
             cx.listener(move |this: &mut Self, _, window, cx| {
                 this.model.update(cx, |model, _| model.vault.note = None);
@@ -427,16 +444,8 @@ impl Shell {
             .flex()
             .flex_col()
             .gap(cx.skin().gap())
-            .child(
-                div()
-                    .flex_1()
-                    .min_h_0()
-                    .p(px(24.))
-                    .bg(roles.field)
-                    .sunken(&roles)
-                    .text_color(roles.ink_muted)
-                    .child("Kasa açık ve boş."),
-            )
+            .child(self.records_bar(cx))
+            .child(self.record_list(cx))
             .child(
                 div()
                     .flex_none()
@@ -451,6 +460,16 @@ impl Shell {
                             .min_w_0()
                             .px_2()
                             .children(self.vault_note(cx)),
+                    )
+                    .child(
+                        button("kayit-sil", "Sil")
+                            .disabled(picked.is_none())
+                            .on_click(delete),
+                    )
+                    .child(
+                        button("kayit-ac", "Aç")
+                            .disabled(picked.is_none())
+                            .on_click(open),
                     )
                     .child(
                         button("kasa-kilitle", "Kilitle")

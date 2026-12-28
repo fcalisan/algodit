@@ -4,6 +4,7 @@
 //! veritabanı sırasına yazar; ekran hiçbir zaman veritabanını beklemez.
 
 mod board;
+mod records;
 mod vault;
 
 use std::time::{Duration, Instant, SystemTime};
@@ -15,6 +16,7 @@ use algodit_core::{
         board::Edit,
         focus::Unfinished,
         recorder::{Change, Recorder, Snapshot, is_connection_error},
+        vault::SealedRecord,
     },
     focus::{Event, Focus, Phase},
     scoring,
@@ -54,12 +56,16 @@ pub struct Active {
 enum Job {
     Change(Change),
     Reload,
+    /// Kasanın kayıtlarını okur. Sıradan geçtiği için kilitlemeden önceki son
+    /// yazılan da gelir.
+    ReadVault,
     /// Sıradaki her şey yazılınca haber verir.
     Flush(Sender<()>),
 }
 
 enum Report {
     Loaded(Box<Snapshot>),
+    VaultRead(Result<Vec<SealedRecord>, String>),
     /// Okunamadı ya da bağlantı bekleniyor.
     Error(String),
     /// Bu değişiklik yazılamadı ve bir daha denenmeyecek.
@@ -189,6 +195,7 @@ impl Model {
                     active.title = title.into();
                 }
             }
+            Report::VaultRead(records) => self.on_vault_read(records),
             Report::Error(message) => self.error = Some(message.into()),
             Report::Lost(message, change) => {
                 self.error = Some(message.into());
@@ -631,6 +638,18 @@ async fn write_loop(mut recorder: Recorder, jobs: Receiver<Job>, reports: Sender
                 continue;
             }
             Job::Reload => {}
+            Job::ReadVault => {
+                let records = loop {
+                    match recorder.vault_records().await {
+                        Err(error) if is_connection_error(&error) => {
+                            reports.send(Report::Error(error.to_string())).await.ok();
+                            smol::Timer::after(RETRY_EVERY).await;
+                        }
+                        read => break read.map_err(|error| error.to_string()),
+                    }
+                };
+                reports.send(Report::VaultRead(records)).await.ok();
+            }
             Job::Change(change) => {
                 let mut failed = false;
                 while let Err(error) = recorder.apply(&change).await {

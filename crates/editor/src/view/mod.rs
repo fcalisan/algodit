@@ -342,6 +342,8 @@ pub struct EditorView {
     pub(crate) embeds: std::collections::HashMap<String, EmbedCard>,
     /// Resolution of image sources, see [`EditorView::set_image_resolver`].
     pub(crate) image_resolver: Option<ImageResolver>,
+    /// The `/` menu offers images, see [`EditorView::offer_images`].
+    offers_images: bool,
     /// The image files of the document, by address.
     pictures: std::collections::HashMap<String, images::Picture>,
     /// Revision of the document `pictures` was filled for.
@@ -448,6 +450,7 @@ impl EditorView {
             mention_query: String::new(),
             embeds: std::collections::HashMap::new(),
             image_resolver: None,
+            offers_images: true,
             pictures: std::collections::HashMap::new(),
             pictures_at: None,
             scale: 1.0,
@@ -592,6 +595,13 @@ impl EditorView {
         self.pictures.clear();
         self.pictures_at = None;
         self.heights.borrow_mut().clear();
+        cx.notify();
+    }
+
+    /// Whether the `/` menu offers images (default). Pasted and dropped images are still reported
+    /// with [`EditorEvent::ImagesGiven`], so that the application can say why it refuses them.
+    pub fn offer_images(&mut self, offer: bool, cx: &mut Context<Self>) {
+        self.offers_images = offer;
         cx.notify();
     }
 

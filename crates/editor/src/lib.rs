@@ -20,7 +20,8 @@
 //! - Resimler (`view/images.rs`): seçme, genişlik, yaslama, kırpma, alt yazı,
 //!   yapıştırma ve bırakma. Görünümü adresin sonunda durur (`document/image.rs`).
 //!   Çift tıklanan resmi uygulama büyük gösterir (`view/preview.rs`).
-//!   Yazının arasındaki resim çizilmez, işaret olarak kalır.
+//!   Yazının arasındaki resim çizilmez, işaret olarak kalır. `offer_images`
+//!   resmi `/` menüsünden kaldırır: kasa notunda resim yoktur.
 //! - Bağlantı ekleme kısayolu (`⌘K`) yok; yapıştırılan adres bağlantı olur.
 
 mod a11y;
