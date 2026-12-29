@@ -1,8 +1,8 @@
-# Sıradaki adım: Aşama 9'u paketlemek
+# Sıradaki adım: Aşama 10'u (Tarla) planlamak
 
-**Buradan başla:** [Paketleme](#paketleme-her-yeni-pakette). Sonra Aşama 10'un (Tarla) ayrıntılı planı bu dosyaya yazılır. Fatih [aşama sırasını](#aşamalar) ve [Aşama 8'in 4 kararını](#aşama-8-4-karar) 29 Aralık 2026'da onayladı.
+**Buradan başla:** Aşama 10'un ayrıntılı planı bu dosyaya yazılır ve Fatih'e sorulur. Fatih [aşama sırasını](#aşamalar) ve [Aşama 8'in 4 kararını](#aşama-8-4-karar) 29 Aralık 2026'da onayladı.
 
-**Durum (29 Aralık 2026):** Aşama 1-8 bitti ve paketli (`2768002`). Aşama 9'un kodu, README'si ve denemesi bitti; paketi yok. Depo herkese açık: `github.com/fcalisan/algodit`. Göndermeden önce sorulur. Aşama 7'den öğrenilenler: `git show bc11890:next_step.md`.
+**Durum (29 Aralık 2026):** Aşama 1-9 bitti ve paketli (`1cd8edc`). Fatih pakete baktı ve onayladı. Depo herkese açık: `github.com/fcalisan/algodit`. Göndermeden önce sorulur. Aşama 7'den öğrenilenler: `git show bc11890:next_step.md`.
 
 **Aşama 9: Bütün işler**
 - Fatih Aşama 8 paketinde `Rapor yaz her cuma` yazdı, işi bulamadı ve "geçmiş, bugün ve gelecek olarak tüm listeyi" istedi. Bu yüzden aşama yalnızca yaklaşan günler değil, bütün işlerdir.
