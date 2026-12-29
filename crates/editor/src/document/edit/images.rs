@@ -85,6 +85,25 @@ impl Editor {
         vec![index]
     }
 
+    /// Adds an image with a caption below everything else. The caret stays where it is.
+    pub fn append_image(&mut self, src: &str, caption: &str) {
+        let blocks = &self.doc.content;
+        let last = blocks.len() - 1;
+        let is_empty = blocks[last].kind == Kind::Paragraph && blocks[last].content.is_empty();
+        let after = match last {
+            0 if is_empty => None,
+            _ if is_empty => Some(last - 1),
+            _ => Some(last),
+        };
+        // Images hold no text: the blocks that the caret can be in keep their numbers.
+        let selection = self.selection;
+        let path = self.insert_image(src, "", after);
+        self.set_image_attr(&path, "title", caption, false);
+        if after.is_some() {
+            self.selection = selection;
+        }
+    }
+
     /// Sets an attribute of the image, as a new history step or as part of the last one.
     pub fn set_image_attr(&mut self, path: &[usize], key: &str, value: &str, step: bool) {
         let value = if value.is_empty() {
@@ -228,6 +247,25 @@ mod tests {
         editor.undo();
         editor.undo();
         assert_eq!(editor.doc().to_markdown(), "");
+    }
+
+    #[test]
+    fn sona_eklenen_resim_imleci_yerinden_oynatmaz() {
+        let mut editor = at("bir\n\n- iki", 0, 2);
+        editor.append_image("resim:1", "a.com");
+        editor.append_image("resim:2", "");
+        editor.insert_text("X");
+        let text = "biXr\n\n- iki\n\n![](resim:1 \"a.com\")\n\n![](resim:2)";
+        assert_eq!(editor.doc().to_markdown(), text);
+        editor.undo();
+        editor.undo();
+        let text = "bir\n\n- iki\n\n![](resim:1 \"a.com\")";
+        assert_eq!(editor.doc().to_markdown(), text);
+
+        let mut editor = at("", 0, 0);
+        editor.append_image("resim:1", "");
+        editor.insert_text("son");
+        assert_eq!(editor.doc().to_markdown(), "![](resim:1)\n\nson");
     }
 
     #[test]

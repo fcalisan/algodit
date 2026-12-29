@@ -4,7 +4,7 @@
 
 İşlerini süreyle yöneten, puanla motive eden kişisel masaüstü programı. Rust, [GPUI](https://www.gpui.rs) ve PostgreSQL ile yazıldı. Tek kullanıcı içindir; veriler bilgisayarından çıkmaz.
 
-> **English:** Algodit is a personal, single-user desktop app for macOS. You add tasks with a time estimate, organise them in projects as a kanban board or a list, open several tasks and ideas side by side in their own windows, work in focus rounds, take breaks and earn one point per focused minute. Ideas can be captured from any app with a shortcut and turned into tasks later. An encrypted vault keeps passwords, contacts and private notes behind a master password, and one click backs up the database and the images. It can also track how long you spend in the apps you choose, with project and language for code editors and the site name for Chrome and Brave; nothing leaves your computer. It comes with three themes: Windows 95, classic Mac and phosphor terminal. It is built with Rust, GPUI and PostgreSQL. The interface is in Turkish.
+> **English:** Algodit is a personal, single-user desktop app for macOS. You add tasks with a time estimate, organise them in projects as a kanban board or a list, open several tasks and ideas side by side in their own windows, work in focus rounds, take breaks and earn one point per focused minute. Ideas can be captured from any app with a shortcut and turned into tasks later. An encrypted vault keeps passwords, contacts and private notes behind a master password, and one click backs up the database and the images. It can also track how long you spend in the apps you choose, with project and language for code editors and the site name for Chrome and Brave; nothing leaves your computer. A browser extension keeps chosen sites closed while you focus, and saves pages and images into your ideas and tasks. It comes with three themes: Windows 95, classic Mac and phosphor terminal. It is built with Rust, GPUI and PostgreSQL. The interface is in Turkish.
 
 | Bugün | Odak |
 |---|---|
@@ -95,9 +95,25 @@ Odak sürerken seçtiğin siteler tarayıcıda açılmaz. Program kilidiyle ayn�
 - Kilit açılınca sekme eski adresine döner; arkadaki sekmeler sen onlara geçince döner.
 - Site başka bir sayfanın içine gömülüyse (blogdaki YouTube videosu) kilitlenmez.
 - Algodit kapanınca bütün siteler açılır. Yeni paket gelince eklenti kendini yeniler.
-- **Tarayıcılar:** Chrome, Brave, Arc, Dia ve Opera Air için kurulur. Şimdiye kadar yalnızca Chrome'un deneme sürümünde denendi. Safari ve Firefox desteklenmez; onları Program kilidiyle bütünüyle kilitleyebilirsin.
+- **Tarayıcılar:** Chrome, Brave, Arc, Dia ve Opera Air için kurulur. Chrome'da denendi, Dia'da bağlandığı görüldü; Brave, Arc ve Opera Air daha denenmedi. Safari ve Firefox desteklenmez; onları Program kilidiyle bütünüyle kilitleyebilirsin.
 - **Gizli pencerede** çalışması için eklentinin **Ayrıntılar** sayfasında gizli moda izin ver.
-- **Eklentinin gördüğü:** tarayıcı "tarama geçmişini okuma" izni gösterir, çünkü eklenti kilitli siteyi bulmak için sekmelerin adresine bakar. Algodit'e yalnızca izin istediğin sitenin adı, sebebin ve süren gider. Eklenti internete bağlanmaz.
+- **Eklentinin gördüğü:** tarayıcı "tarama geçmişini okuma" izni gösterir, çünkü eklenti kilitli siteyi bulmak için sekmelerin adresine bakar. Kilit için Algodit'e yalnızca izin istediğin sitenin adı, sebebin ve süren gider. Kaydettiğin sayfanın başlığı ve tam adresi de gider. Hepsi bilgisayarının içinde kalır.
+- **İnternete yalnızca görsel için bağlanır:** eklediğin görseli kendi adresinden yeniden indirir.
+
+### Sayfa ve görsel kaydetme
+
+Site kilidinin eklentisi, tarayıcıdaki sayfayı ve görseli de Algodit'e kaydeder. Eklenti kuruluysa yapacak başka bir şey yoktur.
+
+- **Sayfa:** araç çubuğundaki Algodit simgesine bas ya da sayfaya sağ tıklayıp **Sayfayı Algodit'e kaydet** de. Sayfa [Fikirler](#fikirler)'e düşer: başlığı fikrin adı, adresi notundaki bağlantıdır. İçeriği saklanmaz, aynı adres ikinci kez eklenmez.
+- **Görsel:** görsele sağ tıklayıp **Görseli Algodit'e ekle** de. Algodit nereye ekleneceğini sorar; çalıştığın iş (yoksa bugünün ilk açık işi) seçili gelir, `Enter` yeter.
+
+![Görselin ekleneceği işi, fikri ya da projeyi soran pencere](assets/screenshots/gorsel-ekle.png)
+
+- İşte ve fikirde görsel notun sonuna eklenir. Projede ve **Yeni fikir**'de yeni bir fikir açılır; projeninki o projeye bağlı olur. Alt yazısı geldiği sitenin adıdır.
+- **Site görseli vermiyorsa** ekranda görünen hâli alınır: boyutu ekrandaki kadardır, taşan kısmı gelmez. O da olmazsa pencere nedenini yazar. En çok 50 MB.
+- Bazı siteler görselin üstünü görünmez bir katmanla örter; orada sağ tık menüsünde bu seçenek çıkmaz.
+- **Kilit sayfasındayken** simgeye basınca kilitli sayfanın kendisi kaydedilir: siteyi açmadan sonraya bırakırsın.
+- Simgenin üstündeki **✓** kaydedildi, **!** kaydedilemedi demektir; nedeni simgenin ipucunda yazar. Algodit kapalıyken kaydedilmez.
 
 ### Bugün ve bütün işler
 
@@ -211,7 +227,7 @@ Her gün başağın altında üç küçük görev durur. Koşulu dolan görev ke
 
 ### Fikirler
 
-Aklına geleni **Fikirler** ekranına yazıp `Enter`'a basarsın, sonra detaylandırırsın. Fikre çift tıklayınca notu ve projeleri açılır; not, iş detayındaki editörün aynısıdır.
+Aklına geleni **Fikirler** ekranına yazıp `Enter`'a basarsın, sonra detaylandırırsın. [Tarayıcıdan kaydettiğin sayfalar](#sayfa-ve-görsel-kaydetme) da buraya düşer. Fikre çift tıklayınca notu ve projeleri açılır; not, iş detayındaki editörün aynısıdır.
 
 **Başka bir programdayken** `⌃⌥F`'ye bas: farenin olduğu ekranda tek satırlık bir pencere açılır. Yazıp `Enter`'a basınca fikir kaydedilir, pencere kapanır ve klavye önceki programa döner; `Esc` vazgeçer. Algodit'in ana penceresi kapalıyken de çalışır, programın açık olması yeterlidir. Veritabanına ulaşılamıyorsa pencere kapanmaz, yazın durur.
 
@@ -375,7 +391,7 @@ themes/        Tema dosyaları: ham renkler ve görevleri.
 Yeni tema için `themes/` altına bir JSON eklenir ve `crates/app/src/theme/mod.rs` içindeki `FILES` listesine yazılır; Ayarlar'da kendiliğinden görünür. Dosyadaki `style`, kenarların ve başlık çubuğunun biçimini seçer; bu çizimler `crates/app/src/components/` içindedir.
 
 ```bash
-cargo test --workspace          # sayaç, mola, puan, görev, gün, tekrar, tarla, karne, program ve site kilidi, şifreleme, aktivite, editör başlığı, site adı, metin ayıklama, not biçimleri ve pencere yeri
+cargo test --workspace          # sayaç, mola, puan, görev, gün, tekrar, tarla, karne, program ve site kilidi, kaydedilen sayfa, şifreleme, aktivite, editör başlığı, site adı, metin ayıklama, not biçimleri ve pencere yeri
 cargo clippy --workspace
 ```
 
@@ -400,6 +416,7 @@ GPUI_KIT_DRIVER=stdin cargo run -p algodit --features driver < akis.txt
 - [x] **Pencereler:** iş, fikir ve proje kendi penceresinde; büyür, küçülür, birkaçı birlikte durur
 - [x] **Program kilidi:** odakta seçilen programlar sebepsiz açılmaz
 - [x] **Site kilidi:** tarayıcı eklentisiyle, odakta seçilen siteler sebepsiz açılmaz
+- [x] **Sayfa ve görsel kaydetme:** tarayıcıdan fikre, işe ve projeye
 
 Temalar:
 
@@ -408,7 +425,6 @@ Temalar:
 
 Sırada:
 
-- [ ] **Sayfa ve görsel kaydetme:** eklentiden işe ve projeye
 - [ ] **Hızlı notlar:** öndeki programla ve projeyle ilişkili
 - [ ] **İstatistikler:** haftalık ve aylık odak
 - [ ] **Odak sesleri:** yağmur, lofi, klasik

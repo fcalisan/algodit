@@ -1,12 +1,12 @@
-# Sıradaki adım: Aşama 14 (Tarayıcı eklentisi ve site kilidi)
+# Sıradaki adım: Aşama 15 (Sayfa ve görsel kaydetme)
 
-**Buradan başla:** Aşama 14'ün kodu, README'si ve denemeleri bitti; commit, gönderme ve paket Fatih'in iznini bekliyor ([Kapanış](#aşama-14-kapanış)).
+**Buradan başla:** Aşama 15'in kodu, denemesi ve README'si 29 Aralık'ta bitti. Sıra Fatih'in [paket denemesinde](#aşama-15-kapanış).
 
-**Durum (29 Aralık 2026):** Aşama 1-13 paketli ve GitHub'da (`7dc0486`). 1-12'nin paketini Fatih denedi ve onayladı, [13'ün paket denemesi bekliyor](#bekleyen-aşama-13-paket-denemesi). Depo herkese açık: `github.com/fcalisan/algodit`. Göndermeden önce sorulur. Önceki aşamaların kararları ve adımları: Aşama 7 `git show bc11890:next_step.md`, Aşama 8 `git show ada37a1:next_step.md`, Aşama 10 `git show b5b0f49:next_step.md`, Aşama 11 `git show d02ae0b:next_step.md`, Aşama 12 `git show 876233a:next_step.md`, Aşama 13 `git show 7dc0486:next_step.md`.
+**Durum (29 Aralık 2026):** Aşama 1-14 paketli ve GitHub'da (`907325d`). 1-12'nin paketini Fatih denedi ve onayladı. 14'ün Chrome denemesinin beş adımı da çalıştı, [kalanlar](#aşama-14-kapanış) aşağıda. [13'ün paket denemesi bekliyor](#bekleyen-aşama-13-paket-denemesi). Depo herkese açık: `github.com/fcalisan/algodit`. Göndermeden önce sorulur. Önceki aşamaların kararları ve adımları: Aşama 7 `git show bc11890:next_step.md`, Aşama 8 `git show ada37a1:next_step.md`, Aşama 10 `git show b5b0f49:next_step.md`, Aşama 11 `git show d02ae0b:next_step.md`, Aşama 12 `git show 876233a:next_step.md`, Aşama 13 `git show 7dc0486:next_step.md`.
 
 ## Bekleyen: Aşama 13 paket denemesi
 
-Fatih 29 Aralık'ta "sonra yapacağız" dedi. Paket hazır, `0010` gerçek veritabanına ilk açılışta uygulanır.
+Fatih 29 Aralık'ta "sonra yapacağız" dedi. Paket hazır.
 
 1. **Aktivite › Programlar**'da bir programı kilitle, bir iş başlat, Dock'tan o programa tıkla: gizlenmeli, soru gelmeli, yazdıkların kutuya gitmeli.
 2. `Esc`: klavye önceki programa dönmeli.
@@ -106,6 +106,63 @@ Her aşama çalışan bir programla ve paketle biter. Sıradaki aşamanın ayrı
 | Açılan pencereler büyüyüp küçülsün; sekme gibi ya da birden çok pencere | 12 |
 | Hızlı not; o anki programla ya da projeyle ilişkili | 16 |
 
+## Aşama 15: 4 karar
+
+Fatih'in istediği: eklentide "ilgili sayfayı kaydet"; görsele sağ tıklayıp "projeye, plana ya da işe ekle". Fatih dördünde de ilk seçeneği (öneriyi) seçti.
+
+| Soru | Seçenek | Artısı | Eksisi |
+|---|---|---|---|
+| Görsel nereye eklenir, "plan" ne? | **İş, fikir ya da proje.** İşte ve fikirde notun sonuna; projede o projeye bağlı yeni bir fikre. "Plan" fikirdir | Migration yok, var olan notlar kullanılır | Görsel projenin kendi penceresinde değil, Fikirler'de durur |
+| | Projeye de not kutusu gelir | Görsel projenin içinde durur | Yeni sütun ve editör, aşama uzar |
+| Hedef nerede seçilir? | **Algodit'in küçük penceresinde**, `⌃⌥F` gibi. Çalışan iş seçili gelir, `Enter` yeter | Bütün işlerde arar, iş adları tarayıcıya gitmez | Her görselde pencere çıkar |
+| | Sorulmaz: çalışan işe, iş yoksa yeni fikre | Tek tık | Başka işe koymak için sonradan taşınır |
+| | Tarayıcının sağ tık menüsünde liste | Pencere çıkmaz | Arama yok, iş adları eklentiye gider |
+| Görselin aslı nasıl alınır? | **Yeni site izni olmadan.** Site vermiyorsa görselin ekrandaki hâli kırpılır | Eklenti sitelerin içeriğini okuyamaz | O görseller ekrandaki boyutta kalır |
+| | "Bütün siteler" izniyle | Her görselin aslı gelir | Eklenti girilen her sitedeki veriyi okuyabilir; Aşama 14 bundan kaçınmıştı |
+| Kaydedilen sayfa nerede durur? | **Fikir olarak:** başlık sayfanın başlığı, notta bağlantısı | Migration yok; aranır, projeye bağlanır, işe çevrilir | Fikirler listesinde sayfalar da görünür |
+| | Fikirler'de ayrı **Sayfalar** listesi, "baktım" işaretiyle | Fikirlerle karışmaz | Yeni tablo (`0012`) ve yeni liste |
+
+**Sorulmadan böyle yapılacaklar**
+- Sayfa araç çubuğundaki Algodit simgesiyle ya da sayfaya sağ tıklayınca **Sayfayı kaydet** ile saklanır, hedef sorulmaz. Yalnızca başlığı ve adresi saklanır, içeriği değil. Aynı adres ikinci kez eklenmez.
+- **Kilit sayfasında** simge, kilitli olan asıl adresi kaydeder: siteyi açmadan sonraya bırakmak böyle olur.
+- Sonuç simgenin üstünde görünür: kaydedildi ya da hata. Algodit kapalıysa kaydedilmez, sıraya da alınmaz.
+- Görselin altına alt yazı olarak geldiği sitenin adı yazılır.
+
+## Aşama 15 için ölçülenler
+
+29 Aralık, görünmez Chrome for Testing, geçici profil ve `HOME`. Betik: `/private/tmp/claude-501/s/999247152643/scratchpad/izin/dene.mjs`.
+
+- **Eklenti yeni izinleri kendiliğinden aldı:** `contextMenus`, `activeTab` ve `scripting` eklenip yenilenince açık kaldı, tarayıcının izin listesi değişmedi. Tarayıcılara yeniden kurmak gerekmez.
+- **Görselin aslı:** 27 görsel sunucusundan 22'si izinsiz verdi. Örnek eksik: alışveriş ve tasarım sitelerinin çoğu denemeye sayfa vermedi, oradaki oran bilinmiyor. Vermeyen sunucuda istek `Failed to fetch` ile bitiyor.
+- **Yedek yol çalışıyor:** simgeye tıklayınca `activeTab` ile sekmenin görüntüsü ve görselin yeri alındı. Tıklamadan alınamıyor.
+- "Bütün siteler" izniyle vermeyen sunucunun görseli de geldi.
+- `images::store`'un kullandığı `sips` AVIF'i ve SVG'yi çeviriyor.
+
+## Aşama 15: nasıl çalışıyor
+
+- **Eklenti** (`extension/save.js`): simge, sağ tık menüsü, görselin aslı, ekrandan kırpma. Köprü 1 MB'den uzun mesajda kapanır ve bütün siteler açılırdı; bu yüzden görsel 512 KB'lik parçalarla gider. Aynı nedenle 64 bin harften uzun adres (`data:`) gönderilmez; önce denendi, 1,2 MB'lik adres köprüyü gerçekten kapatıyordu. Kilit sayfasının kutularına da uzunluk sınırı kondu.
+- **Algodit** (`model/clips.rs`): görsel gelirken yeri sorulur (`screens/image_place.rs`, `SearchBox` + `Purpose::PlaceImage`). Hem gelince hem yeri seçilince dosyası yazılır.
+- **Açık not ezilmez:** iş ya da fikir penceresi notu bir kez okur. Pencere açıksa görsel oradaki editöre eklenir (`add_to_open_note`), kapalıysa notun sonuna SQL ile.
+- **✓ ancak veritabanına yazılınca çıkar** (`tell_when_written`). 5 saniyede yazılamazsa nedeni söylenir, sonradan yazılınca ✓ olur. Bağlantı dışı bir hatayla reddedilen kayıtta yine ✓ çıkar, hata ana pencerede yazar; böyle bir kayıt bulunamadı.
+- **SVG:** `sips` SVG'yi yalnızca uzantısından tanıyor, `images::convert` geçici dosyaya `.svg` ekler. SVG ekrana tam sığıyorsa ekrandaki hâli alınır, çünkü kendi boyu küçük olabilir; taşıyorsa aslı alınır.
+- Çalışan iş yoksa bugünün ilk açık işi seçili gelir; `Enter` görseli ona ekler.
+- Yeri sorulurken ikinci görsel gelirse ilki bırakılır. Ana pencerede `⌘O` açılırsa görsel penceresi kapanır, görsel eklenmez.
+
+**Görünmez Chrome ve gerçek köprüyle denendi:** sayfa, aynı sayfa iki kez, parantezli adres, web olmayan sayfa, kilit sayfasından kaydetme, Algodit kapalıyken; görsel çalışan işe, fikre, projeye, yeni fikre; vermeyen site, bulunamayan görsel, SVG, vazgeçme; 21 MB görsel 0,4 saniyede eklendi ve odak sürerken kilit açılmadı; yarım yazılı açık not; 7 saniye tıkanan veritabanı; günü olmayan çalışan iş; 300 harfli başlık; 1,2 MB'lik adres; üç tema. Kilidin sürdüğü köprünün süreç numarasından ve tarayıcıdaki kuraldan ölçüldü; arkadaki sekmenin adresi kilit kalkınca değişmez, ölçü olmaz. Aşama 14'ün beş denemesi yeniden geçti. `907325d` eklentisi yüklü tarayıcı yeni eklentiye kendisi geçti, açık kaldı.
+
+**Denenmedi:** gerçek sağ tık menüsü (görünmez tarayıcı o menüye tıklayamıyor; denemede olay elle verildi) ve menüyle gelen `activeTab` izni; gerçek siteler; Dia.
+
+## Aşama 15: Kapanış
+
+1. Commit, gönderme ve [paket](#paketleme-her-yeni-pakette) için Fatih 29 Aralık'ta onay verdi. Migration yok.
+2. Fatih pakette dener:
+   1. Chrome'da herhangi bir sayfada Algodit simgesine bas: ✓ çıkmalı, sayfa Fikirler'de olmalı.
+   2. Bir görsele sağ tıkla, **Görseli Algodit'e ekle**: pencere tarayıcının üstünde açılmalı, `Enter` görseli çalışan işe eklemeli.
+   3. Aynısını bir alışveriş sitesinde yap: aslı gelmezse ekrandaki hâli gelmeli.
+3. `a15_*` deneme veritabanlarının silinmesine ve 55433 kümesinin durdurulmasına da onay verdi. `a13_gercek2` kalır, [Aşama 13 denemesini](#bekleyen-aşama-13-paket-denemesi) bekler.
+
+**Yapılmayacaklar:** sayfanın içeriğini ya da kopyasını saklamak, seçili yazıyı kaydetmek, video, Safari ve Firefox, tarayıcıdan yeni iş açmak.
+
 ## Aşama 14: 3 karar
 
 | Soru | Karar | Artısı | Eksisi |
@@ -150,16 +207,15 @@ Chrome for Testing 156'da, görünmez pencereyle, geçici profil ve yerel sitele
 
 **Görünmez Chrome for Testing 156 ve gerçek köprüyle denendi:** iş başlayınca kilit 23 ms; yalnızca ad ve `www.`; sebepsiz ve yanlış süre; 1 dakikalık izin duraklatılmışken 60,9 saniyede doldu; süresiz izin; sonraki iş kilitli; "bitti mi?" sorusunda açık; Algodit çökünce 54 ms'de açıldı, yeniden açılınca kilitlendi; eklenti yenilenmesi; gizli pencere; siteyi listeden çıkarıp yeniden eklemek; **Sekmeyi kapat**; üç tema. `0011` gerçek verinin kopyasında denendi, 22 tablonun satırları aynı kaldı.
 
-**Denenmedi:** gerçek Chrome, Brave, Arc, Dia ve Opera Air; Finder'dan sürükleyerek kurma; tarayıcının kapanan sekmeleri kendisinin geri yüklemesi; saatlerce açık kalan bağlantı; `Desktop` altındaki paketin kendini `Algodit/kopru` olarak kopyalaması (imzalı kopyanın çalıştığı ayrıca denendi).
+**Denenmedi:** Brave, Arc ve Opera Air; tarayıcının kapanan sekmeleri kendisinin geri yüklemesi; saatlerce açık kalan bağlantı.
 
 ## Aşama 14: Kapanış
 
-1. Fatih'e sorulur: commit ve GitHub'a gönderme, [paketleme](#paketleme-her-yeni-pakette), `a14_*` deneme veritabanlarının silinmesi (`a14_gercek` gerçek verinin kopyasıdır).
-   Paketlerken gerçek veritabanı hâlâ 9'daysa `0010` ve `0011` taze yedeğin kopyasında birlikte denenir.
-2. **Fatih'in denemesi**, önce Chrome'da: **Ayarlar › Tarayıcı eklentisi › Kur**, açılan klasörü `chrome://extensions` sayfasına sürükle. Ayarlar'da **Bağlı: Google Chrome** yazmalı. macOS Masaüstü izni sorarsa Algodit için izin ver.
-3. **Aktivite › Siteler**'e bir site yaz, bir iş başlat: açık sekme kilit sayfasına dönmeli. Sebep ve `1dk` yazınca açılmalı, 1 dakika sonra yeniden kilitlenmeli.
-4. Aynısı Brave, Arc, Dia ve Opera Air'de. **Bağlı** yazmayan tarayıcı köprüyü başka klasörde arıyordur: `platform/extension/setup.rs` içindeki `BROWSERS`.
-5. Odak sürerken kilit sayfası açıkken tarayıcıyı kapatıp aç: kilit sayfası yine sebep sormalı, boş kalmamalı.
+1. Commit (`907325d`), gönderme ve paket 29 Aralık'ta bitti. Yedek: `yedek-2026-12-29-asama14-oncesi.dump` ve `…-resimler`. Gerçek veritabanı 9'daydı; `0010` ve `0011` taze yedeğin kopyasında birlikte denendi, eski satırlar aynı kaldı. `a14_*` veritabanları silindi.
+2. **Chrome'da bitti (29 Aralık):** Fatih gerçek pakette kurdu, Ayarlar'da bağlandı, açık sekme kilitlendi, sebep ve `1dk` ile açıldı, 1 dakika sonra yeniden kilitlendi. Paketin kendini `Algodit/kopru` olarak kopyalaması da çalıştı.
+3. **Dia bağlandı:** köprüsü çalışırken görüldü, yani `Dia/User Data` doğru klasör. Dia'da kilidin kendisi ayrıca denenmedi.
+4. **Bekleyen:** Brave, Arc ve Opera Air. Üçünün de tarifi yazıldı. Arc, Dia ile aynı motoru kullanır (`ArcCore`). **Bağlı** yazmayan tarayıcı köprüyü başka klasörde arıyordur: `platform/extension/setup.rs` içindeki `BROWSERS`.
+5. **Bekleyen:** odak sürerken kilit sayfası açıkken tarayıcıyı kapatıp aç: kilit sayfası yine sebep sormalı, boş kalmamalı.
 6. Aşama 13'ün [bekleyen paket denemesi](#bekleyen-aşama-13-paket-denemesi) de bu pakette yapılabilir.
 
 ## Aşama 14'te yapılmayacaklar
@@ -171,8 +227,6 @@ Chrome for Testing 156'da, görünmez pencereyle, geçici profil ve yerel sitele
 ## Sonraki aşamalar: bilinenler ve sorulacaklar
 
 Sorular o aşamaya gelince sorulur, şimdi yanıt gerekmez.
-
-**15. Sayfa ve görsel kaydetme.** Algodit'te "plan" diye bir şey yok ve projenin notu yok. Sorulacak: "plan" ne demek? Öneri: iş ve fikir seçilir, proje seçilirse o projeye bağlı yeni bir fikir oluşur ve görsel onun notuna girer.
 
 **16. Hızlı notlar.** `⌃⌥F` penceresi örnek alınır. Editörde proje adı pencere başlığından okunabiliyor (`editor_title.rs`). README "seçmediğin programların adı hiçbir yere yazılmaz" diyor; not alınca öndeki programın adı saklanacağı için bu cümle değişir. Sorulacak: notlar Fikirler'in içinde mi dursun, ayrı sekmede mi?
 
@@ -199,7 +253,7 @@ Sorular o aşamaya gelince sorulur, şimdi yanıt gerekmez.
 - **Gerçek veritabanı:** yeni migration varsa yedeğin kopyasında programın kendisiyle denenir, tablo özetleri karşılaştırılır, Fatih'e haber verilir. Program o sırada kendi Aktivite kaydını yazar: `activity_spans`'ta deneme saatinde başlayan yeni satır beklenir, eski satırlar aynı kalmalıdır.
 - **Deneme** yalnızca geçici veritabanı ve geçici `HOME` ile yapılır. Fatih'in gerçek pencere başlıkları ve adresleri ekrana ya da dosyaya yazdırılmaz.
 - Sürücüde `⌘C`, `⌘X`, `⌘V`, **Kopyala** düğmesi ve `foreground on` kullanılmaz: Fatih'in panosuna ve ekranına dokunur.
-- **Yayımlanan migration değiştirilmez** (0001-0009). Hepsi gerçek veridedir; 0010 ve 0011 ilk açılışta uygulanır; 0010 GitHub'dadır, o da değişmez. `sqlx` sağlama toplamına bakar ve program açılmaz. Düzeltme yeni dosyayla yapılır.
+- **Yayımlanan migration değiştirilmez** (0001-0011). Hepsi gerçek veridedir. `sqlx` sağlama toplamına bakar ve program açılmaz. Düzeltme yeni dosyayla yapılır.
 - **Tarayıcı denemesi** Playwright'ın Chromium'uyla, görünmez, geçici `HOME` ve profille, `--use-mock-keychain` ile yapılır. Tarayıcının çalıştırdığı dosya `Desktop` altında olmaz, yoksa Fatih'in ekranına izin sorusu çıkar.
 - Commit, push, silme ve imza kimliği için önce sorulur. Commit mesajı Türkçe, Claude satırı yok.
 - Test yalnızca saf hesaplara yazılır. Ekran kodu ham renk kullanmaz (`theme::Roles`).

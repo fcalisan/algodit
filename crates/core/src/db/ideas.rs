@@ -53,6 +53,14 @@ pub struct LinkedIdea {
 #[derive(Clone, Debug)]
 pub enum IdeaEdit {
     Add(String),
+    /// Tarayıcıdan gelen sayfa ya da görsel. `once` herhangi bir fikrin notunda
+    /// geçiyorsa yenisi eklenmez.
+    Keep {
+        title: String,
+        body: String,
+        project: Option<i64>,
+        once: Option<String>,
+    },
     SetTitle {
         idea: i64,
         title: String,
@@ -60,6 +68,11 @@ pub enum IdeaEdit {
     SetBody {
         idea: i64,
         body: String,
+    },
+    /// Notun sonuna ekler.
+    AddToBody {
+        idea: i64,
+        text: String,
     },
     SetProject {
         idea: i64,
@@ -127,6 +140,27 @@ impl IdeaEdit {
     pub(super) async fn apply(&self, pool: &PgPool) -> Result<(), Error> {
         match self {
             Self::Add(title) => run!(pool, "INSERT INTO ideas (title) VALUES ($1)", title),
+            Self::Keep {
+                title,
+                body,
+                project,
+                once,
+            } => run!(
+                pool,
+                "WITH idea AS (
+                     INSERT INTO ideas (title, body_md)
+                     SELECT $1, $2
+                     WHERE $4::text IS NULL
+                        OR NOT EXISTS (SELECT 1 FROM ideas WHERE strpos(body_md, $4) > 0)
+                     RETURNING id
+                 )
+                 INSERT INTO idea_links (idea_id, project_id)
+                 SELECT idea.id, p.id FROM idea JOIN projects p ON p.id = $3",
+                title,
+                body,
+                project,
+                once
+            ),
             Self::SetTitle { idea, title } => {
                 run!(
                     pool,
@@ -143,6 +177,13 @@ impl IdeaEdit {
                     body
                 )
             }
+            Self::AddToBody { idea, text } => run!(
+                pool,
+                "UPDATE ideas SET body_md = concat_ws(E'\n\n', nullif(rtrim(body_md, E'\n'), ''), $2)
+                 WHERE id = $1",
+                idea,
+                text
+            ),
             Self::SetProject {
                 idea,
                 project,

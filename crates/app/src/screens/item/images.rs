@@ -14,6 +14,7 @@ use gpui_kit::{
 use super::{ItemWindow, lines::Slot};
 use crate::{
     components::{bevel::Bevel as _, window_frame::child_window},
+    model::NewImage,
     theme::ActiveSkin as _,
 };
 
@@ -69,6 +70,16 @@ impl ItemWindow {
             }
         })
         .detach();
+    }
+
+    /// Tarayıcıdan gelen görseli notun sonuna ekler; imleç yerinde kalır.
+    pub fn append_image(&mut self, image: &NewImage, cx: &mut Context<Self>) {
+        match &self.body {
+            Some(body) => body.update(cx, |body, cx| {
+                body.append_image(&image.src, &image.caption, cx);
+            }),
+            None => self.arriving.push(image.clone()),
+        }
     }
 
     /// Alt yazı kutusunu seçili resme göre doldurur. Yazılmakta olan kutuya dokunmaz.

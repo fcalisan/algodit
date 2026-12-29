@@ -12,6 +12,7 @@ driver = ["gpui-kit/driver"]
 [dependencies]
 algodit-core = { path = "../core" }
 algodit-editor = { path = "../editor" }
+base64 = "0.23.1"
 global-hotkey = "0.11"
 gpui-kit = "=1.1.0"
 jiff = "1.1.1"

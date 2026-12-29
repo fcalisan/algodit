@@ -13,19 +13,30 @@ use algodit_core::config;
 use super::{HOST, ORIGIN};
 
 const MANIFEST: &str = include_str!("../../../../../extension/manifest.json");
-const FILES: [(&str, &str); 4] = [
+const FILES: [(&str, &[u8]); 6] = [
     (
         "background.js",
-        include_str!("../../../../../extension/background.js"),
+        include_bytes!("../../../../../extension/background.js"),
+    ),
+    (
+        "save.js",
+        include_bytes!("../../../../../extension/save.js"),
     ),
     (
         "lock.html",
-        include_str!("../../../../../extension/lock.html"),
+        include_bytes!("../../../../../extension/lock.html"),
     ),
-    ("lock.js", include_str!("../../../../../extension/lock.js")),
+    (
+        "lock.js",
+        include_bytes!("../../../../../extension/lock.js"),
+    ),
     (
         "lock.css",
-        include_str!("../../../../../extension/lock.css"),
+        include_bytes!("../../../../../extension/lock.css"),
+    ),
+    (
+        "icon.png",
+        include_bytes!("../../../../../extension/icon.png"),
     ),
 ];
 
@@ -98,8 +109,8 @@ fn recipe(browser: &Path) -> PathBuf {
 
 fn write_files(folder: &Path) -> io::Result<()> {
     fs::create_dir_all(folder)?;
-    for (name, text) in FILES {
-        fs::write(folder.join(name), text)?;
+    for (name, content) in FILES {
+        fs::write(folder.join(name), content)?;
     }
     // Sürüm en son yazılır: eklenti yarım kalmış dosyaları yeni sanmasın.
     fs::write(

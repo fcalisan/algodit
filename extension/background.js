@@ -1,5 +1,8 @@
 // Algodit'e bağlanır ve kilitli sitelerin sekmelerini kilit sayfasına götürür.
-// Algodit'e yalnızca izin istenen sitenin adı gider, adres gitmez.
+// Kilit için Algodit'e yalnızca izin istenen sitenin adı gider; adres ve başlık
+// yalnızca kaydedilen sayfada ve görselde gider (`save.js`).
+
+import { bindSaving, onKept } from "./save.js";
 
 const HOST = "com.algoriel.algodit";
 const LOCK_PAGE = chrome.runtime.getURL("lock.html");
@@ -12,6 +15,8 @@ let state = OPEN;
 let lastId = 0;
 /** Yanıtı beklenen izin istekleri. */
 const asked = new Map();
+/** Kilitlenen sekmelerin başlıkları: kilit sayfasından kaydedilen sayfa adını korusun. */
+const titles = new Map();
 /** İlk durum gelince çözülür: açılıştaki kilit sayfası erken karar vermesin. */
 let arrived;
 const known = new Promise((resolve) => (arrived = resolve));
@@ -55,13 +60,14 @@ async function applyState() {
     removeRuleIds: old.map((rule) => rule.id),
     addRules: Object.keys(state.sites).map(rule),
   });
-  for (const tab of await chrome.tabs.query({})) lock(tab.id, tab.url);
+  for (const tab of await chrome.tabs.query({})) lock(tab.id, tab.url, tab.title);
   // Açık kilit sayfası yoksa haberi alan olmaz.
   chrome.runtime.sendMessage({ type: "state", state }).catch(() => {});
 }
 
-function lock(tab, url) {
+function lock(tab, url, title = "") {
   if (url && isLocked(url)) {
+    titles.set(tab, title);
     const page = `${LOCK_PAGE}#${encodeURIComponent(url)}`;
     // Sekme o arada kapanmış olabilir.
     chrome.tabs.update(tab, { url: page }).catch(() => {});
@@ -90,6 +96,25 @@ function lockedUrl(page) {
   return decodeURIComponent(new URL(page).hash.slice(1));
 }
 
+/** Köprü Algodit kapalıyken de açıktır; o zaman tema göndermez. */
+function isAlgoditOpen() {
+  return port !== null && state.theme !== null;
+}
+
+/** Algodit kapalıysa `false` döner. */
+function send(message) {
+  if (!isAlgoditOpen()) return false;
+  port.postMessage(message);
+  return true;
+}
+
+/** Sekmedeki sayfa; kilit sayfasında onun yerine geçtiği sayfa. */
+function pageOf(tab) {
+  const { id, url = "", title = "" } = tab;
+  if (!url.startsWith(LOCK_PAGE)) return { url, title };
+  return { url: lockedUrl(url), title: titles.get(id) ?? "" };
+}
+
 function connect() {
   port = chrome.runtime.connectNative(HOST);
   port.onMessage.addListener(async (message) => {
@@ -100,6 +125,8 @@ function connect() {
     } else if (message.type === "answer") {
       asked.get(message.id)?.(message);
       asked.delete(message.id);
+    } else if (message.type === "kept") {
+      onKept(message.problem);
     } else if (message.type === "reload") {
       await reload();
     }
@@ -118,6 +145,7 @@ function connect() {
 }
 
 chrome.tabs.onUpdated.addListener((id, change) => lock(id, change.url));
+chrome.tabs.onRemoved.addListener((id) => titles.delete(id));
 
 chrome.runtime.onMessage.addListener((message, sender, answer) => {
   if (sender.id !== chrome.runtime.id) return false;
@@ -139,4 +167,5 @@ chrome.runtime.onMessage.addListener((message, sender, answer) => {
   return false;
 });
 
+bindSaving({ known, send, pageOf });
 connect();

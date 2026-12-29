@@ -7,6 +7,7 @@ mod connection;
 mod farm;
 mod focus;
 mod ideas;
+mod image_place;
 mod item;
 mod notes;
 mod overlay;
@@ -41,6 +42,7 @@ use crate::{
 };
 
 pub use capture::Capture;
+pub use image_place::ImagePlace;
 pub use item::ItemWindow;
 pub use unlock::Unlock;
 

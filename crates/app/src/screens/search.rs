@@ -1,10 +1,14 @@
-//! Arama penceresi: `⌘O` ile her şeyde, fikir penceresinden yalnızca işlerde arar.
+//! Arama penceresi: `⌘O` ile ve görsele yer seçerken her şeyde, fikir penceresinden
+//! yalnızca işlerde arar.
 
-use algodit_core::db::search::{Hit, Search, Target};
+use algodit_core::db::{
+    search::{Hit, Search, Target},
+    tasks::TaskRow,
+};
 use gpui_kit::{
     AnyElement, App, AppContext as _, Context, Entity, EventEmitter, InteractiveElement as _,
-    IntoElement, ParentElement as _, Render, Role, ScrollHandle, StatefulInteractiveElement as _,
-    Styled as _, Subscription, TestSupportExt as _, Window,
+    IntoElement, ParentElement as _, Render, Role, ScrollHandle, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Subscription, TestSupportExt as _, Window,
     component::input::{InputEvent, InputState, MoveDown, MoveUp},
     div,
     prelude::FluentBuilder as _,
@@ -17,12 +21,24 @@ use crate::{
         controls::{button, text_field},
         window_frame::child_window,
     },
-    model::Model,
+    model::{AskedImage, Model},
     theme::ActiveSkin as _,
 };
 
+/// Seçilen ne yapılacak?
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Purpose {
+    Open,
+    /// Fikre bağlanacak iş.
+    LinkTask,
+    /// Tarayıcıdan gelen görselin yeri.
+    PlaceImage,
+}
+
 pub(super) enum SearchEvent {
     Picked(Target),
+    /// Görsel yeni bir fikre eklensin.
+    NewIdea,
     /// Kullanıcı vazgeçti ya da başka bir pencerede arama başladı.
     Closed,
 }
@@ -31,8 +47,7 @@ pub(super) enum SearchEvent {
 pub(super) struct SearchBox {
     model: Entity<Model>,
     input: Entity<InputState>,
-    /// Fikre bağlanacak iş aranıyor: yalnızca işler, `Aç` yerine `Bağla`.
-    only_tasks: bool,
+    purpose: Purpose,
     /// Listede seçili satır.
     picked: usize,
     /// Enter'a sonuç gelmeden basıldı; sonuç gelince açılır.
@@ -46,7 +61,7 @@ impl EventEmitter<SearchEvent> for SearchBox {}
 impl SearchBox {
     pub(super) fn open(
         model: &Entity<Model>,
-        only_tasks: bool,
+        purpose: Purpose,
         window: &mut Window,
         cx: &mut App,
     ) -> Entity<Self> {
@@ -69,7 +84,7 @@ impl SearchBox {
             Self {
                 model,
                 input,
-                only_tasks,
+                purpose,
                 picked: 0,
                 waiting: false,
                 scroll: ScrollHandle::new(),
@@ -82,7 +97,7 @@ impl SearchBox {
     fn typed(&self, cx: &App) -> Search {
         Search {
             text: self.input.read(cx).value().trim().to_owned(),
-            only_tasks: self.only_tasks,
+            only_tasks: self.purpose == Purpose::LinkTask,
         }
     }
 
@@ -113,26 +128,64 @@ impl SearchBox {
     }
 
     /// Ekrandaki sonuçlar. Yazarken yenisi gelene kadar eskisi durur.
-    fn hits<'a>(&self, cx: &'a App) -> &'a [Hit] {
+    fn hits(&self, cx: &App) -> Vec<Hit> {
+        let typed = self.typed(cx);
         match &self.model.read(cx).data.found {
-            Some(found)
-                if !self.typed(cx).text.is_empty()
-                    && found.search.only_tasks == self.only_tasks =>
-            {
-                &found.hits
-            }
-            _ => &[],
+            _ if typed.text.is_empty() => self.suggested(cx),
+            Some(found) if found.search.only_tasks == typed.only_tasks => found.hits.clone(),
+            _ => Vec::new(),
         }
+    }
+
+    /// Kutu boşken görsel için: çalışılan iş, sonra bugünün açık işleri.
+    fn suggested(&self, cx: &App) -> Vec<Hit> {
+        if self.purpose != Purpose::PlaceImage {
+            return Vec::new();
+        }
+        let model = self.model.read(cx);
+        let tasks = model.data.tasks.iter();
+        let mut tasks: Vec<_> = tasks
+            .filter(|task| !task.done || model.is_active(task.id))
+            .collect();
+        tasks.sort_by_key(|task| !model.is_active(task.id));
+        let hit = |task: &TaskRow| Hit {
+            target: Target::Task(task.id),
+            title: task.title.clone(),
+            project: task.project.clone(),
+            done: task.done,
+        };
+        tasks.into_iter().map(hit).collect()
+    }
+
+    /// Yeri seçilen görsel.
+    fn image(&self, cx: &App) -> Option<AskedImage> {
+        let is_image = self.purpose == Purpose::PlaceImage;
+        is_image.then(|| self.model.read(cx).asked_image())?
+    }
+
+    /// Gelemeyen görsele yer seçilmez.
+    fn problem(&self, cx: &App) -> Option<SharedString> {
+        self.image(cx)?.problem
     }
 
     /// Seçili sonucu açar. Ekrandaki sonuç eskiyse yenisini bekler.
     fn open_picked(&mut self, cx: &mut Context<Self>) {
         let typed = self.typed(cx);
+        if self.problem(cx).is_some() {
+            return;
+        }
         let found = self.model.read(cx).data.found.as_ref();
-        let fresh = found.is_some_and(|found| found.search == typed);
-        self.waiting = !fresh && !typed.text.is_empty();
+        let fresh = typed.text.is_empty() || found.is_some_and(|found| found.search == typed);
+        self.waiting = !fresh;
         if fresh && let Some(target) = self.hits(cx).get(self.picked).map(|hit| hit.target) {
             cx.emit(SearchEvent::Picked(target));
+        }
+    }
+
+    fn image_title(&self, cx: &App) -> SharedString {
+        match self.image(cx).map(|image| image.site) {
+            Some(site) if !site.is_empty() => format!("Görseli ekle: {site}").into(),
+            _ => "Görseli ekle".into(),
         }
     }
 
@@ -203,20 +256,32 @@ impl Render for SearchBox {
         let typed = self.typed(cx);
         let skin = cx.skin();
         let (roles, gap, pad) = (skin.roles, skin.gap(), skin.pad());
-        let hits = self.hits(cx).to_vec();
+        let problem = self.problem(cx);
+        // Gelemeyen görsele yer seçilmez, nedeni listenin yerinde yazar.
+        let has_problem = problem.is_some();
+        let hits = match has_problem {
+            true => Vec::new(),
+            false => self.hits(cx),
+        };
         let found = self.model.read(cx).data.found.as_ref();
-        let note = if typed.text.is_empty() {
-            Some("Başlıklarda ve notlarda arar. Alt işler aranmaz.")
+        let note = if has_problem {
+            problem
+        } else if typed.text.is_empty() && hits.is_empty() {
+            Some(match self.purpose {
+                Purpose::PlaceImage => "Bugün açık iş yok. İş, fikir ya da proje ara.".into(),
+                _ => "Başlıklarda ve notlarda arar. Alt işler aranmaz.".into(),
+            })
         } else if hits.is_empty() && found.is_some_and(|found| found.search == typed) {
-            Some("Sonuç yok.")
+            Some("Sonuç yok.".into())
         } else {
             None
         };
-        let (title, act) = if typed.only_tasks {
-            ("İşe bağla", "Bağla")
-        } else {
-            ("Ara", "Aç")
+        let (title, act) = match self.purpose {
+            Purpose::Open => ("Ara".into(), "Aç"),
+            Purpose::LinkTask => ("İşe bağla".into(), "Bağla"),
+            Purpose::PlaceImage => (self.image_title(cx), "Ekle"),
         };
+        let is_image = self.purpose == Purpose::PlaceImage;
         let rows: Vec<_> = hits
             .iter()
             .enumerate()
@@ -227,8 +292,13 @@ impl Render for SearchBox {
         child_window(title, cx, move |_, cx| {
             this.update(cx, |_, cx| cx.emit(SearchEvent::Closed)).ok();
         })
-        .w((view.width - px(48.)).min(px(620.)))
-        .h((view.height - px(48.)).min(px(460.)))
+        .map(|this| match is_image {
+            // Kendi penceresini doldurur.
+            true => this.size_full(),
+            false => this
+                .w((view.width - px(48.)).min(px(620.)))
+                .h((view.height - px(48.)).min(px(460.))),
+        })
         // Kutu ok tuşlarını kendine almasın.
         .capture_action(cx.listener(|this, _: &MoveDown, _, cx| this.move_pick(true, cx)))
         .capture_action(cx.listener(|this, _: &MoveUp, _, cx| this.move_pick(false, cx)))
@@ -253,11 +323,15 @@ impl Render for SearchBox {
                         .p(px(2.))
                         .bg(roles.field)
                         .sunken(&roles)
-                        .children(
-                            note.map(|note| {
-                                div().p(px(20.)).text_color(roles.ink_muted).child(note)
-                            }),
-                        )
+                        .children(note.map(|note| {
+                            div()
+                                .p(px(20.))
+                                .text_color(match has_problem {
+                                    true => roles.danger,
+                                    false => roles.ink_muted,
+                                })
+                                .child(note)
+                        }))
                         .children(rows),
                 )
                 .child(
@@ -272,8 +346,19 @@ impl Render for SearchBox {
                                 .min_w_0()
                                 .truncate()
                                 .text_color(roles.ink_muted)
-                                .child("Ok tuşlarıyla seç, Enter'a bas."),
+                                .when(!has_problem, |this| {
+                                    this.child("Ok tuşlarıyla seç, Enter'a bas.")
+                                }),
                         )
+                        .when(is_image, |this| {
+                            this.child(
+                                button("ara-yeni-fikir", "Yeni fikir")
+                                    .disabled(has_problem)
+                                    .on_click(
+                                        cx.listener(|_, _, _, cx| cx.emit(SearchEvent::NewIdea)),
+                                    ),
+                            )
+                        })
                         .child(
                             button("ara-vazgec", "Vazgeç")
                                 .on_click(cx.listener(|_, _, _, cx| cx.emit(SearchEvent::Closed))),

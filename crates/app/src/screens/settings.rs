@@ -289,7 +289,7 @@ impl Shell {
                 .child("3. Finder'da açılan eklenti klasörünü o sayfaya sürükle.")
         });
         group("Tarayıcı eklentisi", cx)
-            .child("Kilitli siteleri odakta kapalı tutar.")
+            .child("Kilitli siteleri odakta kapalı tutar, sayfaları ve görselleri kaydeder.")
             .children(browsers)
             .children(problem)
             .children(steps)

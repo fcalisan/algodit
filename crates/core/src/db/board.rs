@@ -169,6 +169,11 @@ pub enum Edit {
         task: i64,
         body: String,
     },
+    /// Notun sonuna ekler.
+    AddToBody {
+        task: i64,
+        text: String,
+    },
     SetEstimate {
         task: i64,
         estimate: Option<Duration>,
@@ -279,6 +284,13 @@ impl Edit {
                     body
                 )
             }
+            Self::AddToBody { task, text } => run!(
+                pool,
+                "UPDATE tasks SET body_md = concat_ws(E'\n\n', nullif(rtrim(body_md, E'\n'), ''), $2)
+                 WHERE id = $1",
+                task,
+                text
+            ),
             Self::SetEstimate { task, estimate } => run!(
                 pool,
                 "UPDATE tasks SET estimate_secs = $2, first_estimate_secs = $2 WHERE id = $1",

@@ -6,6 +6,7 @@
 mod activity;
 mod backup;
 mod board;
+mod clips;
 mod guard;
 mod lock;
 mod records;
@@ -38,6 +39,7 @@ use crate::{
 };
 
 use activity::Activity;
+use clips::Clips;
 use guard::Guard;
 use lock::Lock;
 use sites::Sites;
@@ -45,6 +47,7 @@ use sites::Sites;
 pub use activity::Period;
 pub use backup::Backup;
 pub use board::TypedKey;
+pub use clips::{AskPlace, AskedImage, NewImage, Place};
 pub use lock::AskReason;
 pub use vault::{Vault, VaultView};
 
@@ -101,6 +104,7 @@ pub struct Model {
     guard: Guard,
     lock: Lock,
     sites: Sites,
+    clips: Clips,
     /// `⌃⌥F` kurulamadıysa nedeni.
     pub hotkey_problem: Option<SharedString>,
     /// Son yedek. Program açıldığından beri alınmadıysa boştur.
@@ -141,6 +145,7 @@ impl Model {
             guard: Guard::default(),
             lock: Lock::default(),
             sites: Sites::default(),
+            clips: Clips::default(),
             hotkey_problem: None,
             backup: None,
             activity: Activity::default(),

@@ -12,6 +12,7 @@ pub mod fields;
 pub mod focus;
 pub mod images;
 pub mod lock;
+pub mod page;
 pub mod repeat;
 pub mod report;
 pub mod scoring;

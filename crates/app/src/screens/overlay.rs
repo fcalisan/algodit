@@ -22,7 +22,7 @@ use crate::{
         Screen, Shell,
         item::delete_message,
         records::RecordLine,
-        search::{SearchBox, SearchEvent},
+        search::{Purpose, SearchBox, SearchEvent},
     },
     theme::ActiveSkin as _,
 };
@@ -144,7 +144,7 @@ impl Shell {
             return;
         }
         self.open_overlay(Kind::Search, window, cx);
-        let search = SearchBox::open(&self.model, false, window, cx);
+        let search = SearchBox::open(&self.model, Purpose::Open, window, cx);
         let events = cx.subscribe_in(&search, window, |this, _, event, window, cx| {
             this.close_overlay(window, cx);
             match event {
@@ -155,7 +155,7 @@ impl Shell {
                     this.model.update(cx, |model, _| model.edit(open));
                     this.show(Screen::Board, window, cx);
                 }
-                SearchEvent::Closed => {}
+                SearchEvent::NewIdea | SearchEvent::Closed => {}
             }
         });
         if let Some(overlay) = &mut self.overlay {

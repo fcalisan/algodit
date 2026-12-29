@@ -133,7 +133,7 @@ impl Model {
         }
     }
 
-    fn write_typed(&mut self) {
+    pub(super) fn write_typed(&mut self) {
         self.typing = None;
         for (_, edit) in std::mem::take(&mut self.typed) {
             self.change(Change::Edit(edit));

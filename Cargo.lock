@@ -235,6 +235,7 @@ version = "0.1.0"
 dependencies = [
  "algodit-core",
  "algodit-editor",
+ "base64 0.23.1",
  "block2 0.6.2",
  "global-hotkey",
  "gpui-kit",

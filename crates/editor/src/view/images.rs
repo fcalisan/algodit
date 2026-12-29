@@ -363,6 +363,13 @@ impl EditorView {
         self.reveal_image = true;
     }
 
+    /// Adds an image with a caption at the end. Neither the caret nor the view moves.
+    pub fn append_image(&mut self, src: &str, caption: &str, cx: &mut Context<Self>) {
+        self.editor.append_image(src, caption);
+        self.changed(cx);
+        self.reveal_caret = false;
+    }
+
     /// Changes how the selected image is shown.
     pub fn change_image(&mut self, change: impl FnOnce(&mut ImageLook), cx: &mut Context<Self>) {
         let Some((_, saved)) = self.focused_image() else {

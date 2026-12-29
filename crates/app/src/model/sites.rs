@@ -119,7 +119,10 @@ impl Model {
                     build: None,
                 });
             }
-            Event::Closed(id) => self.sites.links.retain(|known| known.link.id != id),
+            Event::Closed(id) => {
+                self.sites.links.retain(|known| known.link.id != id);
+                self.on_browser_closed(id, cx);
+            }
             Event::Said(id, Said::Hello { build }) => {
                 if build != *setup::BUILD {
                     self.tell(id, &Tell::Reload);
@@ -153,12 +156,24 @@ impl Model {
                 };
                 self.tell(link, &answer);
             }
+            Event::Said(link, Said::Page { url, title }) => {
+                self.keep_page(link, &url, &title, cx);
+            }
+            Event::Said(link, Said::Image { id, url, title }) => {
+                self.on_image((link, id), &url, &title, cx);
+            }
+            Event::Said(link, Said::Part { id, data, last }) => {
+                self.on_image_part((link, id), &data, last, cx);
+            }
+            Event::Said(link, Said::Lost { id, problem }) => {
+                self.on_image_lost((link, id), problem.into(), cx);
+            }
             Event::Said(_, Said::Browser { .. }) => {}
         }
         cx.notify();
     }
 
-    fn tell(&self, id: u64, message: &Tell) {
+    pub(super) fn tell(&self, id: u64, message: &Tell) {
         if let Some(known) = self.sites.links.iter().find(|known| known.link.id == id) {
             // Bağlantı o arada kapanmış olabilir.
             known.link.lines.try_send(message.line()).ok();

@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use algodit_core::db::recorder::Shown;
+use algodit_core::db::{recorder::Shown, search::Target};
 use gpui_kit::{
     AnyWindowHandle, App, AppContext as _, Bounds, Context, DisplayId, Entity, Global, Pixels,
     Render, Size, WeakEntity, Window, WindowBounds, WindowId, WindowKind, WindowOptions, point, px,
@@ -11,14 +11,15 @@ use gpui_kit::{
 };
 
 use crate::{
-    model::Model,
+    model::{Model, NewImage, Place},
     platform::is_driven,
-    screens::{Capture, ItemWindow, Shell, Unlock},
+    screens::{Capture, ImagePlace, ItemWindow, Shell, Unlock},
 };
 
 const SIZE: (f32, f32) = (900., 600.);
 const CAPTURE_SIZE: (f32, f32) = (520., 118.);
 const UNLOCK_SIZE: (f32, f32) = (520., 236.);
+const IMAGE_SIZE: (f32, f32) = (560., 400.);
 /// Yeni pencere öncekinin bu kadar sağında ve altında açılır.
 const STEP: f32 = 28.;
 
@@ -236,6 +237,32 @@ pub fn open_unlock_window(model: &Entity<Model>, cx: &mut App) {
     open_panel("Program kilidi", UNLOCK_SIZE, cx, |window, cx| {
         Unlock::new(model, window, cx)
     });
+}
+
+/// Tarayıcıdan gelen görselin yerini soran pencereyi açar.
+pub fn open_image_window(model: &Entity<Model>, cx: &mut App) {
+    let model = model.clone();
+    open_panel("Görseli ekle", IMAGE_SIZE, cx, |window, cx| {
+        ImagePlace::new(model, window, cx)
+    });
+}
+
+/// Görseli, penceresi açık olan nota ekler; açık değilse `false` döner.
+pub fn add_to_open_note(image: &NewImage, cx: &mut App) -> bool {
+    let shown = match image.place {
+        Place::On(Target::Task(id)) => Shown::Task(id),
+        Place::On(Target::Idea(id)) => Shown::Idea(id),
+        Place::On(Target::Project(_)) | Place::NewIdea => return false,
+    };
+    let items = &cx.default_global::<ItemWindows>().0;
+    let item = items.iter().find(|item| item.shown == shown);
+    let Some((handle, view)) = item.and_then(|item| item.window.clone()) else {
+        return false;
+    };
+    let added = handle.update(cx, |_, _, cx| {
+        view.update(cx, |view, cx| view.append_image(image, cx))
+    });
+    matches!(added, Ok(Ok(())))
 }
 
 /// Pencereyi farenin olduğu ekranda açar, zaten açıksa öne getirir. Algodit öne

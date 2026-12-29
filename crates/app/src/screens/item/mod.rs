@@ -25,13 +25,13 @@ use crate::{
         note_toolbar::note_toolbar,
         window_frame::{confirm_delete, window_frame},
     },
-    model::Model,
+    model::{Model, NewImage},
     platform::window::{open_item, with_main_window},
     screens::{
         CloseOverlay, CloseWindow, ShowDetail,
         notes::{is_web_link, note_field, note_view, title_field},
         on_main_keys,
-        search::{SearchBox, SearchEvent},
+        search::{Purpose, SearchBox, SearchEvent},
     },
     theme::ActiveSkin as _,
 };
@@ -57,6 +57,8 @@ pub struct ItemWindow {
     layer_focus: FocusHandle,
     title: SharedString,
     body: Option<Entity<EditorView>>,
+    /// Not okunmadan gelen görseller.
+    arriving: Vec<NewImage>,
     /// Not editörünün çizildiği tema.
     skin: &'static str,
     lines: HashMap<Slot, Line>,
@@ -104,6 +106,7 @@ impl ItemWindow {
             layer_focus: cx.focus_handle(),
             title: SharedString::default(),
             body: None,
+            arriving: Vec::new(),
             skin: cx.skin().id,
             lines: HashMap::new(),
             sliders: HashMap::new(),
@@ -178,6 +181,9 @@ impl ItemWindow {
             }),
         ]);
         self.body = Some(body);
+        for image in std::mem::take(&mut self.arriving) {
+            self.append_image(&image, cx);
+        }
     }
 
     // ----- Kapanma -----
@@ -239,7 +245,7 @@ impl ItemWindow {
 
     fn open_link_search(&mut self, idea: i64, window: &mut Window, cx: &mut Context<Self>) {
         window.focus(&self.layer_focus, cx);
-        let search = SearchBox::open(&self.model, true, window, cx);
+        let search = SearchBox::open(&self.model, Purpose::LinkTask, window, cx);
         let events = cx.subscribe_in(&search, window, move |this, _, event, window, cx| {
             this.search = None;
             window.focus(&this.focus, cx);

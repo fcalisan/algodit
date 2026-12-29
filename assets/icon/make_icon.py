@@ -33,3 +33,11 @@ for y, row in enumerate(LOGO):
 icon.save(ROOT / "assets/icon/icon.png")
 icon.resize((512, 512), Image.Resampling.LANCZOS).save(ROOT / "assets/icon/icon-512.png")
 icon.save(ROOT / "assets/icon/Algodit.icns")
+
+# Tarayıcının araç çubuğunda 16 piksele iner: kenar boşluğu yok, logo büyük.
+small = Image.new("RGBA", (128 * OVERSAMPLE,) * 2, (0, 0, 0, 0))
+ImageDraw.Draw(small).rounded_rectangle([0, 0, *(128 * OVERSAMPLE - 1,) * 2], 20 * OVERSAMPLE, fill=NAVY)
+small = small.resize((128, 128), Image.Resampling.LANCZOS)
+logo = icon.crop((start, start, start + PIXEL * 16, start + PIXEL * 16)).resize((112, 112), Image.Resampling.NEAREST)
+small.alpha_composite(logo, (8, 8))
+small.save(ROOT / "extension/icon.png", optimize=True)

@@ -16,7 +16,7 @@ use sha2::{Digest, Sha256};
 use crate::config;
 
 const SCHEME: &str = "resim:";
-const LARGEST: u64 = 50 * 1024 * 1024;
+pub const LARGEST: u64 = 50 * 1024 * 1024;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -133,7 +133,11 @@ fn convert(bytes: &[u8]) -> Result<Vec<u8>, Error> {
     } else {
         "png"
     };
-    let input = env::temp_dir().join(format!("algodit-{}", unique()));
+    let mut input = env::temp_dir().join(format!("algodit-{}", unique()));
+    // Öteki türler içeriğinden tanınır, SVG yalnızca adından.
+    if is_svg(bytes) {
+        input.set_extension("svg");
+    }
     let output = input.with_extension(format);
     fs::write(&input, bytes)?;
     let result = Command::new("/usr/bin/sips")
@@ -149,6 +153,12 @@ fn convert(bytes: &[u8]) -> Result<Vec<u8>, Error> {
     converted.map_err(|_| Error::NotImage)
 }
 
+fn is_svg(bytes: &[u8]) -> bool {
+    let start = String::from_utf8_lossy(&bytes[..bytes.len().min(1024)]);
+    let start = start.trim_start_matches('\u{feff}').trim_start();
+    start.starts_with('<') && start.contains("<svg")
+}
+
 fn unique() -> String {
     static NEXT: AtomicU32 = AtomicU32::new(0);
     let next = NEXT.fetch_add(1, Ordering::Relaxed);
@@ -157,7 +167,7 @@ fn unique() -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{kind, path};
+    use super::{is_svg, kind, path};
 
     #[test]
     fn adres_klasorden_cikamaz() {
@@ -182,5 +192,9 @@ mod tests {
         assert_eq!(kind(b"RIFF\0\0\0\0WEBPVP8 "), Some("webp"));
         assert_eq!(kind(b"RIFF\0\0\0\0WAVEfmt "), None);
         assert_eq!(kind(b""), None);
+        assert!(is_svg(b"\n<svg xmlns=\"http://www.w3.org/2000/svg\"/>"));
+        assert!(is_svg(b"<?xml version=\"1.0\"?><!-- logo --><svg/>"));
+        assert!(!is_svg("ş <svg/>".as_bytes()));
+        assert!(!is_svg(b""));
     }
 }
