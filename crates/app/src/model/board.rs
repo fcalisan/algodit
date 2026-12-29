@@ -6,13 +6,13 @@ use algodit_core::{
     db::{
         board::{Board, Detail, Edit},
         ideas::{IdeaEdit, IdeaRow, OpenIdea},
-        recorder::{Change, Shown},
+        recorder::{Change, Opened, Shown},
         search::Search,
         tasks::TaskRow,
     },
     task::Draft,
 };
-use gpui_kit::Context;
+use gpui_kit::{Context, EntityId};
 
 use super::{Connection, Model, today};
 
@@ -27,18 +27,43 @@ impl Model {
         self.data.board.as_ref()
     }
 
-    /// Detayı `id` işine ait olarak okunduysa döner.
+    fn opened(&self) -> impl Iterator<Item = &Opened> {
+        let opened = self.data.opened.iter();
+        opened.filter_map(|(_, opened)| opened.as_ref())
+    }
+
+    /// Penceresi açık olan işin ayrıntısı; henüz okunmadıysa boştur.
     pub fn detail(&self, id: i64) -> Option<&Detail> {
-        self.data.detail.as_ref().filter(|d| d.task.id == id)
+        self.opened().find_map(|opened| match opened {
+            Opened::Task(detail) if detail.task.id == id => Some(&**detail),
+            _ => None,
+        })
     }
 
     pub fn idea(&self, id: i64) -> Option<&IdeaRow> {
         self.data.ideas.iter().find(|idea| idea.id == id)
     }
 
-    /// Notu `id` fikrine ait olarak okunduysa döner.
+    /// Penceresi açık olan fikrin notu ve işleri.
     pub fn open_idea(&self, id: i64) -> Option<&OpenIdea> {
-        self.data.idea.as_ref().filter(|idea| idea.id == id)
+        self.opened().find_map(|opened| match opened {
+            Opened::Idea(idea) if idea.id == id => Some(idea),
+            _ => None,
+        })
+    }
+
+    /// Özellikleri açık olan proje. Board'da açık olandan başkası olabilir.
+    pub fn open_project(&self, id: i64) -> Option<&Board> {
+        self.opened().find_map(|opened| match opened {
+            Opened::Project(board) if board.project.id == id => Some(&**board),
+            _ => None,
+        })
+    }
+
+    /// Penceresi açıkken silindi ya da işe çevrildi mi?
+    pub fn is_gone(&self, shown: Shown) -> bool {
+        let mut opened = self.data.opened.iter();
+        opened.any(|(other, opened)| *other == shown && opened.is_none())
     }
 
     /// Bağlantı yoksa `false` döner ve yeniden bağlanmayı dener; yazı kutuda kalmalıdır.
@@ -90,37 +115,86 @@ impl Model {
         self.typed.push((key, edit));
         self.typing = Some(cx.spawn(async move |this, cx| {
             cx.background_executor().timer(TYPING_PAUSE).await;
-            this.update(cx, |this, _| this.flush_typed()).ok();
+            this.update(cx, |this, _| this.write_typed()).ok();
         }));
     }
 
     /// Yarım hâli de geçerli olan yazıyı kutu bırakılana kadar bekletir.
-    pub fn hold(&mut self, edit: Option<Edit>) {
-        self.held = edit;
+    pub fn hold(&mut self, key: TypedKey, edit: Option<Edit>) {
+        self.held.retain(|(other, _)| *other != key);
+        self.held.extend(edit.map(|edit| (key, edit)));
     }
 
     /// Bekleyen yazıları hemen kaydeder.
     pub fn flush_typed(&mut self) {
+        self.write_typed();
+        for (_, edit) in std::mem::take(&mut self.held) {
+            self.change(Change::Edit(edit));
+        }
+    }
+
+    fn write_typed(&mut self) {
         self.typing = None;
-        let typed = std::mem::take(&mut self.typed).into_iter();
-        for edit in typed.map(|(_, edit)| edit).chain(self.held.take()) {
+        for (_, edit) in std::mem::take(&mut self.typed) {
             self.change(Change::Edit(edit));
         }
     }
 
     pub fn is_typing(&self) -> bool {
-        !self.typed.is_empty() || self.held.is_some()
+        !self.typed.is_empty() || !self.held.is_empty()
     }
 
-    /// Penceresi açılan işin ya da fikrin ayrıntısını okutur.
-    pub fn show(&mut self, shown: Option<Shown>) {
+    /// Penceresi açılanın ayrıntısını okutur; kapanana kadar tazelenir.
+    pub fn show(&mut self, shown: Shown) {
+        if !self.shown.contains(&shown) {
+            self.shown.push(shown);
+            self.change(Change::Show(self.shown.clone()));
+        }
+    }
+
+    /// Penceresi kapandı: yazılanlar kaydedilir, ayrıntı artık okunmaz.
+    pub fn hide(&mut self, shown: Shown) {
         self.flush_typed();
-        self.change(Change::Show(shown));
+        self.shown.retain(|other| *other != shown);
+        // Hemen yeniden açılırsa eski not görünmesin.
+        self.data.opened.retain(|(other, _)| *other != shown);
+        self.change(Change::Show(self.shown.clone()));
     }
 
-    /// Sonuç `data.found` içine gelir. `None` aramayı bırakır.
-    pub fn search(&mut self, search: Option<Search>) {
-        self.change(Change::Search(search));
+    /// Aynı anda tek arama vardır: yenisi başlayınca öteki arama kapanır.
+    pub fn begin_search(&mut self, searcher: EntityId, cx: &mut Context<Self>) {
+        self.searcher = Some(searcher);
+        cx.notify();
+    }
+
+    pub fn is_searching(&self, searcher: EntityId) -> bool {
+        self.searcher == Some(searcher)
+    }
+
+    pub fn end_search(&mut self, searcher: EntityId) {
+        if self.is_searching(searcher) {
+            self.searcher = None;
+            self.change(Change::Search(None));
+        }
+    }
+
+    /// Sonuç `data.found` içine gelir.
+    pub fn search(&mut self, search: Search) {
+        self.change(Change::Search(Some(search)));
+    }
+
+    /// Pencerenin boyutu, aynı türden sonraki pencere için hatırlanır.
+    pub fn keep_size(&mut self, shown: Shown, size: [f32; 2]) {
+        let sizes = &mut self.data.settings.windows;
+        let kept = match shown {
+            Shown::Task(_) => &mut sizes.task,
+            Shown::Idea(_) => &mut sizes.idea,
+            Shown::Project(_) => &mut sizes.project,
+        };
+        if *kept != Some(size) {
+            *kept = Some(size);
+            self.change(Change::SaveSettings(self.data.settings.clone()));
+        }
     }
 
     pub fn add_card(&mut self, column: i64, draft: Draft) {

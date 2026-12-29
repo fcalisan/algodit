@@ -1,107 +1,88 @@
-//! Proje pencereleri: yeni proje ve proje özellikleri.
+//! Proje özellikleri penceresi: ad, sütunlar ve özel alanlar.
 
 use algodit_core::{
     db::board::{Board, Edit},
     fields::{Field, FieldKind, format_number},
 };
 use gpui_kit::{
-    AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _,
+    AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _, SharedString,
     StatefulInteractiveElement as _, Styled as _, Window, div, prelude::FluentBuilder as _, px,
 };
 
+use super::{
+    Doomed, ItemWindow,
+    lines::{KINDS, Slot, option_names},
+};
 use crate::{
     components::{
         bevel::Bevel as _,
         controls::{button, text_field},
         dropdown::dropdown,
         title_bar::small_close,
-        window_frame::child_window,
-    },
-    screens::{
-        Shell,
-        overlay::{Doomed, KINDS, Slot},
     },
     theme::{ActiveSkin as _, Lettering as _},
 };
 
-impl Shell {
-    pub(super) fn new_project_window(&self, cx: &mut Context<Self>) -> AnyElement {
-        let pad = cx.skin().pad();
-        let input = self
-            .overlay
-            .as_ref()
-            .and_then(|overlay| overlay.input(Slot::ProjectName));
-        let shell = cx.entity();
-        child_window("Yeni proje", cx, move |window, cx| {
-            shell.update(cx, |this, cx| this.close_overlay(window, cx));
-        })
-        .w(px(440.))
-        .child(
-            div()
-                .p(px(20.))
-                .flex()
-                .flex_col()
-                .gap(pad)
-                .children(input.map(|input| text_field(input, "Projenin adı", cx)))
-                .child(
-                    div()
-                        .flex()
-                        .justify_end()
-                        .gap_2()
-                        .child(button("vazgec", "Vazgeç").on_click(
-                            cx.listener(|this, _, window, cx| this.close_overlay(window, cx)),
-                        ))
-                        .child(
-                            button("proje-olustur", "Oluştur")
-                                .primary()
-                                .on_click(cx.listener(|this, _, window, cx| {
-                                    this.add_from(Slot::ProjectName, window, cx);
-                                })),
-                        ),
-                ),
-        )
-        .into_any_element()
+impl ItemWindow {
+    pub(super) fn sync_project(
+        &mut self,
+        id: i64,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<SharedString> {
+        let board = self.model.read(cx).open_project(id)?.clone();
+        let title = format!("Proje özellikleri: {}", board.project.name);
+        self.line(
+            Slot::ProjectName,
+            board.project.name,
+            "Projenin adı",
+            window,
+            cx,
+        );
+        self.line(Slot::NewColumn, String::new(), "Yeni sütun", window, cx);
+        self.line(Slot::NewField, String::new(), "Alanın adı", window, cx);
+        self.line(Slot::NewFieldExtra, String::new(), "", window, cx);
+        for column in board.columns {
+            self.line(
+                Slot::Column(column.id),
+                column.name,
+                "Sütunun adı",
+                window,
+                cx,
+            );
+        }
+        for field in board.fields.iter().filter(|field| field.kind.has_options()) {
+            self.line(Slot::Options(field.id), option_names(field), "", window, cx);
+        }
+        Some(title.into())
     }
 
-    pub(super) fn project_window(
+    pub(super) fn project_content(
         &self,
         id: i64,
-        window: &Window,
         cx: &mut Context<Self>,
-    ) -> Option<AnyElement> {
-        let board = self.model.read(cx).board()?.clone();
-        if board.project.id != id {
-            return None;
-        }
+    ) -> Option<Vec<AnyElement>> {
+        let board = self.model.read(cx).open_project(id)?.clone();
         let pad = cx.skin().pad();
-        let view = window.viewport_size();
-        let shell = cx.entity();
-        let content = child_window("Proje özellikleri", cx, move |window, cx| {
-            shell.update(cx, |this, cx| this.close_overlay(window, cx));
-        })
-        .w((view.width - px(48.)).min(px(860.)))
-        .h((view.height - px(48.)).min(px(620.)))
-        .child(
-            div()
-                .flex_1()
-                .min_h_0()
-                .p(pad)
-                .flex()
-                .gap(pad)
-                .child(self.project_columns(&board, cx))
-                .child(self.project_fields(&board, cx)),
-        )
-        .child(self.project_buttons(&board, cx));
-        Some(content.into_any_element())
+        let content = div()
+            .flex_1()
+            .min_h_0()
+            .p(pad)
+            .flex()
+            .gap(pad)
+            .child(self.project_columns(&board, cx))
+            .child(self.project_fields(&board, cx));
+        let buttons = self.project_buttons(&board, cx);
+        Some(vec![content.into_any_element(), buttons.into_any_element()])
     }
 
     fn line_field(
         &self,
         slot: Slot,
-        label: impl Into<gpui_kit::SharedString>,
+        label: impl Into<SharedString>,
         cx: &Context<Self>,
     ) -> Option<gpui_kit::Div> {
-        let input = self.overlay.as_ref()?.input(slot)?;
+        let input = self.input(slot)?;
         Some(text_field(input, label, cx).min_w_0())
     }
 
@@ -174,14 +155,14 @@ impl Shell {
     fn project_fields(&self, board: &Board, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let skin = cx.skin();
         let (gap, roles) = (skin.gap(), skin.roles);
-        let new_kind = self.overlay.as_ref().map_or(0, |overlay| overlay.new_kind);
+        let new_kind = self.new_kind;
         let kind = KINDS[new_kind];
         let rows: Vec<_> = board
             .fields
             .iter()
             .map(|field| self.field_row(field, cx))
             .collect();
-        let shell = cx.entity();
+        let this = cx.entity();
         let extra = match kind {
             FieldKind::Range { .. } => Some("Aralık, örneğin 1-10"),
             _ if kind.has_options() => Some("Seçenekler, virgülle: Düşük, Orta, Yüksek"),
@@ -222,11 +203,9 @@ impl Shell {
                             .child(
                                 div().w(px(140.)).child(
                                     dropdown("alan-turu", "Alanın türü", move |index, _, cx| {
-                                        shell.update(cx, |this, cx| {
-                                            if let Some(overlay) = &mut this.overlay {
-                                                overlay.new_kind = index;
-                                                overlay.problem = None;
-                                            }
+                                        this.update(cx, |this, cx| {
+                                            this.new_kind = index;
+                                            this.problem = None;
                                             cx.notify();
                                         });
                                     })
@@ -249,7 +228,7 @@ impl Shell {
 
     fn field_row(&self, field: &Field, cx: &Context<Self>) -> impl IntoElement + use<> {
         let id = field.id;
-        let shell = cx.entity();
+        let this = cx.entity();
         let muted = cx.skin().roles.ink_muted;
         let about = match field.kind {
             FieldKind::Range { min, max } => {
@@ -273,9 +252,9 @@ impl Shell {
                         ("alan-sil", id as u64),
                         format!("Alanı sil: {}", field.name),
                         cx,
-                        move |_, cx| {
-                            shell.update(cx, |this, cx| {
-                                this.set_doomed(Some(Doomed::Field(id)), cx);
+                        move |window, cx| {
+                            this.update(cx, |this, cx| {
+                                this.set_doomed(Some(Doomed::Field(id)), window, cx);
                             });
                         },
                     )),
@@ -293,15 +272,14 @@ impl Shell {
         let skin = cx.skin();
         let (pad, danger, muted) = (skin.pad(), skin.roles.danger, skin.roles.ink_muted);
         let id = board.project.id;
-        let overlay = self.overlay.as_ref();
-        let doomed = overlay.and_then(|overlay| overlay.doomed);
+        let doomed = self.doomed;
         let deletable = self.model.read(cx).can_delete_project(id);
         let message = match doomed {
-            Some(Doomed::Project) => {
+            Some(Doomed::Item) => {
                 Some("Proje, bütün işleri ve notlarıyla silinir. Puanların kalır.".into())
             }
             Some(Doomed::Field(_)) => Some("Alan, işlerdeki değerleriyle birlikte silinir.".into()),
-            None => overlay.and_then(|overlay| overlay.problem.clone()),
+            None => self.shown_problem(cx),
         };
         let blocked = (message.is_none() && !deletable)
             .then(|| "Süren iş bu projede; o bitmeden proje silinemez.".into());
@@ -323,43 +301,29 @@ impl Shell {
                 .child(
                     button("proje-sil", "Projeyi sil")
                         .disabled(!deletable)
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.set_doomed(Some(Doomed::Project), cx);
-                        })),
+                        .on_click(cx.listener(|this, _, window, cx| this.ask_delete(window, cx))),
                 )
                 .child(message)
                 .child(
-                    button("proje-kapat", "Kapat").primary().on_click(
-                        cx.listener(|this, _, window, cx| this.close_overlay(window, cx)),
-                    ),
+                    button("proje-kapat", "Kapat")
+                        .primary()
+                        .on_click(cx.listener(|this, _, window, cx| this.close(window, cx))),
                 );
         };
         row.child(message)
             .child(
                 button("silme-vazgec", "Vazgeç")
-                    .on_click(cx.listener(|this, _, _, cx| this.set_doomed(None, cx))),
+                    .on_click(cx.listener(|this, _, window, cx| this.set_doomed(None, window, cx))),
             )
             .child(button("silme-onay", "Sil").primary().on_click(cx.listener(
-                move |this, _, window, cx| {
-                    let edit = match doomed {
-                        Doomed::Project => {
-                            this.close_overlay(window, cx);
-                            Edit::DeleteProject(id)
-                        }
-                        Doomed::Field(field) => {
-                            this.set_doomed(None, cx);
-                            Edit::DeleteField(field)
-                        }
-                    };
-                    this.model.update(cx, |model, _| model.edit(edit));
+                move |this, _, window, cx| match doomed {
+                    Doomed::Item => this.delete(window, cx),
+                    Doomed::Field(field) => {
+                        this.set_doomed(None, window, cx);
+                        this.model
+                            .update(cx, |model, _| model.edit(Edit::DeleteField(field)));
+                    }
                 },
             )))
-    }
-
-    fn set_doomed(&mut self, doomed: Option<Doomed>, cx: &mut Context<Self>) {
-        if let Some(overlay) = &mut self.overlay {
-            overlay.doomed = doomed;
-        }
-        cx.notify();
     }
 }

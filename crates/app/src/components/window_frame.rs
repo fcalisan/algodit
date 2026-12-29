@@ -9,14 +9,20 @@ use gpui_kit::{
 use crate::{
     components::{
         bevel::Bevel as _,
+        controls::button,
         mac,
         title_bar::{child_title, main_title},
     },
     theme::{ActiveSkin as _, Lettering as _, Roles, Style},
 };
 
-/// Pencerenin dışı. Çocuklar başlık çubuğunun altına dizilir.
-pub fn window_frame(cx: &App) -> gpui_kit::Div {
+/// Gerçek pencerenin dışı. Çocuklar başlık çubuğunun altına dizilir. `name`
+/// yoksa ana penceredir.
+pub fn window_frame(
+    name: Option<SharedString>,
+    cx: &App,
+    on_close: impl Fn(&mut Window, &mut App) + 'static,
+) -> gpui_kit::Div {
     let skin = cx.skin();
     let roles = skin.roles;
     div()
@@ -28,7 +34,7 @@ pub fn window_frame(cx: &App) -> gpui_kit::Div {
         .text_color(roles.ink)
         .plain(skin)
         .raised(&roles)
-        .child(main_title(skin))
+        .child(main_title(name, Box::new(on_close), skin))
 }
 
 /// Pencere kenarının kalınlığı.
@@ -54,6 +60,36 @@ pub fn child_window(
         .bg(roles.surface)
         .floating(&roles)
         .child(child_title(title.into(), Some(Box::new(on_close)), skin))
+}
+
+/// Silmeden önce sorulan pencere.
+pub fn confirm_delete(
+    title: &'static str,
+    message: String,
+    cx: &App,
+    on_cancel: impl Fn(&mut Window, &mut App) + Clone + 'static,
+    on_delete: impl Fn(&mut Window, &mut App) + 'static,
+) -> gpui_kit::Div {
+    let cancel = on_cancel.clone();
+    let buttons = div()
+        .flex()
+        .justify_end()
+        .gap_2()
+        .child(button("vazgec", "Vazgeç").on_click(move |_, window, cx| cancel(window, cx)))
+        .child(
+            button("sil-onay", "Sil")
+                .primary()
+                .on_click(move |_, window, cx| on_delete(window, cx)),
+        );
+    child_window(title, cx, on_cancel).w(px(440.)).child(
+        div()
+            .p(px(20.))
+            .flex()
+            .flex_col()
+            .gap(cx.skin().pad())
+            .child(message)
+            .child(buttons),
+    )
 }
 
 /// Sekme sayfası: üstte sekmeler, altında kabartmalı içerik.

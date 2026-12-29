@@ -11,6 +11,17 @@ pub struct Settings {
     pub points_per_minute: f64,
     /// Temanın kayıtlı adı. Tanınmayan ad varsayılan temadır.
     pub theme: String,
+    pub windows: WindowSizes,
+}
+
+/// İş, fikir ve proje pencerelerinin son eni ve boyu. Boyutu hiç
+/// değiştirilmediyse boştur.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct WindowSizes {
+    pub task: Option<[f32; 2]>,
+    pub idea: Option<[f32; 2]>,
+    pub project: Option<[f32; 2]>,
 }
 
 impl Default for Settings {
@@ -20,6 +31,7 @@ impl Default for Settings {
             daily_goal: 100,
             points_per_minute: 1.0,
             theme: "win95".to_owned(),
+            windows: WindowSizes::default(),
         }
     }
 }

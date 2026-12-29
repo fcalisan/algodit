@@ -6,6 +6,7 @@ use algodit_core::{
     db::{
         board::{Board, Edit},
         projects::View,
+        recorder::Shown,
         tasks::{RECENT_DONE, TaskRow},
     },
     repeat::format_repeat,
@@ -25,7 +26,8 @@ use crate::{
         dropdown::dropdown,
     },
     model::today,
-    screens::{Screen, Shell, overlay::Kind, today::summary},
+    platform::window::open_item,
+    screens::{Screen, Shell, today::summary},
     theme::{ActiveSkin as _, Lettering as _},
 };
 
@@ -634,13 +636,13 @@ impl Shell {
             .gap_2()
             .child(button("yeni-proje", "Yeni proje").on_click(cx.listener(
                 |this, _, window, cx| {
-                    this.open_overlay(Kind::NewProject, window, cx);
+                    this.open_new_project(window, cx);
                 },
             )))
             .child(
                 button("proje-ozellikleri", "Proje özellikleri").on_click(cx.listener(
                     move |this, _, window, cx| {
-                        this.open_overlay(Kind::Project(project), window, cx);
+                        open_item(Shown::Project(project), &this.model, window, cx);
                     },
                 )),
             )
@@ -692,7 +694,7 @@ fn empty_board(cx: &mut Context<Shell>) -> AnyElement {
                         button("yeni-proje", "Yeni proje")
                             .primary()
                             .on_click(cx.listener(|this, _, window, cx| {
-                                this.open_overlay(Kind::NewProject, window, cx);
+                                this.open_new_project(window, cx);
                             })),
                     ),
                 ),

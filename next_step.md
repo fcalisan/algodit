@@ -1,8 +1,37 @@
-# Sıradaki adım: Aşama 11'i (Odak karnesi) paketlemek
+# Sıradaki adım: Aşama 12 (Pencereler)
 
-**Buradan başla:** Aşama 11'in kodu ve README'si bitti, denemeleri geçti. Kalan: [Adım 3](#adım-3-kapanış)'ün 3. ve 4. maddesi, yani paket. Sonra Aşama 12'nin (Pencereler) planı bu dosyaya yazılır ve Fatih'e sorulur. [Aşama sırası](#aşamalar) ve [Aşama 11'in 4 kararı](#aşama-11-4-karar) 29 Aralık 2026'da onaylandı.
+**Buradan başla:** Aşama 12'nin kodu, denemesi ve README'si 29 Aralık 2026'da bitti (Adım 1-3 ve Adım 4'ün 1-3. maddeleri). Sıradaki iş: [Paketleme](#paketleme-her-yeni-pakette), sonra Fatih'in [paket denemesi](#aşama-12-paket-denemesi-fatih).
 
-**Durum (29 Aralık 2026):** Aşama 1-10 bitti ve paketli (`b5b0f49`). Fatih pakete baktı ve onayladı. Depo herkese açık: `github.com/fcalisan/algodit`. Göndermeden önce sorulur. Aşama 7'den öğrenilenler: `git show bc11890:next_step.md`. Aşama 8'in kararları ve adımları: `git show ada37a1:next_step.md`, Aşama 10'unkiler: `git show b5b0f49:next_step.md`.
+**Durum (29 Aralık 2026):** Aşama 1-11 paketli ve GitHub'da (`d02ae0b`). Aşama 1-10'un paketini Fatih gördü ve onayladı, **Aşama 11'in paket denemesi bekliyor**. Depo herkese açık: `github.com/fcalisan/algodit`. Göndermeden önce sorulur. Önceki aşamaların kararları ve adımları: Aşama 7 `git show bc11890:next_step.md`, Aşama 8 `git show ada37a1:next_step.md`, Aşama 10 `git show b5b0f49:next_step.md`, Aşama 11 `git show d02ae0b:next_step.md`.
+
+**Aşama 11'den açık kalan: paket denemesi (Fatih, 4 dakika)**
+1. Aktivite → **Programlar**'da seçili iki program kullanılır (A ve B). `Deneme 2dk` işi başlatılır, 1 dakika A'da kalınır.
+2. Tur duraklatılır, B açılır, 30 saniye beklenir. Tur sürdürülür, bitene kadar A'da kalınır.
+3. Doğruysa karnede A 1-2 dakika görünür, B hiç görünmez, sayılar en geç 5 saniyede oturur.
+4. Doğru çıkınca deneme kümesindeki (port 55433) `k11`, `k11_*` ve `paket11` veritabanları silinir. Silme onayı bu şartla verildi; o zamana kadar dururlar.
+5. Aşama 12 önce paketlenirse deneme onun paketinde yapılır.
+
+## Aşama 12 paket denemesi (Fatih)
+
+Sürücüde denenemeyenler, 5 dakika:
+1. İki iş aç. Birinin **Süre** kutusuna yaz, `Enter`'a basmadan öteki pencereye tıkla: yazdığın düzelip kaydedilmeli.
+2. İş penceresini küçült (Dock'a iner), sonra Board'da aynı işe çift tıkla: geri gelmeli.
+3. macOS'un pencere değiştirme kısayoluyla pencereler arasında geç.
+4. Varsa ikinci ekranda bir iş aç: açtığın pencerenin ekranında çıkmalı.
+5. İş penceresinin notunda `⌘C` ve `⌘V` dene.
+6. Birkaç pencere daha aç: her biri öncekinin biraz sağ altında çıkmalı. Sayaç işlerken nota yaz: takılma olmamalı.
+
+**Aşama 12'de plandan farklı ya da plana ek olanlar**
+- Ortak bir `Overlay` görünümü yapılmadı. İş, fikir ve proje `ItemWindow`'dur (`screens/item/`), ana penceredeki kısa pencereler `Shell`'in `Overlay`'inde kaldı. Ortak olanlar: `SearchBox`, `window_frame::confirm_delete`, `screens/notes.rs`, `on_main_keys`.
+- En küçük boyutlar: iş 760×500, fikir 560×420, proje 700×420.
+- **Büyüt** ile kaplanmış boyut hatırlanmaz, yoksa sonraki her pencere ekranı kaplardı.
+- Pencerenin yeri saf hesaptır (`platform/window.rs`, `place`), dört testi var. Sürücü pencerenin yerini söylemez; ekrandaki hâline Fatih bakar.
+- Hızlı yakalamada `⌘7` artık arkadaki sekmeyi değiştirmiyor.
+- Ana pencerede silinmesi sorulan iş kendi penceresinden silinirse soru kapanır; yoksa görünmeyen bir soru kısayolları tutardı.
+- Başka pencere açıkken Dock simgesi kapalı ana pencereyi getirmez: macOS haberi yalnızca görünür pencere yokken verir. `⌘1` ve menü çubuğu simgesi getirir.
+- **Ölçüm** (hızlandırılmamış derleme, arka plan sürücüsü): on pencere açıkken ve sayaç işlerken saniyede 0,10 sn işlemci, tek pencereyle boşta 0,14 sn; pencere sayısı fark yaratmıyor. 5 iş penceresini 40 kez yeniden boyutlandırmak pencere başına 8 ms'nin altında kaldı. Sürücü görünmeyen pencereleri çizmeyebilir, bu yüzden ekranda duran on pencerenin tam maliyeti ölçülmedi.
+- `pencereler.png` üç gerçek pencere görüntüsünün düz zeminde birleştirilmiş hâlidir, ekran görüntüsü değildir.
+- Sürücüde hedef pencere kapanınca `wait` hata verir ve beklemez; önce `target` ile başka pencere seçilir.
 
 **Aşama 11'de plandan farklı ya da plana ek olanlar**
 - Tur bitince öndeki programa hemen bakılmaz: sıradaki bakış (en çok 5 saniye) aralığı yazar (`Activity::save_soon`), karne yeniden okunur.
@@ -80,104 +109,100 @@ Her aşama çalışan bir programla ve paketle biter. Sıradaki aşamanın ayrı
 | Açılan pencereler büyüyüp küçülsün; sekme gibi ya da birden çok pencere | 12 |
 | Hızlı not; o anki programla ya da projeyle ilişkili | 16 |
 
-## Aşama 11: 4 karar
+## Aşama 12: 4 karar
 
 Claude önerdi, Fatih 29 Aralık'ta onayladı.
 
 | Soru | Seçilen | Artısı | Eksisi |
 |---|---|---|---|
-| Karne nerede durur? | Odak sekmesinde, molada dakika alanının yerinde | Tur bitince zaten oraya bakılır, yeni pencere açılmaz | Mola boyunca dakika alanı görünmez, kalan süreyi yalnızca sayaç gösterir |
-| Ne kadar kalır? | Sonraki tur başlayana ya da gün dönene kadar; iş bitip sayaç boşa düşse de | Molada bilgisayar başında olmayan da görür | Boş Odak ekranındaki başağın yerine geçer |
-| Hangi süreyi gösterir? | Yalnızca biten turu | Kısa ve net: "bu 25 dakika nereye gitti" | İşin bugünkü toplamını göstermez, o Aşama 17'ye kalır |
-| Site ve proje görünür mü? | Programa tıklayınca, Aktivite'deki ayrıntı penceresinde | Karne kısa kalır, pencere hazır | Hangi sitede olduğun bir tık uzaktadır |
+| Sekme mi, ayrı pencere mi? | Ayrı pencere | İki iş yan yana, ya da iş notu tarayıcının yanında durur | Çok açılınca ekran dağılır, her biri ayrı kapatılır |
+| Hangileri ayrılır? | İş, fikir ve proje özellikleri | Kasa'nın 5 dakikalık kilidine ve korumalı kopyalamasına dokunulmaz | Kasa kaydı büyüyüp küçülmez |
+| Ana pencere kapanınca ne olur? | Açık kalırlar | Yalnızca bir işin notu ekranda tutulabilir | Ana pencereyi kapatmak ekranı boşaltmaz |
+| **Başla**'ya basınca iş penceresi ne olur? | Açık kalır, ana pencere Odak'a geçer | Not, sayacın yanında durur | Bugün kendisi kapanıyor, artık elle kapatılır |
 
-Yerleşimin öteki yolu Aktivite'de **Son tur** düğmesidir: Odak hiç değişmez, ama karneyi görmek için sekme değiştirmek gerekir.
+Birinci sorunun öteki yolu sekmedir: ana pencerenin içinde kalır, derli topludur, ama iki işi yan yana göstermez.
 
-Molada Odak sekmesi (süreler uydurma):
+**Sorulmadan böyle yapılacaklar**
+- Zaten açık olan iş yeniden açılırsa penceresi öne gelir, ikincisi açılmaz.
+- Pencerenin boyutu iş, fikir ve proje için ayrı ayrı hatırlanır, yeri hatırlanmaz: yeni pencere öncekinin biraz sağ altında açılır. Program açılınca eski pencereler geri gelmez.
+- `Esc` ve `⌘W` yalnızca öndeki pencereyi kapatır. `⌘1`-`⌘8`, `⌘N` ve `⌘O` iş penceresindeyken ana pencereyi öne getirir ve orada çalışır.
+- Silme onayı sorulduğu pencerede çıkar. Eski not "ana pencerede kalır" diyordu; iş penceresinde **Sil**'e basınca başka pencereye bakmak gerekirdi.
+- **İşe bağla** araması fikrin kendi penceresinde açılır. Aynı anda tek arama vardır: biri açılınca öteki kapanır.
+- Kasa kaydı, `⌘O` araması, yeni proje ve Aktivite'nin pencereleri bugünkü gibi ana pencerenin içindedir.
 
-```text
-Giriş ekranını düzelt                          Mola
-┌──────────────────────────────────────────────────┐
-│  045              [başak]                 04:12   │
-│  25 dk odağın 21 dakikası seçtiğin programlarda   │
-│  Kod Editörü   16 dk  ████████████████            │
-│  Tarayıcı       5 dk  █████                       │
-│  Sayılmayan     4 dk  ████                        │
-└──────────────────────────────────────────────────┘
-        [Şimdilik bırak] [-5 dk] [+5 dk] [Molayı atla]
-```
-
-## Aşama 11 için ölçülenler
+## Aşama 12 için ölçülenler
 
 Koda bakıldı, kod değiştirilmedi.
 
-- Oturumun yalnızca başlangıcı, bitişi ve toplam süresi var. Duraklatma ve programın kapalı kaldığı süre de `started_at` ile `ended_at` arasında kalır; araları bilinmeden karne yanlış çıkar.
-- Aralıklar (`activity_spans`) yalnızca seçilen programları tutar. Gerisi üç şeydir ve birbirinden ayrılamaz: seçilmeyen program, Algodit'in kendisi, 5 dakikayı aşan boşluk. Bu yüzden satırın adı "öteki programlar" değil **Sayılmayan**'dır.
-- Süren aralık 5 saniyede bir bakılıp 15 saniyede bir yazılır ve oturumdan ayrı yoldan gider. Tur biter bitmez okunan karne son 20 saniyeye kadar eksik kalabilir.
-- Tur üç yolla biter: mola başlar, "İş bitti mi?" sorulur ya da iş bırakılır. Son ikisinden sonra `Model::active` boşalabilir. Karne `active`'e bağlı olamaz; faz değişince pencereler kapandığı için pencere de olamaz.
-- Yer: en küçük pencerede (900×600) dakika alanına 230 piksel kalır. Bir özet satırı ile 36 piksellik 5 satır 216 piksel tutar; fazlası kaydırılır.
+- **Tek ayrıntı okunuyor:** `Extra.shown`, `Snapshot.detail` ve `Snapshot.idea` birer tanedir. Proje özellikleri de Board'da açık olan projeyi (`Snapshot.board`) gösterir; Board'da başka projeye geçilince içi boş kalırdı.
+- **Bütün pencereler `Shell`'in içinde:** `overlay.rs`, `detail.rs`, `project.rs`, `note_images.rs` ve `ideas.rs`'in pencere kısmı, toplam 2100 satır kadar. İşin çoğu bunları kendi görünümüne taşımaktır.
+- **Kısayollar geneldir** ve ana pencerede çalışır. Hızlı yakalama penceresi onları tek tek yutuyor ve listesinde `ShowFarm` yok: yakalama açıkken `⌘7` arkadaki ana pencerenin sekmesini değiştirir (koddan okundu, denenmedi). İki pencere de ortak bir çözüm kullanır, bu da düzelir.
+- **Yeni migration yok.** Ayarlar anahtar-değer olarak durur, boyutlar oraya yazılır.
+- `square_corners` ana pencereyi zaten kenarlıksız, boyutlanabilir ve küçültülebilir yapıyor; iş penceresi aynısını kullanır. İkinci pencerede de çalıştığı denenmedi.
+- Pencere arkaya geçince kutu bırakılmış sayılır (`gpui` 0.3.0, `window.rs`). Arka plan sürücüsünde bu olmaz.
+- Sürücü birden çok pencereyi `windows` ve `target` komutlarıyla sürer. Aynı adlı iki pencere numarasıyla seçilir.
+- Sayaç işlerken model her saniye haber verir, açık her pencere yeniden çizilir. Her değişiklikte açık her işin ayrıntısı da yeniden okunur.
 
-**Süre:** 25-40 dakika Claude çalışması. Aşama 8'in kodu 27, Aşama 9'unki 18 dakika sürdü; burada yeni migration'ın denemesi de var.
+**Süre:** Adım 1 için 5-10 dakika Claude çalışması. Gerisi için ilk tahmin 35-55 dakika, Adım 1'den sonra kesinleşir. Karşılaştırma: Aşama 8'in kodu 27, Aşama 9'unki 18 dakika sürdü; ikisinde de bu kadar kod taşınmadı.
 
 | Adım | Sonunda ne çalışır | Süre |
 |---|---|---|
-| 1. Kayıt | Turda gerçekten çalışılan aralıklar saklanır, karne hesaplanır | 9-14 dk |
-| 2. Ekran | Molada karne görünür | 9-14 dk |
-| 3. Kapanış | README, ekran görüntüsü, paket | 7-12 dk |
+| 1. Pencere denemesi | Tek iş gerçek bir pencerede açılır | 5-10 dk |
+| 2. Ayırma | Görünüş aynı; birden çok ayrıntı birlikte okunur | 15-20 dk |
+| 3. Pencereler | İş, fikir ve proje kendi penceresinde, birkaçı birlikte | 12-20 dk |
+| 4. Kapanış | README, ekran görüntüleri, paket | 8-15 dk |
 
-## Adım 1: Kayıt
+## Adım 1: Pencere denemesi (bitti)
 
-- `0009_karne.sql`: `focus_runs` tablosu; oturum, başlangıç, bitiş. Duraklatmadan duraklatmaya kadar olan her çalışma bir satırdır. `activity_spans` gibi oturum ve başlangıç tektir, süren satır yazıldıkça uzar.
-- Saati program verir, veritabanı değil: aralıklar da öyle yazılır, bağlantı gecikse de ikisi aynı saattedir. `Active` süren çalışmanın başını tutar; `SaveSession` ve `FinishSession` onu taşır.
-- `report.rs` (`core`): çalışmalar ile aralıkların kesişimi, program program toplam ve **Sayılmayan**. Kesme SQL'de değil burada yapılır, çünkü test yalnızca saf hesaba yazılır.
-- `db/focus.rs`: bugün biten son oturumun çalışmaları ve onlara değen aralıklar okunur. 1 dakikadan kısa tur atlanır.
-- **Karne saklanmaz, her seferinde hesaplanır.** Saklansaydı Aktivite'deki **Kayıtları sil** programın süresini karnede bırakırdı.
+En küçük hâliyle bir iş ikinci bir pencerede açılır. Kod atılabilir.
 
-**Tuzaklar**
-- Duraklatılmışken **Bitir**'e basılırsa son çalışma uzamamalıdır.
-- Program çökerse son çalışma en son kayıtta (15 saniye) biter; geri gelince yeni satır başlar.
-- Uyku çalışmanın içinde kalır ama iki yerde de sayılmaz: odak süresi uykuda ilerlemez, aralık uykuda bölünür. Toplam her zaman `elapsed_secs`'tir, çalışmaların boyu değildir.
-- Saat farkı yüzünden programların toplamı odak süresini birkaç saniye geçebilir; **Sayılmayan** eksiye düşmez.
-- Eski turların duraklatması saklanmadığı için karneleri olmaz. Karne yalnızca bugünün son turunu gösterdiğinden ekranda ayrıca yazılmaz.
+- Büyütme, küçültme, kenardan boyutlandırma, Dock'a inip geri gelme.
+- Açılan listeler (`dropdown`) küçük pencerede kesiliyor mu?
+- İki pencere açıkken klavye doğru pencereye gidiyor mu?
+- macOS'un pencereler arası geçiş kısayolu yalnızca Fatih'in elle denemesiyle kesinleşir.
 
-**Test:** duraklatmanın aralığı bölmesi, turun başını ve sonunu aşan aralık, gece yarısında bölünen aralık, hiç kayıt olmaması, toplamın odak süresini geçmemesi.
+Çalışmayan bir şey çıkarsa burada durulur ve Fatih'e sorulur; öteki yol sekmedir.
 
-## Adım 2: Ekran
+## Adım 2: Ayırma (bitti)
 
-- Karne molada ve mola bitip beklerken dakika alanının yerinde, sayaç boştayken başağın yerinde durur. Tur sürerken Odak ekranı bugünkü gibidir.
-- Satırlar Aktivite'deki `time_row` ile çizilir. **Sayılmayan** en alttadır, soluk yazılır ve tıklanmaz.
-- Tur bitince öndeki programa hemen bakılır ve aralık yazılır. Karne hem oturum hem aralık yazılınca yeniden okunur; ilk anda eksikse kendiliğinden düzelir.
+- `Overlay` ve pencere çizimleri `Shell`'den çıkıp kendi görünümü (`Entity`) olur. Ana pencere kısa pencereler ve Kasa için aynı türü içinde taşır, iş penceresi onu tek başına taşır.
+- `Change::Show` tek ayrıntı yerine açık olanların listesini alır, `Snapshot` hepsini getirir. Proje özellikleri Board'dan bağımsız okunur.
+- `Model::held` tek yazı tutar; iki işin **Tekrar** kutusu birbirinin yazdığını silmesin diye kutunun anahtarıyla tutulur.
+- Bu adımın sonunda program bugünkü gibi görünür ve davranır. Üç temanın görüntüleri öncekilerle karşılaştırılır.
 
-**Boş durumlar**
-- Hiç program seçili değilse: `Karne için Aktivite sekmesindeki Programlar düğmesiyle program seç.`
-- Seçili programların hiçbiri öne gelmediyse: `Bu turda seçtiğin programlardan hiçbiri öne gelmedi.`
+## Adım 3: Pencereler (bitti)
+
+- `platform/window.rs`: açık pencerelerin listesi; aynı iş için öne getirme, yeni pencereyi kaydırarak açma, en küçük boyut.
+- Başlık çubuğu ana pencereninkiyle aynıdır (küçült, büyüt, kapat, sürükle), yalnızca ad işin adıdır.
+- Kapanırken yazılmakta olan her şey kaydedilir: kapatma düğmesi, `Esc`, `⌘W` ve programdan çıkış aynı yoldan geçer.
 
 **Tuzaklar**
-- Ayrıntı penceresi (`Kind::AppTime`) süreyi Aktivite'nin seçili gününden okur; karneden açılınca turun süresini göstermelidir. **Kayıtları sil** orada da bütün günleri siler, düğme karnede görünmez.
-- Son 5 dakikada boşta kalındıysa takip süreyi geri alır, karne sonradan kısalabilir. Doğrusu budur.
-- Fosfor'un görünümü beğenildi: tur sürerken hiçbir şey değişmez.
-- Sürücüyle denemede öndeki gerçek program da kaydedilir. Uydurma program kimlikleri ve uydurma aralıklar kullanılır, görüntüler depoda herkese açıktır.
+- **Başka yerde silinen ya da işe çevrilen:** iş, fikir ya da projesi silinince penceresi kapanır. "Henüz okunmadı" ile "silindi" ayrılmalıdır, yoksa pencere açılırken kapanır.
+- **Tema değişimi:** not editörünün renkleri yalnızca açılırken veriliyor. Bugün Ayarlar'a geçince pencere kapandığı için görünmüyor; açık kalınca eski renkte kalır. `EditorView::set_theme` çağrılır.
+- **"İş bitti mi?"** iş penceresinin arkasında kalabilir. Bildirim gelir, ana pencere kendiliğinden öne atlamaz: yazı yazarken klavyeyi alırdı.
+- **Ana pencere kapanınca** Kasa kilitlenir (`on_window_closed`). Öteki pencereler kapanınca kilitlenmez.
+- **Süren iş** penceresinden de silinemez; **Başla** başka iş sürerken kapalıdır.
 
-**Tamam sayılır:** duraklatılan sürede açılan program karnede yoktur; programlar ile **Sayılmayan**'ın toplamı odak süresine eşittir; iş bitince, bırakılınca ve program kapanıp açılınca karne durur; üç temada taşma olmaz.
+## Adım 4: Kapanış (paket kaldı)
 
-## Adım 3: Kapanış
-
-1. README: Odak karnesi bölümü ve ekran görüntüsü, **Ne kaydedilir** cümlesine tur aralıkları, yol haritasında işaret.
+1. README: pencereler, kısayol tablosu, yol haritasında işaret. `detay.png` yenilenir, yan yana duran pencereler için bir görüntü eklenir.
 2. `cargo fmt --all --check`, `cargo clippy --workspace --all-targets`, `cargo test --workspace`.
-3. **Yeni migration var:** önce yedeğin kopyasında programın kendisiyle denenir, tablo özetleri karşılaştırılır, sonra [Paketleme](#paketleme-her-yeni-pakette).
-4. Paketten sonra [Kurallar](#kurallar)'daki migration aralığı 0001-0009 olur.
+3. On iş penceresi açıkken, sayaç işlerken kare başına işlemci süresi ölçülür. Sınır 16,7 ms.
+4. [Paketleme](#paketleme-her-yeni-pakette).
 
-## Aşama 11'de yapılmayacaklar
+**Fatih'in elle deneyecekleri** (sürücüde olmaz): kutuya yazıp başka pencereye tıklayınca kaydediliyor mu, macOS kısayoluyla pencere değiştirme, iki ekranda açılma, `⌘C` ve `⌘V`.
 
-- Turlara not ya da puan vermek, geçmiş turların listesi, günlük ve haftalık odak dağılımı (Aşama 17), bildirimde karne.
+**Tamam sayılır:** iki iş ve bir fikir yan yana açık durur, üçüne de yazılan kaydedilir; biri büyütülüp küçültülür ve program yeniden açılınca boyutu aynıdır; açık işi Board'dan silince penceresi kapanır; açık pencere varken tema değişince not yeni renge geçer; üç temada en küçük boyutta taşma olmaz.
+
+## Aşama 12'de yapılmayacaklar
+
+- Sekmeler, pencerelerin yerini hatırlamak, program açılınca pencereleri geri getirmek, pencere listesi menüsü, Kasa kaydını ayrı pencerede açmak.
 
 ---
 
 ## Sonraki aşamalar: bilinenler ve sorulacaklar
 
 Sorular o aşamaya gelince sorulur, şimdi yanıt gerekmez.
-
-**12. Pencereler.** Sorulacak: sekme mi, birden çok pencere mi? Öneri pencere: büyütme, küçültme ve yan yana durma macOS'tan hazır gelir. Sekme daha derli topludur ama iki işi yan yana göstermez. Silme onayı ve arama ana pencerede kalır.
 
 **13. Program kilidi.**
 - Bildiğimiz kadarıyla macOS, başka bir programın açılmasını önceden engellemek için Apple'dan özel izin ister (denenmedi). Bu yüzden Algodit kilitli program öne gelince onu **gizler**, kapatmaz: kaydedilmemiş iş kaybolmaz ama program bir an görünebilir. İlk iş bunu denemektir.
@@ -217,6 +242,6 @@ Sorular o aşamaya gelince sorulur, şimdi yanıt gerekmez.
 - **Gerçek veritabanı:** yeni migration varsa yedeğin kopyasında programın kendisiyle denenir, tablo özetleri karşılaştırılır, Fatih'e haber verilir. Program o sırada kendi Aktivite kaydını yazar: `activity_spans`'ta deneme saatinde başlayan yeni satır beklenir, eski satırlar aynı kalmalıdır.
 - **Deneme** yalnızca geçici veritabanı ve geçici `HOME` ile yapılır. Fatih'in gerçek pencere başlıkları ve adresleri ekrana ya da dosyaya yazdırılmaz.
 - Sürücüde `⌘C`, `⌘X`, `⌘V`, **Kopyala** düğmesi ve `foreground on` kullanılmaz: Fatih'in panosuna ve ekranına dokunur.
-- **Uygulanan migration değiştirilmez** (0001-0008; hepsi gerçek veride). `sqlx` sağlama toplamına bakar ve program açılmaz. Düzeltme yeni dosyayla yapılır.
+- **Yayımlanan migration değiştirilmez** (0001-0009). 0001-0008 gerçek veridedir; 0009 pakettedir, Fatih yeni paketi ilk açtığında uygulanır. `sqlx` sağlama toplamına bakar ve program açılmaz. Düzeltme yeni dosyayla yapılır.
 - Commit, push, silme ve imza kimliği için önce sorulur. Commit mesajı Türkçe, Claude satırı yok.
 - Test yalnızca saf hesaplara yazılır. Ekran kodu ham renk kullanmaz (`theme::Roles`).

@@ -59,7 +59,12 @@ impl SettingsForm {
         cx: &mut Context<Shell>,
     ) {
         let settings = model.read(cx).data.settings.clone();
-        if self.shown.as_ref() == Some(&settings) {
+        // Pencere boyutu bu ekranda yazmaz, değişince kutulara dokunulmaz.
+        let shown = self.shown.replace(settings.clone()).map(|shown| Settings {
+            windows: settings.windows,
+            ..shown
+        });
+        if shown.as_ref() == Some(&settings) {
             return;
         }
         for (input, value) in [
@@ -72,7 +77,6 @@ impl SettingsForm {
         ] {
             input.update(cx, |input, cx| input.set_value(value, window, cx));
         }
-        self.shown = Some(settings);
     }
 
     fn read(&self, cx: &Context<Shell>) -> Result<Settings, &'static str> {
@@ -87,6 +91,7 @@ impl SettingsForm {
             rest_percent: rest.ok_or("Mola oranı 0 ile 100 arasında olmalı.")? as u32,
             points_per_minute: rate.ok_or("Dakika puanı 0,1 ile 10 arasında olmalı.")?,
             theme: cx.skin().id.to_owned(),
+            windows: self.shown.as_ref().map(|s| s.windows).unwrap_or_default(),
         })
     }
 

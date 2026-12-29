@@ -18,7 +18,7 @@ use algodit_core::{
         self,
         board::Edit,
         focus::Unfinished,
-        recorder::{Change, Extra, Recorder, Snapshot, is_connection_error},
+        recorder::{Change, Extra, Recorder, Shown, Snapshot, is_connection_error},
         vault::SealedRecord,
     },
     focus::{Event, Focus, Phase},
@@ -27,7 +27,7 @@ use algodit_core::{
     settings::Settings,
     task::{self, Draft},
 };
-use gpui_kit::{AppContext as _, Context, SharedString, Task};
+use gpui_kit::{AppContext as _, Context, EntityId, SharedString, Task};
 use smol::channel::{Receiver, Sender, unbounded};
 
 use crate::{
@@ -107,7 +107,12 @@ pub struct Model {
     keep_awake: Option<KeepAwake>,
     /// Yazılmakta olan kutular ve bekleme süresi.
     typed: Vec<(TypedKey, Edit)>,
-    held: Option<Edit>,
+    /// Kutusu bırakılınca kaydedilecek yazılar.
+    held: Vec<(TypedKey, Edit)>,
+    /// Penceresi açık olanlar.
+    shown: Vec<Shown>,
+    /// Süren aramanın kutusu.
+    searcher: Option<EntityId>,
     typing: Option<Task<()>>,
     _tasks: Vec<Task<()>>,
 }
@@ -137,7 +142,9 @@ impl Model {
             keep_awake: None,
             typed: Vec::new(),
             typing: None,
-            held: None,
+            held: Vec::new(),
+            shown: Vec::new(),
+            searcher: None,
             _tasks: Vec::new(),
         };
         model.connect(cx);

@@ -1,8 +1,8 @@
-//! Fikirler: hızlı ekleme, liste ve fikir penceresi.
+//! Fikirler: hızlı ekleme ve liste. Fikrin penceresi `item`'dedir.
 
 use algodit_core::db::{
     board::Edit,
-    ideas::{IdeaEdit, IdeaRow, LinkedTask},
+    ideas::{IdeaEdit, IdeaRow},
     projects::ProjectRow,
 };
 use gpui_kit::{
@@ -15,14 +15,12 @@ use gpui_kit::{
 use crate::{
     components::{
         bevel::Bevel as _,
-        controls::{button, chip, list_heading, text_field},
-        dropdown::dropdown,
-        title_bar::small_close,
-        window_frame::child_window,
+        controls::{button, list_heading, text_field},
     },
     screens::{
         Shell,
-        overlay::{Kind, Slot},
+        item::{delete_idea_message, target_note},
+        overlay::Kind,
     },
     theme::ActiveSkin as _,
 };
@@ -107,29 +105,17 @@ impl Shell {
         {
             return self.open_overlay(Kind::DeleteIdea(id), window, cx);
         }
-        self.close_overlay(window, cx);
         self.model.update(cx, |model, _| {
             model.edit(Edit::Idea(IdeaEdit::Delete(id)));
         });
     }
 
-    /// Fikri işe çevirir. Penceresi açıksa oradaki başlığı kullanır.
-    fn turn_into_task(&mut self, id: i64, window: &mut Window, cx: &mut Context<Self>) {
-        let typed = self.overlay.as_ref().and_then(|o| o.input(Slot::Title));
-        let title = match typed {
-            Some(input) => input.read(cx).value().to_string(),
-            None => match self.model.read(cx).idea(id) {
-                Some(idea) => idea.title.clone(),
-                None => return,
-            },
-        };
-        if title.trim().is_empty() {
-            return self.report("Ad boş kalamaz.", cx);
+    fn turn_into_task(&mut self, id: i64, _: &mut Window, cx: &mut Context<Self>) {
+        let title = self.model.read(cx).idea(id).map(|idea| idea.title.clone());
+        if let Some(title) = title {
+            self.model
+                .update(cx, |model, _| model.idea_to_task(id, &title));
         }
-        // Kapanırken son yazılanlar kaydedilir; not işe veritabanından geçer.
-        self.close_overlay(window, cx);
-        self.model
-            .update(cx, |model, _| model.idea_to_task(id, &title));
     }
 
     fn add_idea_row(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
@@ -297,209 +283,12 @@ impl Shell {
             )
     }
 
-    // ----- Fikir penceresi -----
-
-    pub(super) fn sync_idea(&mut self, id: i64, window: &mut Window, cx: &mut Context<Self>) {
-        let model = self.model.read(cx);
-        let (Some(idea), Some(open)) = (model.idea(id), model.open_idea(id)) else {
-            return;
-        };
-        let (title, note) = (idea.title.clone(), open.body.clone());
-        self.line(Slot::Title, title, "Başlık", window, cx);
-        self.sync_note(&note, window, cx);
-    }
-
-    /// Fikir okunana kadar pencere çizilmez; yerel veritabanında bu bir andır.
-    pub(super) fn idea_window(
-        &self,
-        id: i64,
-        window: &Window,
-        cx: &mut Context<Self>,
-    ) -> Option<AnyElement> {
-        let model = self.model.read(cx);
-        let tasks = model.open_idea(id)?.tasks.clone();
-        let idea = model.idea(id)?.clone();
-        let skin = cx.skin();
-        let (gap, pad) = (skin.gap(), skin.pad());
-        let view = window.viewport_size();
-        let shell = cx.entity();
-        let content = child_window(idea.title.clone(), cx, move |window, cx| {
-            shell.update(cx, |this, cx| this.close_overlay(window, cx));
-        })
-        .w((view.width - px(48.)).min(px(720.)))
-        .h((view.height - px(48.)).min(px(640.)))
-        .child(
-            div()
-                .flex_1()
-                .min_h_0()
-                .p(pad)
-                .flex()
-                .flex_col()
-                .gap(gap)
-                .children(self.title_and_body(cx))
-                .child(self.idea_projects(&idea, cx))
-                .child(self.idea_tasks(id, &tasks, cx)),
-        )
-        .child(self.idea_buttons(&idea, cx));
-        Some(content.into_any_element())
-    }
-
-    /// Fikrin bağlı olduğu projeler; birden çok seçilebilir.
-    fn idea_projects(&self, idea: &IdeaRow, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let muted = cx.skin().roles.ink_muted;
-        let projects = &self.model.read(cx).data.projects;
-        let row = div()
-            .flex_none()
-            .flex()
-            .items_center()
-            .gap_2()
-            .child("Projeler:");
-        if projects.is_empty() {
-            return row.child(
-                div()
-                    .text_color(muted)
-                    .child("Henüz proje yok, Board'da ekleyebilirsin."),
-            );
-        }
-        let ids: Vec<i64> = projects.iter().map(|project| project.id).collect();
-        let linked: Vec<usize> = (0..ids.len())
-            .filter(|index| idea.project_ids.contains(&ids[*index]))
-            .collect();
-        let names = projects.iter().map(|project| project.name.clone());
-        let (id, chosen, model) = (idea.id, linked.clone(), self.model.clone());
-        let list = dropdown("fikir-projeler", "Projeler", move |index, _, cx| {
-            let edit = IdeaEdit::SetProject {
-                idea: id,
-                project: ids[index],
-                linked: !chosen.contains(&index),
-            };
-            model.update(cx, |model, _| model.edit(Edit::Idea(edit)));
-        })
-        .items(names)
-        .multiple(linked);
-        row.child(div().flex_1().min_w_0().child(list))
-    }
-
-    /// Fikrin bağlı olduğu işler; tıklanınca açılır.
-    fn idea_tasks(
-        &self,
-        idea: i64,
-        tasks: &[LinkedTask],
-        cx: &mut Context<Self>,
-    ) -> impl IntoElement + use<> {
-        let shell = cx.entity();
-        let linked: Vec<_> = tasks
-            .iter()
-            .map(|task| {
-                let (id, shell) = (task.id, shell.clone());
-                div()
-                    .min_w_0()
-                    .flex()
-                    .items_center()
-                    .gap(px(4.))
-                    .child(
-                        div()
-                            .id(("fikir-isi", id as u64))
-                            .role(Role::Button)
-                            .aria_label(format!("İşi aç: {}", task.title))
-                            .min_w_0()
-                            .max_w(px(220.))
-                            .cursor_pointer()
-                            .when(task.done, |this| this.line_through())
-                            .child(chip(task.title.clone(), None, cx))
-                            .on_click(cx.listener(move |this, _, window, cx| {
-                                this.open_task(id, window, cx);
-                            }))
-                            .test_support(),
-                    )
-                    .child(small_close(
-                        ("fikir-isi-ayir", id as u64),
-                        format!("Bağı kaldır: {}", task.title),
-                        cx,
-                        move |_, cx| {
-                            shell.update(cx, |this, cx| this.link_task(idea, id, false, cx));
-                        },
-                    ))
-            })
-            .collect();
-        div()
-            .flex_none()
-            .flex()
-            .items_center()
-            .gap_2()
-            .child("İşler:")
-            .child(
-                div()
-                    .id("fikir-isleri")
-                    .flex_1()
-                    .min_w_0()
-                    .max_h(px(52.))
-                    .overflow_y_scroll()
-                    .flex()
-                    .flex_wrap()
-                    .gap(px(6.))
-                    .children(linked),
-            )
-            .child(button("fikir-ise-bagla", "İşe bağla").on_click(cx.listener(
-                move |this, _, window, cx| {
-                    this.open_search(Some(idea), window, cx);
-                },
-            )))
-    }
-
-    fn idea_buttons(&self, idea: &IdeaRow, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let skin = cx.skin();
-        let (pad, roles) = (skin.pad(), skin.roles);
-        let id = idea.id;
-        let problem = self.overlay.as_ref().and_then(|o| o.problem.clone());
-        let (note, color) = match problem {
-            Some(problem) => (problem, roles.danger),
-            None => {
-                let projects = &self.model.read(cx).data.projects;
-                (target_note(idea, projects), roles.ink_muted)
-            }
-        };
-        div()
-            .flex_none()
-            .px(pad)
-            .pb(pad)
-            .flex()
-            .items_center()
-            .gap_2()
-            .child(button("fikir-penceresi-sil", "Sil").on_click(cx.listener(
-                move |this, _, window, cx| {
-                    this.ask_delete_idea(id, window, cx);
-                },
-            )))
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .px_2()
-                    .truncate()
-                    .text_color(color)
-                    .child(note),
-            )
-            .child(
-                button("fikir-kapat", "Kapat")
-                    .on_click(cx.listener(|this, _, window, cx| this.close_overlay(window, cx))),
-            )
-            .child(
-                button("fikir-penceresi-cevir", "İşe çevir")
-                    .primary()
-                    .on_click(cx.listener(move |this, _, window, cx| {
-                        this.turn_into_task(id, window, cx);
-                    })),
-            )
-    }
-
     pub(super) fn delete_idea_window(&self, id: i64, cx: &mut Context<Self>) -> AnyElement {
         let title = self.model.read(cx).idea(id).map(|idea| idea.title.clone());
         let title = title.unwrap_or_default();
-        let message = format!("“{title}” silinsin mi? Notları da silinir.");
         self.confirm_delete(
             "Fikri sil",
-            message,
+            delete_idea_message(&title),
             move |model| model.edit(Edit::Idea(IdeaEdit::Delete(id))),
             cx,
         )
@@ -510,13 +299,4 @@ fn project_names(idea: &IdeaRow, projects: &[ProjectRow]) -> String {
     let linked = projects.iter().filter(|p| idea.project_ids.contains(&p.id));
     let names: Vec<_> = linked.map(|project| project.name.as_str()).collect();
     names.join(", ")
-}
-
-/// Fikrin işe çevrilince nereye gideceği.
-fn target_note(idea: &IdeaRow, projects: &[ProjectRow]) -> SharedString {
-    let target = idea.target();
-    match projects.iter().find(|project| Some(project.id) == target) {
-        Some(project) => format!("İşe çevrilince: {} projesi", project.name).into(),
-        None => "İşe çevrilince: Bugün listesi".into(),
-    }
 }

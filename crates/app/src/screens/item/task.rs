@@ -1,11 +1,15 @@
-//! İş detayı: başlık, notlar, alt işler ve işin alanları.
+//! İş penceresi: başlık, notlar, alt işler ve işin alanları.
 
 use algodit_core::{
+    day::format_day,
     db::{
         board::{Detail, Edit},
         projects::ColumnRow,
+        recorder::Shown,
     },
     fields::{Field, FieldKind, Value, format_number},
+    repeat::format_repeat,
+    task::format_estimate,
 };
 use gpui_kit::{
     AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _, Role,
@@ -13,110 +17,107 @@ use gpui_kit::{
     prelude::FluentBuilder as _, px,
 };
 
+use super::{
+    ItemWindow,
+    lines::{Slot, written},
+};
 use crate::{
     components::{
         bevel::Bevel as _,
         controls::{self, button, checkbox, chip, text_field},
         dropdown::dropdown,
-        image_toolbar::image_toolbar,
-        note_toolbar::note_toolbar,
         title_bar::small_close,
-        window_frame::child_window,
     },
-    model::Model,
-    screens::{
-        Shell,
-        overlay::{Kind, Slot},
-    },
+    model::today,
     theme::{ActiveSkin as _, Lettering as _},
 };
 
 const LABEL_WIDTH: f32 = 84.;
 const SIDE_WIDTH: f32 = 316.;
 
-impl Shell {
-    /// İş okunana kadar pencere çizilmez; yerel veritabanında bu bir andır.
-    pub(super) fn task_window(
-        &self,
+impl ItemWindow {
+    /// Pencerenin adını döner; iş henüz okunmadıysa boştur.
+    pub(super) fn sync_task(
+        &mut self,
         id: i64,
-        window: &Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
-    ) -> Option<AnyElement> {
+    ) -> Option<SharedString> {
         let detail = self.model.read(cx).detail(id)?.clone();
-        let skin = cx.skin();
-        let (gap, pad) = (skin.gap(), skin.pad());
-        let view = window.viewport_size();
-        let shell = cx.entity();
-        let content = child_window(detail.task.title.clone(), cx, move |window, cx| {
-            shell.update(cx, |this, cx| this.close_overlay(window, cx));
-        })
-        .w((view.width - px(48.)).min(px(1000.)))
-        .h((view.height - px(48.)).min(px(760.)))
-        .child(
-            div()
-                .flex_1()
-                .min_h_0()
-                .p(pad)
-                .flex()
-                .gap(pad)
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .flex()
-                        .flex_col()
-                        .gap(gap)
-                        .children(self.title_and_body(cx))
-                        .child(self.subtasks(&detail, cx)),
-                )
-                .child(self.task_fields(&detail, cx)),
-        )
-        .child(self.task_buttons(&detail, cx));
-        Some(content.into_any_element())
+        let task = &detail.task;
+        self.line(Slot::Title, task.title.clone(), "Başlık", window, cx);
+        self.line(Slot::NewSubtask, String::new(), "Alt iş ekle", window, cx);
+        let estimate = task
+            .estimate()
+            .map_or(String::new(), |time| format_estimate(Some(time)));
+        let day = task
+            .planned_for()
+            .map_or(String::new(), |day| format_day(day, today()));
+        let repeat = task.repeat().map_or(String::new(), format_repeat);
+        for (slot, value, hint) in [
+            (Slot::Estimate, estimate, "süresiz"),
+            (Slot::Day, day, "yarın, cuma, 5.1"),
+            (Slot::Repeat, repeat, "her gün, her cuma"),
+        ] {
+            let input = self.line(slot, value.clone(), hint, window, cx);
+            let dirty = self.dirty.contains(&slot);
+            if !dirty && !self.model.read(cx).is_typing() && input.read(cx).value() != value {
+                input.update(cx, |input, cx| input.set_value(value, window, cx));
+            }
+        }
+        for field in &detail.fields {
+            let value = detail.value(field.id);
+            match field.kind {
+                FieldKind::Text | FieldKind::Number | FieldKind::Date => {
+                    let text = value.map_or(String::new(), written);
+                    let hint = match field.kind {
+                        FieldKind::Number => "sayı",
+                        FieldKind::Date => "yarın, cuma, 5.1",
+                        _ => "",
+                    };
+                    self.line(Slot::Value(field.id), text, hint, window, cx);
+                }
+                FieldKind::Range { min, max } => {
+                    let start = match value {
+                        Some(Value::Number(number)) => *number,
+                        _ => min,
+                    };
+                    self.add_slider(id, field.id, (min, max), start, window, cx);
+                }
+                _ => {}
+            }
+        }
+        // Proje değişince eski alanların kutuları kalkar.
+        let known = |field: i64| detail.fields.iter().any(|other| other.id == field);
+        self.lines
+            .retain(|slot, _| !matches!(slot, Slot::Value(field) if !known(*field)));
+        self.sliders.retain(|field, _| known(*field));
+        self.sync_note(&detail.body, window, cx);
+        Some(detail.task.title.into())
     }
 
-    pub(super) fn title_and_body(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let roles = cx.skin().roles;
-        let overlay = self.overlay.as_ref();
-        let title = overlay.and_then(|overlay| overlay.input(Slot::Title));
-        let body = overlay.and_then(|overlay| overlay.body.as_ref());
-        let title = title.map(|input| {
-            text_field(input, "Başlık", cx)
-                .flex_none()
-                .strong(cx.skin())
-                .into_any_element()
-        });
-        let caption = overlay.and_then(|overlay| overlay.input(Slot::Caption));
-        let body = body.map(|editor| {
-            let toolbar = match editor.read(cx).selected_image() {
-                Some(image) => image_toolbar(&image, editor, caption, cx).into_any_element(),
-                None => {
-                    let images = !overlay.is_some_and(|o| matches!(o.kind, Kind::Secret(_)));
-                    let add = images
-                        .then(|| cx.listener(|this, _, window, cx| this.pick_images(window, cx)));
-                    note_toolbar(editor, add, cx)
-                }
-            };
-            let notes = div()
-                .id("notlar")
-                .flex_1()
-                .min_h_0()
-                .p(px(2.))
-                .bg(roles.field)
-                .sunken(&roles)
-                .child(editor.clone())
-                .test_support();
-            div()
-                .flex_1()
-                .min_h_0()
-                .flex()
-                .flex_col()
-                .gap(px(6.))
-                .child(toolbar)
-                .child(notes)
-                .into_any_element()
-        });
-        title.into_iter().chain(body).collect()
+    pub(super) fn task_content(&self, id: i64, cx: &mut Context<Self>) -> Option<Vec<AnyElement>> {
+        let detail = self.model.read(cx).detail(id)?.clone();
+        let (gap, pad) = (cx.skin().gap(), cx.skin().pad());
+        let content = div()
+            .flex_1()
+            .min_h_0()
+            .p(pad)
+            .flex()
+            .gap(pad)
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .flex()
+                    .flex_col()
+                    .gap(gap)
+                    .children(self.title_and_note(cx))
+                    .child(self.subtasks(&detail, cx)),
+            )
+            .child(self.task_fields(&detail, cx));
+        let buttons = self.task_buttons(&detail, cx);
+        Some(vec![content.into_any_element(), buttons.into_any_element()])
     }
 
     fn subtasks(&self, detail: &Detail, cx: &mut Context<Self>) -> impl IntoElement + use<> {
@@ -161,10 +162,7 @@ impl Shell {
         } else {
             format!("Alt işler: {done}/{all}")
         };
-        let add = self
-            .overlay
-            .as_ref()
-            .and_then(|overlay| overlay.input(Slot::NewSubtask));
+        let add = self.input(Slot::NewSubtask);
         div()
             .flex_none()
             .flex()
@@ -202,7 +200,7 @@ impl Shell {
         let model = self.model.read(cx);
         let data = &model.data;
         let line = |slot, label| {
-            let input = self.overlay.as_ref()?.input(slot)?;
+            let input = self.input(slot)?;
             Some(text_field(input, label, cx).into_any_element())
         };
 
@@ -324,7 +322,9 @@ impl Shell {
                 .max_w_full()
                 .cursor_pointer()
                 .child(chip(idea.title.clone(), None, cx))
-                .on_click(cx.listener(move |this, _, window, cx| this.open_idea(id, window, cx)))
+                .on_click(
+                    cx.listener(move |this, _, window, cx| this.open(Shown::Idea(id), window, cx)),
+                )
                 .test_support()
         });
         div().flex().flex_wrap().gap(px(4.)).children(chips)
@@ -355,7 +355,6 @@ impl Shell {
         field: &Field,
         cx: &Context<Self>,
     ) -> Option<AnyElement> {
-        let overlay = self.overlay.as_ref()?;
         let (task, id) = (detail.task.id, field.id);
         let value = detail.value(id);
         let model = self.model.clone();
@@ -370,8 +369,7 @@ impl Shell {
         };
         Some(match field.kind {
             FieldKind::Text | FieldKind::Number | FieldKind::Date => {
-                text_field(overlay.input(Slot::Value(id))?, field.name.clone(), cx)
-                    .into_any_element()
+                text_field(self.input(Slot::Value(id))?, field.name.clone(), cx).into_any_element()
             }
             FieldKind::Flag => {
                 let on = value == Some(&Value::Flag(true));
@@ -420,7 +418,7 @@ impl Shell {
                 }
             }
             FieldKind::Range { .. } => {
-                let slider = overlay.slider(id)?;
+                let slider = self.slider(id)?;
                 let roles = cx.skin().roles;
                 // Kayıt gecikmelidir; sürüklerken kaydırıcının kendi değeri okunur.
                 let shown = match value {
@@ -457,7 +455,7 @@ impl Shell {
         let id = detail.task.id;
         let model = self.model.read(cx);
         let (running, active) = (model.active.is_some(), model.is_active(id));
-        let problem = self.overlay.as_ref().and_then(|o| o.problem.clone());
+        let problem = self.shown_problem(cx);
         div()
             .flex_none()
             .px(pad)
@@ -468,9 +466,7 @@ impl Shell {
             .child(
                 button("detay-sil", "Sil")
                     .disabled(active)
-                    .on_click(cx.listener(move |this, _, window, cx| {
-                        this.ask_delete(id, window, cx);
-                    })),
+                    .on_click(cx.listener(|this, _, window, cx| this.ask_delete(window, cx))),
             )
             .child(
                 div()
@@ -482,73 +478,14 @@ impl Shell {
             )
             .child(
                 button("detay-kapat", "Kapat")
-                    .on_click(cx.listener(|this, _, window, cx| this.close_overlay(window, cx))),
+                    .on_click(cx.listener(|this, _, window, cx| this.close(window, cx))),
             )
             .child(
                 button("detay-basla", if active { "Odağa dön" } else { "Başla" })
                     .primary()
                     .disabled(!active && (running || detail.task.done))
-                    .on_click(cx.listener(move |this, _, window, cx| {
-                        this.close_overlay(window, cx);
-                        this.start_task(id, window, cx);
-                    })),
+                    .on_click(cx.listener(move |this, _, window, cx| this.start(id, window, cx))),
             )
-    }
-
-    pub(super) fn delete_task_window(&self, id: i64, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let task = self.model.read(cx).task(id)?;
-        let title = task.title.clone();
-        let mut message = format!("“{title}” silinsin mi?");
-        message += &match (task.has_notes, task.subtasks) {
-            (false, 0) => String::new(),
-            (true, 0) => " Notları da silinir.".to_owned(),
-            (true, count) => format!(" Notları ve {count} alt işi de silinir."),
-            (false, count) => format!(" {count} alt işi de silinir."),
-        };
-        if task.repeats_on() {
-            message += " Bir daha tekrarlanmaz.";
-        }
-        Some(self.confirm_delete("İşi sil", message, move |model| model.delete_task(id), cx))
-    }
-
-    /// Silmeden önce sorulan pencere.
-    pub(super) fn confirm_delete(
-        &self,
-        title: &'static str,
-        message: String,
-        delete: impl Fn(&mut Model) + 'static,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let pad = cx.skin().pad();
-        let shell = cx.entity();
-        child_window(title, cx, move |window, cx| {
-            shell.update(cx, |this, cx| this.close_overlay(window, cx));
-        })
-        .w(px(440.))
-        .child(
-            div()
-                .p(px(20.))
-                .flex()
-                .flex_col()
-                .gap(pad)
-                .child(message)
-                .child(
-                    div()
-                        .flex()
-                        .justify_end()
-                        .gap_2()
-                        .child(button("vazgec", "Vazgeç").on_click(
-                            cx.listener(|this, _, window, cx| this.close_overlay(window, cx)),
-                        ))
-                        .child(button("sil-onay", "Sil").primary().on_click(cx.listener(
-                            move |this, _, window, cx| {
-                                this.close_overlay(window, cx);
-                                this.model.update(cx, |model, _| delete(model));
-                            },
-                        ))),
-                ),
-        )
-        .into_any_element()
     }
 }
 

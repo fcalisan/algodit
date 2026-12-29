@@ -22,8 +22,13 @@ const HEIGHT: f32 = 28.;
 
 pub type OnClick = Box<dyn Fn(&mut Window, &mut App)>;
 
-/// Ana pencerenin başlığı: pencere buradan sürüklenir.
-pub fn main_title(skin: &Skin) -> impl IntoElement + use<> {
+/// Gerçek pencerenin başlığı: pencere buradan sürüklenir. `name` yoksa ana
+/// penceredir, programın adı ve simgesi durur.
+pub fn main_title(
+    name: Option<SharedString>,
+    close: OnClick,
+    skin: &Skin,
+) -> impl IntoElement + use<> {
     let roles = &skin.roles;
     let bar = |bar: Div| {
         bar.id("baslik")
@@ -35,10 +40,10 @@ pub fn main_title(skin: &Skin) -> impl IntoElement + use<> {
                 }
             })
     };
-    let logo = logo(16., roles.title_ink, roles.growth_light, roles);
+    let logo = (name.is_none()).then(|| logo(16., roles.title_ink, roles.growth_light, roles));
+    let name = name.unwrap_or_else(|| "Algodit".into());
     let minimize: OnClick = Box::new(|window, _| window.minimize_window());
     let zoom: OnClick = Box::new(|window, _| window.zoom_window());
-    let close: OnClick = Box::new(|window, _| window.remove_window());
     match roles.style {
         Style::Win95 | Style::Fosfor => bar(title_strip(skin))
             .px(px(5.))
@@ -48,8 +53,8 @@ pub fn main_title(skin: &Skin) -> impl IntoElement + use<> {
                 linear_color_stop(roles.title_from, 0.),
                 linear_color_stop(roles.title_to, 1.),
             ))
-            .child(logo)
-            .child(div().flex_1().child("Algodit"))
+            .children(logo)
+            .child(div().flex_1().min_w_0().truncate().child(name))
             .child(
                 div()
                     .flex()
@@ -63,7 +68,7 @@ pub fn main_title(skin: &Skin) -> impl IntoElement + use<> {
             let corner = div().size(px(6.)).border_r_1().border_b_1();
             bar(mac::title(
                 title_strip(skin),
-                "Algodit",
+                div().truncate().child(name),
                 Some(mac::title_box("kapat", "Kapat", None, roles, close)),
                 vec![
                     mac::title_box("kucult", "Küçült", Some(shade), roles, minimize),

@@ -7,10 +7,7 @@ use gpui_kit::{
     div, px,
 };
 
-use super::{
-    CloseOverlay, CloseWindow, NewTask, OpenSearch, ShowActivity, ShowBoard, ShowDetail, ShowFocus,
-    ShowIdeas, ShowSettings, ShowToday, ShowVault,
-};
+use super::{CloseOverlay, CloseWindow, ShowDetail, on_main_keys};
 use crate::{
     components::{controls::text_field, window_frame::child_window},
     model::{Connection, Model},
@@ -81,24 +78,14 @@ impl Render for Capture {
         } else {
             roles.ink_muted
         };
-        child_window("Yeni fikir", cx, |window, _| window.remove_window())
+        let frame = child_window("Yeni fikir", cx, |window, _| window.remove_window())
             .size_full()
             .text_color(roles.ink)
             .plain(skin)
             .track_focus(&self.focus)
             .on_action(|_: &CloseOverlay, window, _| window.remove_window())
             .on_action(|_: &CloseWindow, window, _| window.remove_window())
-            // Yakalanmayan kısayol arkadaki ana pencereyi değiştirirdi.
-            .on_action(|_: &NewTask, _, _| {})
             .on_action(|_: &ShowDetail, _, _| {})
-            .on_action(|_: &OpenSearch, _, _| {})
-            .on_action(|_: &ShowToday, _, _| {})
-            .on_action(|_: &ShowBoard, _, _| {})
-            .on_action(|_: &ShowFocus, _, _| {})
-            .on_action(|_: &ShowIdeas, _, _| {})
-            .on_action(|_: &ShowVault, _, _| {})
-            .on_action(|_: &ShowActivity, _, _| {})
-            .on_action(|_: &ShowSettings, _, _| {})
             .child(
                 div()
                     .flex_1()
@@ -108,6 +95,7 @@ impl Render for Capture {
                     .justify_between()
                     .child(text_field(&self.input, "Yeni fikir", cx))
                     .child(div().px(px(4.)).truncate().text_color(color).child(note)),
-            )
+            );
+        on_main_keys(frame, |_, _, _| {})
     }
 }

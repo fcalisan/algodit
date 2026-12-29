@@ -20,11 +20,20 @@ use super::{
 };
 use crate::{farm::Farm, report::Run, settings::Settings, task::Draft, vault::Locks};
 
-/// Penceresi açık olan iş ya da fikir. Ayrıntısı yalnızca bunun için okunur.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// Penceresi açık olan iş, fikir ya da proje. Ayrıntı yalnızca bunlar için okunur.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Shown {
     Task(i64),
     Idea(i64),
+    Project(i64),
+}
+
+/// Açık pencerenin okunan ayrıntısı.
+#[derive(Clone, Debug)]
+pub enum Opened {
+    Task(Box<Detail>),
+    Idea(OpenIdea),
+    Project(Box<Board>),
 }
 
 #[derive(Clone, Debug)]
@@ -40,8 +49,8 @@ pub enum Change {
         extra: Duration,
     },
     Edit(Edit),
-    /// Değişiklik değildir, neyin ayrıntısının okunacağını seçer.
-    Show(Option<Shown>),
+    /// Değişiklik değildir, nelerin ayrıntısının okunacağını seçer.
+    Show(Vec<Shown>),
     /// Bütün işler listesi okunsun mu? Bu da yalnızca okumayı seçer.
     ShowAll(bool),
     /// Tarla okunsun mu?
@@ -105,9 +114,9 @@ pub struct Snapshot {
     pub categories: Vec<CategoryRow>,
     /// En son açılan proje. Hiç proje yoksa boştur.
     pub board: Option<Board>,
-    pub detail: Option<Detail>,
     pub ideas: Vec<IdeaRow>,
-    pub idea: Option<OpenIdea>,
+    /// Açık pencereler. Silinmiş olanın ayrıntısı boştur.
+    pub opened: Vec<(Shown, Option<Opened>)>,
     pub found: Option<Found>,
     /// Kasa kurulmadıysa boştur.
     pub vault: Option<Locks>,
@@ -118,10 +127,32 @@ pub struct Snapshot {
 /// Yalnızca ekranda olduğu için okunanlar.
 #[derive(Clone, Debug, Default)]
 pub struct Extra {
-    shown: Option<Shown>,
+    shown: Vec<Shown>,
     search: Option<Search>,
     all: bool,
     farm: bool,
+}
+
+impl Opened {
+    async fn load(
+        pool: &PgPool,
+        shown: Shown,
+        projects: &[ProjectRow],
+    ) -> Result<Option<Self>, Error> {
+        Ok(match shown {
+            Shown::Task(id) => Detail::load(pool, id)
+                .await?
+                .map(|detail| Self::Task(Box::new(detail))),
+            Shown::Idea(id) => ideas::open(pool, id).await?.map(Self::Idea),
+            Shown::Project(id) => match projects.iter().find(|project| project.id == id) {
+                Some(project) => {
+                    let board = Board::load(pool, project.clone()).await?;
+                    Some(Self::Project(Box::new(board)))
+                }
+                None => None,
+            },
+        })
+    }
 }
 
 impl Snapshot {
@@ -132,19 +163,16 @@ impl Snapshot {
         let challenges = challenges::today(pool, &settings).await?;
         let (projects, open) = projects::all(pool).await?;
         let open = projects.iter().find(|project| Some(project.id) == open);
+        let mut opened = Vec::with_capacity(extra.shown.len());
+        for shown in &extra.shown {
+            opened.push((*shown, Opened::load(pool, *shown, &projects).await?));
+        }
         Ok(Self {
             board: match open {
                 Some(project) => Some(Board::load(pool, project.clone()).await?),
                 None => None,
             },
-            detail: match extra.shown {
-                Some(Shown::Task(id)) => Detail::load(pool, id).await?,
-                _ => None,
-            },
-            idea: match extra.shown {
-                Some(Shown::Idea(id)) => ideas::open(pool, id).await?,
-                _ => None,
-            },
+            opened,
             found: match &extra.search {
                 Some(search) => Some(search::find(pool, search).await?),
                 None => None,
@@ -196,7 +224,7 @@ impl Recorder {
             Change::ExtendTask { task_id, extra } => tasks::extend(pool, *task_id, *extra).await,
             Change::Edit(edit) => edit.apply(pool).await,
             Change::Show(shown) => {
-                self.extra.shown = *shown;
+                self.extra.shown.clone_from(shown);
                 Ok(())
             }
             Change::ShowAll(all) => {

@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use algodit_core::images;
-use algodit_editor::{EditorView, ImageInput, ImagePreview};
+use algodit_editor::{ImageInput, ImagePreview};
 use gpui_kit::{
     AnyElement, AppContext as _, Context, Entity, FocusHandle, Focusable as _,
     InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent, ParentElement as _,
@@ -11,7 +11,7 @@ use gpui_kit::{
     component::input::InputEvent, div, px,
 };
 
-use super::{Shell, overlay::Slot};
+use super::{ItemWindow, lines::Slot};
 use crate::{
     components::{bevel::Bevel as _, window_frame::child_window},
     theme::ActiveSkin as _,
@@ -23,7 +23,7 @@ pub(super) struct Preview {
     focus: FocusHandle,
 }
 
-impl Shell {
+impl ItemWindow {
     /// Dosya penceresini açar ve seçilen resimleri nota ekler.
     pub(super) fn pick_images(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let chosen = cx.prompt_for_paths(PathPromptOptions {
@@ -50,12 +50,10 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some(editor) = self.note_editor().map(Entity::downgrade) else {
+        let Some(editor) = self.body.as_ref().map(Entity::downgrade) else {
             return;
         };
-        if let Some(overlay) = &mut self.overlay {
-            overlay.problem = None;
-        }
+        self.problem = None;
         let storing =
             cx.background_spawn(async move { images.iter().map(store).collect::<Vec<_>>() });
         cx.spawn_in(window, async move |this, cx| {
@@ -73,16 +71,10 @@ impl Shell {
         .detach();
     }
 
-    pub(super) fn note_editor(&self) -> Option<&Entity<EditorView>> {
-        self.overlay.as_ref()?.body.as_ref()
-    }
-
     /// Alt yazı kutusunu seçili resme göre doldurur. Yazılmakta olan kutuya dokunmaz.
     pub(super) fn sync_caption(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(image) = self
-            .note_editor()
-            .and_then(|editor| editor.read(cx).selected_image())
-        else {
+        let editor = self.body.as_ref();
+        let Some(image) = editor.and_then(|editor| editor.read(cx).selected_image()) else {
             return;
         };
         let input = self.line(Slot::Caption, String::new(), "Alt yazı", window, cx);
@@ -98,13 +90,12 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some(editor) = self.note_editor().cloned() else {
+        let Some(editor) = self.body.clone() else {
             return;
         };
         match event {
             InputEvent::Change => {
-                let input = self.overlay.as_ref().and_then(|o| o.input(Slot::Caption));
-                if let Some(input) = input {
+                if let Some(input) = self.input(Slot::Caption) {
                     let caption = input.read(cx).value();
                     editor.update(cx, |editor, cx| editor.set_image_caption(&caption, cx));
                 }
@@ -118,25 +109,22 @@ impl Shell {
 
     /// Çift tıklanan resmi büyük gösterir.
     pub(super) fn open_preview(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let image = self
-            .note_editor()
-            .and_then(|editor| editor.read(cx).image_preview());
-        let (Some(image), Some(overlay)) = (image, &mut self.overlay) else {
+        let editor = self.body.as_ref();
+        let Some(image) = editor.and_then(|editor| editor.read(cx).image_preview()) else {
             return;
         };
         let focus = cx.focus_handle();
         window.focus(&focus, cx);
-        overlay.preview = Some(Preview { image, focus });
+        self.preview = Some(Preview { image, focus });
         cx.notify();
     }
 
     /// Önizlemeyi kapatıp nota döner; resim seçili kalır. Önizleme yoksa `false`.
     pub(super) fn close_preview(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
-        let preview = self.overlay.as_mut().and_then(|o| o.preview.take());
-        if preview.is_none() {
+        if self.preview.take().is_none() {
             return false;
         }
-        if let Some(editor) = self.note_editor().cloned() {
+        if let Some(editor) = self.body.clone() {
             editor.update(cx, |editor, cx| editor.focus(window, cx));
         }
         cx.notify();
@@ -145,14 +133,14 @@ impl Shell {
 
     /// Resim, pencereye sığan en büyük boyda.
     pub(super) fn preview_layer(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let Preview { image, focus } = self.overlay.as_ref()?.preview.as_ref()?;
+        let Preview { image, focus } = self.preview.as_ref()?;
         let roles = cx.skin().roles;
         let title = if image.name.is_empty() {
             "Resim".to_owned()
         } else {
             image.name.clone()
         };
-        let shell = cx.entity();
+        let this = cx.weak_entity();
         let picture = div()
             .id("onizleme-resmi")
             .flex_1()
@@ -173,9 +161,8 @@ impl Shell {
             .child(image.element())
             .test_support();
         let layer = child_window(title, cx, move |window, cx| {
-            shell.update(cx, |this, cx| {
-                this.close_preview(window, cx);
-            });
+            this.update(cx, |this, cx| this.close_preview(window, cx))
+                .ok();
         })
         .absolute()
         .inset_0()

@@ -4,13 +4,12 @@ mod activity;
 mod board;
 mod capture;
 mod connection;
-mod detail;
 mod farm;
 mod focus;
 mod ideas;
-mod note_images;
+mod item;
+mod notes;
 mod overlay;
-mod project;
 mod records;
 mod report;
 mod search;
@@ -20,9 +19,9 @@ mod vault;
 
 use algodit_core::{day::format_day, focus::Phase, vault::Template};
 use gpui_kit::{
-    AnyElement, App, AppContext as _, Context, Entity, FocusHandle, IntoElement, KeyBinding,
-    MouseDownEvent, ParentElement as _, Render, ScrollEvent, ScrollHandle, SharedString,
-    Styled as _, Subscription, Window, actions, canvas,
+    Action, AnyElement, App, AppContext as _, Context, Entity, FocusHandle, InteractiveElement,
+    IntoElement, KeyBinding, MouseDownEvent, ParentElement as _, Render, ScrollEvent, ScrollHandle,
+    SharedString, Styled as _, Subscription, Window, actions, canvas,
     component::input::{InputEvent, InputState},
 };
 
@@ -32,7 +31,7 @@ use crate::{
         window_frame::{status_bar, tab, tab_page, window_frame},
     },
     model::{Connection, Model, today},
-    platform::window::{in_main_window, open_capture_window},
+    platform::window::{in_main_window, open_capture_window, put_items_away},
     screens::{
         activity::ActivityState, board::BoardState, farm::FarmState, ideas::IdeasState,
         overlay::Overlay, records::RecordsState, settings::SettingsForm, vault::VaultForm,
@@ -40,6 +39,7 @@ use crate::{
 };
 
 pub use capture::Capture;
+pub use item::ItemWindow;
 
 actions!(
     algodit,
@@ -123,6 +123,12 @@ pub fn bind_keys(cx: &mut App) {
     dropdown::bind_keys(cx);
     // Odaktaki öğe ekrandan kalksa da çalışsınlar diye uygulama genelindedir.
     cx.on_action(|_: &Quit, cx| cx.quit());
+    // Kutularda kalan yazı, model son kaydını yapmadan önce ona geçmelidir.
+    cx.on_app_quit(|cx| {
+        put_items_away(cx);
+        std::future::ready(())
+    })
+    .detach();
     cx.on_action(|_: &CloseWindow, cx| in_main_window(cx, |_, window, _| window.remove_window()));
     cx.on_action(|_: &CaptureIdea, cx| {
         in_main_window(cx, |shell, _, cx| open_capture_window(&shell.model, cx));
@@ -138,13 +144,11 @@ pub fn bind_keys(cx: &mut App) {
     // Odak silinen bir düğmede kalmış olsa da Escape en üstteki pencereyi kapatır.
     cx.on_action(|_: &CloseOverlay, cx| {
         in_main_window(cx, |shell, window, cx| {
-            if !shell.close_preview(window, cx) {
-                shell.cancel_overlay(window, cx);
-            }
+            shell.close_overlay(window, cx);
         });
     });
     cx.on_action(|_: &OpenSearch, cx| {
-        in_main_window(cx, |shell, window, cx| shell.open_search(None, window, cx));
+        in_main_window(cx, |shell, window, cx| shell.open_search(window, cx));
     });
     cx.on_action(|_: &ShowDetail, cx| {
         in_main_window(cx, |shell, window, cx| {
@@ -187,6 +191,38 @@ pub fn bind_keys(cx: &mut App) {
 
 fn show_screen(screen: Screen, cx: &mut App) {
     in_main_window(cx, move |shell, window, cx| shell.show(screen, window, cx));
+}
+
+/// Ana pencerenin kısayolları. Öteki pencereler yakalamazsa arkadaki ana
+/// pencere değişirdi.
+fn on_main_keys<E: InteractiveElement>(
+    element: E,
+    act: impl Fn(Box<dyn Action>, &mut Window, &mut App) + Clone + 'static,
+) -> E {
+    macro_rules! catch {
+        ($element:ident, $($action:ty),+) => {{
+            $(let $element = {
+                let act = act.clone();
+                $element.on_action(move |action: &$action, window, cx| {
+                    act(action.boxed_clone(), window, cx);
+                })
+            };)+
+            $element
+        }};
+    }
+    catch!(
+        element,
+        NewTask,
+        OpenSearch,
+        ShowToday,
+        ShowBoard,
+        ShowFocus,
+        ShowIdeas,
+        ShowVault,
+        ShowActivity,
+        ShowFarm,
+        ShowSettings
+    )
 }
 
 impl Shell {
@@ -394,7 +430,7 @@ impl Shell {
     }
 
     /// İşi başlatıp Odak ekranını açar; başka iş sürüyorsa yalnızca ekranı açar.
-    fn start_task(&mut self, id: i64, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn start_task(&mut self, id: i64, window: &mut Window, cx: &mut Context<Self>) {
         let model = self.model.read(cx);
         if model.active.is_none() {
             if model.task(id).is_none_or(|task| task.done) {
@@ -447,7 +483,7 @@ impl Shell {
 
 impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let frame = window_frame(cx);
+        let frame = window_frame(None, cx, |window, _| window.remove_window());
         if !matches!(self.model.read(cx).connection, Connection::Ready) {
             return frame.child(self.connection_screen(cx));
         }

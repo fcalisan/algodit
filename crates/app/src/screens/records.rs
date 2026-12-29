@@ -17,13 +17,15 @@ use crate::{
     components::{
         bevel::Bevel as _,
         controls::{button, list_heading, text_field},
+        note_toolbar::note_toolbar,
         title_bar::small_close,
         window_frame::child_window,
     },
     model::VaultView,
     screens::{
         Shell,
-        overlay::{Kind, Slot, is_web_link, note_view},
+        notes::{is_web_link, note_field, note_view, title_field},
+        overlay::Kind,
     },
     theme::ActiveSkin as _,
 };
@@ -33,6 +35,7 @@ const NAME_WIDTH: f32 = 150.;
 const COPIED: &str = "Kopyalandı. 30 saniye sonra panodan silinir.";
 /// Beş satır; fazlası kaydırılır, nota yer kalsın.
 const LINES_HEIGHT: f32 = 180.;
+const NO_IMAGES: Option<fn(&(), &mut Window, &mut App)> = None;
 
 pub(super) struct RecordsState {
     pub(super) focus: FocusHandle,
@@ -307,7 +310,7 @@ impl Shell {
             return;
         };
         self.open_record(id, window, cx);
-        let title = self.overlay.as_ref().and_then(|o| o.input(Slot::Title));
+        let title = self.overlay.as_ref().and_then(|o| o.name.as_ref());
         if let Some(title) = title.cloned() {
             title.update(cx, |input, cx| input.focus(window, cx));
         }
@@ -337,7 +340,15 @@ impl Shell {
         if self.overlay.as_ref().is_none_or(ready) {
             return;
         }
-        self.line(Slot::Title, record.title.to_string(), "Başlık", window, cx);
+        let title = record.title.to_string();
+        let title = cx.new(|cx| {
+            InputState::new(window, cx)
+                .placeholder("Başlık")
+                .default_value(title)
+        });
+        let on_title = cx.subscribe(&title, move |this, _, event, cx| {
+            this.on_record_title(id, event, cx);
+        });
         for line in &record.lines {
             self.push_record_line(line, window, cx);
         }
@@ -355,8 +366,9 @@ impl Shell {
             this.on_record_note(id, &body, event, cx);
         });
         if let Some(overlay) = &mut self.overlay {
+            overlay.name = Some(title);
             overlay.body = Some(body);
-            overlay.subscriptions.push(subscription);
+            overlay.subscriptions.extend([on_title, subscription]);
         }
     }
 
@@ -414,11 +426,11 @@ impl Shell {
         cx.notify();
     }
 
-    pub(super) fn on_record_title(&mut self, id: i64, event: &InputEvent, cx: &mut Context<Self>) {
+    fn on_record_title(&mut self, id: i64, event: &InputEvent, cx: &mut Context<Self>) {
         let Some(overlay) = &mut self.overlay else {
             return;
         };
-        if let (InputEvent::Change, Some(input)) = (event, overlay.input(Slot::Title)) {
+        if let (InputEvent::Change, Some(input)) = (event, &overlay.name) {
             let title = Text::new(input.read(cx).value().trim().to_owned());
             overlay.problem = None;
             self.model.update(cx, |model, cx| {
@@ -508,7 +520,7 @@ impl Shell {
         let lines = overlay.record_lines.iter();
         let input = lines
             .flat_map(|line| [&line.name, &line.value])
-            .chain(overlay.input(Slot::Title))
+            .chain(&overlay.name)
             .find(|input| input.focus_handle(cx).is_focused(window))
             .cloned();
         // Nottaysa editör kendi yazıcısını kullanır.
@@ -539,8 +551,12 @@ impl Shell {
         let (gap, pad) = (skin.gap(), skin.pad());
         let view = window.viewport_size();
         let shell = cx.entity();
-        let mut parts = self.title_and_body(cx);
-        parts.insert(1.min(parts.len()), self.record_lines(cx));
+        let overlay = self.overlay.as_ref()?;
+        let name = overlay.name.as_ref().map(|name| title_field(name, cx));
+        let note = overlay
+            .body
+            .as_ref()
+            .map(|editor| note_field(editor, note_toolbar(editor, NO_IMAGES, cx), cx));
         let content = child_window(title, cx, move |window, cx| {
             shell.update(cx, |this, cx| this.close_overlay(window, cx));
         })
@@ -560,7 +576,9 @@ impl Shell {
                 .flex()
                 .flex_col()
                 .gap(gap)
-                .children(parts),
+                .children(name)
+                .child(self.record_lines(cx))
+                .children(note),
         )
         .child(self.record_buttons(id, cx));
         Some(content.into_any_element())

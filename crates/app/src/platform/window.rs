@@ -1,19 +1,22 @@
-//! Ana pencere ve hızlı yakalama penceresi. macOS'un yuvarlak köşeleri ve kendi
+//! Ana pencere, işlerin pencereleri ve hızlı yakalama penceresi. macOS'un yuvarlak köşeleri ve kendi
 //! düğmeleri kaldırılır; çerçeveyi tema çizer.
 
+use algodit_core::db::recorder::Shown;
 use gpui_kit::{
-    AnyWindowHandle, App, AppContext as _, Bounds, Context, DisplayId, Entity, Global, WeakEntity,
-    Window, WindowBounds, WindowId, WindowKind, WindowOptions, px, size,
+    AnyWindowHandle, App, AppContext as _, Bounds, Context, DisplayId, Entity, Global, Pixels,
+    Size, WeakEntity, Window, WindowBounds, WindowId, WindowKind, WindowOptions, point, px, size,
 };
 
 use crate::{
     model::Model,
     platform::is_driven,
-    screens::{Capture, Shell},
+    screens::{Capture, ItemWindow, Shell},
 };
 
 const SIZE: (f32, f32) = (900., 600.);
 const CAPTURE_SIZE: (f32, f32) = (520., 118.);
+/// Yeni pencere öncekinin bu kadar sağında ve altında açılır.
+const STEP: f32 = 28.;
 
 struct MainWindow {
     handle: AnyWindowHandle,
@@ -27,8 +30,29 @@ struct CaptureWindow(Option<AnyWindowHandle>);
 
 impl Global for CaptureWindow {}
 
+/// Kendi penceresinde açık duran iş, fikir ve projeler.
+#[derive(Default)]
+struct ItemWindows(Vec<OpenItem>);
+
+struct OpenItem {
+    shown: Shown,
+    /// Pencere açılırken boştur.
+    window: Option<(AnyWindowHandle, WeakEntity<ItemWindow>)>,
+}
+
+impl Global for ItemWindows {}
+
 /// Pencereyi öne getirir, kapalıysa açar.
 pub fn open_main_window(model: &Entity<Model>, cx: &mut App) {
+    with_main_window(model, cx, |_, _, _| {});
+}
+
+/// Ana pencereyi öne getirir, kapalıysa açar; sonra `action`'ı içinde çalıştırır.
+pub fn with_main_window(
+    model: &Entity<Model>,
+    cx: &mut App,
+    action: impl FnOnce(&mut Shell, &mut Window, &mut Context<Shell>) + 'static,
+) {
     if let Some(main) = cx.try_global::<MainWindow>() {
         let handle = main.handle;
         if handle
@@ -36,7 +60,7 @@ pub fn open_main_window(model: &Entity<Model>, cx: &mut App) {
             .is_ok()
         {
             cx.activate(true);
-            return;
+            return in_main_window(cx, action);
         }
     }
     let minimum = size(px(SIZE.0), px(SIZE.1));
@@ -56,6 +80,7 @@ pub fn open_main_window(model: &Entity<Model>, cx: &mut App) {
         Ok((handle, shell)) => cx.update(|cx| {
             let shell = shell.downgrade();
             cx.set_global(MainWindow { handle, shell });
+            in_main_window(cx, action);
         }),
         Err(error) => eprintln!("pencere açılamadı: {error}"),
     })
@@ -67,6 +92,129 @@ pub fn open_main_window(model: &Entity<Model>, cx: &mut App) {
 pub fn is_main_window(id: WindowId, cx: &App) -> bool {
     cx.try_global::<MainWindow>()
         .is_some_and(|main| main.handle.window_id() == id)
+}
+
+/// İşi, fikri ya da projeyi kendi penceresinde açar; zaten açıksa öne getirir.
+/// `opener`, açılmasını isteyen penceredir.
+pub fn open_item(shown: Shown, model: &Entity<Model>, opener: &Window, cx: &mut App) {
+    let open = &cx.default_global::<ItemWindows>().0;
+    let last = open.last().and_then(|item| item.window.as_ref());
+    let last = last.map(|(handle, _)| *handle);
+    if let Some(item) = open.iter().find(|item| item.shown == shown) {
+        if let Some((handle, _)) = item.window {
+            handle
+                .update(cx, |_, window, _| window.activate_window())
+                .ok();
+        }
+        return;
+    }
+    let (first, minimum) = match shown {
+        Shown::Task(_) => ((900., 640.), (760., 500.)),
+        Shown::Idea(_) => ((720., 600.), (560., 420.)),
+        Shown::Project(_) => ((860., 600.), (700., 420.)),
+    };
+    let sizes = model.read(cx).data.settings.windows;
+    let kept = match shown {
+        Shown::Task(_) => sizes.task,
+        Shown::Idea(_) => sizes.idea,
+        Shown::Project(_) => sizes.project,
+    };
+    let minimum = size(px(minimum.0), px(minimum.1));
+    let wanted = kept.map_or(size(px(first.0), px(first.1)), |[width, height]| {
+        size(px(width), px(height))
+    });
+    let display = opener.display(cx);
+    let screen = display.as_ref().map(|display| display.visible_bounds());
+    // Açan pencere şu an kullanımdadır, ona yeniden girilemez.
+    let last = last.and_then(|last| match opener.window_handle() == last {
+        true => Some(opener.bounds()),
+        false => last.update(cx, |_, window, _| window.bounds()).ok(),
+    });
+    let bounds = place(last, opener.bounds(), wanted.max(&minimum), screen);
+    let options = WindowOptions {
+        window_bounds: Some(WindowBounds::Windowed(bounds)),
+        window_min_size: Some(minimum),
+        display_id: display.map(|display| display.id()),
+        titlebar: None,
+        app_owns_titlebar_drag: true,
+        ..Default::default()
+    };
+    cx.global_mut::<ItemWindows>().0.push(OpenItem {
+        shown,
+        window: None,
+    });
+    let model = model.clone();
+    let opening = gpui_kit::open_window(options, cx, move |window, cx| {
+        square_corners(window, false);
+        // Çerçeve kalkınca boy 1 piksel büyür; hatırlanan boyut her açılışta uzardı.
+        window.resize(bounds.size);
+        cx.new(|cx| ItemWindow::new(shown, model, window, cx))
+    });
+    cx.spawn(async move |cx| {
+        let opened = opening.await;
+        cx.update(|cx| {
+            let items = &mut cx.global_mut::<ItemWindows>().0;
+            match opened {
+                Ok((handle, view)) => {
+                    if let Some(item) = items.iter_mut().find(|item| item.shown == shown) {
+                        item.window = Some((handle, view.downgrade()));
+                    }
+                }
+                Err(error) => {
+                    eprintln!("pencere açılamadı: {error}");
+                    items.retain(|item| item.shown != shown);
+                }
+            }
+        });
+    })
+    .detach();
+}
+
+/// Son açılan pencerenin biraz sağ altı. Pencere yoksa ya da oraya sığmıyorsa
+/// açanın ortası.
+fn place(
+    last: Option<Bounds<Pixels>>,
+    opener: Bounds<Pixels>,
+    wanted: Size<Pixels>,
+    screen: Option<Bounds<Pixels>>,
+) -> Bounds<Pixels> {
+    let wanted = screen.map_or(wanted, |screen| wanted.min(&screen.size));
+    let fits =
+        |bounds: &Bounds<Pixels>| screen.is_none_or(|screen| bounds.is_contained_within(&screen));
+    let beside = last.map(|last| Bounds::new(last.origin + point(px(STEP), px(STEP)), wanted));
+    if let Some(beside) = beside.filter(fits) {
+        return beside;
+    }
+    let center = opener.center();
+    let mut origin = center - point(wanted.width / 2., wanted.height / 2.);
+    if let Some(screen) = screen {
+        let last = screen.bottom_right() - point(wanted.width, wanted.height);
+        origin.x = origin.x.min(last.x).max(screen.origin.x);
+        origin.y = origin.y.min(last.y).max(screen.origin.y);
+    }
+    Bounds::new(origin, wanted)
+}
+
+/// Pencere kapandı; aynı iş yeniden açılabilir.
+pub fn forget_item(id: WindowId, cx: &mut App) {
+    let items = &mut cx.default_global::<ItemWindows>().0;
+    items.retain(|item| {
+        item.window
+            .as_ref()
+            .is_none_or(|(handle, _)| handle.window_id() != id)
+    });
+}
+
+/// Programdan çıkılırken açık pencerelerdeki son yazıları modele verir.
+pub fn put_items_away(cx: &mut App) {
+    let items = std::mem::take(&mut cx.default_global::<ItemWindows>().0);
+    for (handle, view) in items.into_iter().filter_map(|item| item.window) {
+        handle
+            .update(cx, |_, window, cx| {
+                view.update(cx, |view, cx| view.put_away(window, cx)).ok();
+            })
+            .ok();
+    }
 }
 
 /// Hızlı yakalama penceresini farenin olduğu ekranda açar. Algodit öne gelmez;
@@ -195,4 +343,56 @@ fn display_under_mouse() -> Option<DisplayId> {
 #[cfg(not(target_os = "macos"))]
 fn display_under_mouse() -> Option<DisplayId> {
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn bounds(x: f32, y: f32, width: f32, height: f32) -> Bounds<Pixels> {
+        Bounds::new(point(px(x), px(y)), size(px(width), px(height)))
+    }
+
+    /// 1920×1080 ekranda, üstte menü çubuğu.
+    fn screen() -> Option<Bounds<Pixels>> {
+        Some(bounds(0., 31., 1920., 1049.))
+    }
+
+    const OPENER: (f32, f32, f32, f32) = (510., 240., 900., 600.);
+
+    fn placed(last: Option<Bounds<Pixels>>, width: f32, height: f32) -> Bounds<Pixels> {
+        let (x, y, w, h) = OPENER;
+        let wanted = size(px(width), px(height));
+        place(last, bounds(x, y, w, h), wanted, screen())
+    }
+
+    #[test]
+    fn ilk_pencere_acanin_ortasinda_acilir() {
+        assert_eq!(placed(None, 700., 400.), bounds(610., 340., 700., 400.));
+    }
+
+    #[test]
+    fn sonraki_pencere_oncekinin_sag_altinda_acilir() {
+        let last = Some(bounds(100., 100., 900., 640.));
+        assert_eq!(placed(last, 720., 600.), bounds(128., 128., 720., 600.));
+    }
+
+    #[test]
+    fn kenara_varan_pencere_ortada_acilir() {
+        let near = Some(bounds(991., 411., 900., 640.));
+        let expected = bounds(1019., 439., 900., 640.);
+        assert_eq!(placed(near, 900., 640.), expected);
+        let crossing = Some(bounds(1100., 411., 900., 640.));
+        assert_eq!(placed(crossing, 900., 640.), placed(None, 900., 640.));
+    }
+
+    #[test]
+    fn pencere_ekrandan_tasmaz() {
+        let corner = bounds(1700., 900., 900., 600.);
+        let wanted = size(px(900.), px(640.));
+        let placed = place(None, corner, wanted, screen());
+        assert_eq!(placed, bounds(1020., 440., 900., 640.));
+        let huge = size(px(3000.), px(2000.));
+        assert_eq!(Some(place(None, corner, huge, screen())), screen());
+    }
 }

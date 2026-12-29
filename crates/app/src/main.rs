@@ -14,7 +14,7 @@ use crate::{
         hotkey::Hotkey,
         is_driven,
         tray::Tray,
-        window::{is_main_window, open_main_window},
+        window::{forget_item, is_main_window, open_main_window},
     },
 };
 
@@ -53,6 +53,7 @@ fn main() {
         cx.on_window_closed({
             let model = model.clone();
             move |cx, id| {
+                forget_item(id, cx);
                 if is_main_window(id, cx) {
                     model.update(cx, |model, cx| {
                         model.flush_typed();

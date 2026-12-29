@@ -4,7 +4,7 @@
 
 İşlerini süreyle yöneten, puanla motive eden kişisel masaüstü programı. Rust, [GPUI](https://www.gpui.rs) ve PostgreSQL ile yazıldı. Tek kullanıcı içindir; veriler bilgisayarından çıkmaz.
 
-> **English:** Algodit is a personal, single-user desktop app for macOS. You add tasks with a time estimate, organise them in projects as a kanban board or a list, work in focus rounds, take breaks and earn one point per focused minute. Ideas can be captured from any app with a shortcut and turned into tasks later. An encrypted vault keeps passwords, contacts and private notes behind a master password, and one click backs up the database and the images. It can also track how long you spend in the apps you choose, with project and language for code editors and the site name for Chrome and Brave; nothing leaves your computer. It comes with three themes: Windows 95, classic Mac and phosphor terminal. It is built with Rust, GPUI and PostgreSQL. The interface is in Turkish.
+> **English:** Algodit is a personal, single-user desktop app for macOS. You add tasks with a time estimate, organise them in projects as a kanban board or a list, open several tasks and ideas side by side in their own windows, work in focus rounds, take breaks and earn one point per focused minute. Ideas can be captured from any app with a shortcut and turned into tasks later. An encrypted vault keeps passwords, contacts and private notes behind a master password, and one click backs up the database and the images. It can also track how long you spend in the apps you choose, with project and language for code editors and the site name for Chrome and Brave; nothing leaves your computer. It comes with three themes: Windows 95, classic Mac and phosphor terminal. It is built with Rust, GPUI and PostgreSQL. The interface is in Turkish.
 
 | Bugün | Odak |
 |---|---|
@@ -48,7 +48,7 @@ Süre ile ritim ayrıdır, istediğin gibi birleşir:
 | `Haftalık rapor 40dk her cuma` | 40 dakika, her cuma yeniden gelir |
 | `Sunum provası 40dk yarın` | 40 dakika, yarının işi. `cuma`, `5 Ocak` ve `5 Ocak 2027` de olur |
 
-Pencereyi kapatınca sayaç menü çubuğunda sürer. Program kapanırsa oturum duraklatılmış olarak geri gelir, en çok 15 saniye kaybolur. Bilgisayar uyurken odak süresi ilerlemez, mola ilerler.
+Ana pencereyi kapatınca sayaç menü çubuğunda sürer. Program kapanırsa oturum duraklatılmış olarak geri gelir, en çok 15 saniye kaybolur. Bilgisayar uyurken odak süresi ilerlemez, mola ilerler.
 
 ### Odak karnesi
 
@@ -133,9 +133,22 @@ Her gün başağın altında üç küçük görev durur. Koşulu dolan görev ke
 - Board'daki iş, başlatınca ya da detayında gün verince **Bugün** listesine de girer.
 - **Proje özellikleri** sütunları ve özel alanları düzenler: metin, sayı, tarih, onay, tek seçim, çoklu seçim, aralık.
 
+### Pencereler
+
+İş, fikir ve proje özellikleri kendi penceresinde açılır. Büyür, küçülür, birkaçı yan yana durur.
+
+![Board, bir iş ve bir fikir ayrı pencerelerde](assets/screenshots/pencereler.png)
+
+- Zaten açık olan işi yeniden açınca ikinci pencere gelmez, açık olan öne gelir.
+- Pencerenin boyutu hatırlanır: iş, fikir ve proje için ayrı ayrı. Büyütülmüş hâli ve yeri hatırlanmaz; yeni pencere son açılanın biraz sağ altında durur, oraya sığmazsa ortada.
+- **Ana pencereyi kapatınca ötekiler açık kalır.** `⌘1` ya da menü çubuğundaki simge ana pencereyi geri getirir; başka pencere açıkken Dock simgesi getirmez. Program yeniden açılınca yalnızca ana pencere gelir.
+- **Başla** ana pencerede Odak'ı açar, işin penceresi yerinde durur; çalışırken nota yazabilirsin.
+- İşi ya da fikri başka yerden silersen penceresi de kapanır.
+- Kasa kaydı ve `⌘O` araması ana pencerenin içinde açılır.
+
 ### İş detayı
 
-İşe çift tıkla. Notlar, alt işler, proje, sütun, kategori, süre, ritim, gün, tekrar ve projenin özel alanları buradadır. Yazdıkların kendiliğinden kaydedilir.
+İşe çift tıkla; kendi penceresinde açılır. Notlar, alt işler, proje, sütun, kategori, süre, ritim, gün, tekrar ve projenin özel alanları buradadır. Yazdıkların kendiliğinden kaydedilir.
 
 - Güne `yarın`, `cuma`, `5.1` ya da `5 Ocak 2027` yazabilirsin. İleri tarihli iş, günü gelince Bugün'de görünür; o zamana kadar **Tümü**'nde durur.
 - Alt işler tek seviyedir, Bugün listesine girmez ve kendi başına tekrar etmez.
@@ -163,7 +176,7 @@ Her gün başağın altında üç küçük görev durur. Koşulu dolan görev ke
 
 Aklına geleni **Fikirler** ekranına yazıp `Enter`'a basarsın, sonra detaylandırırsın. Fikre çift tıklayınca notu ve projeleri açılır; not, iş detayındaki editörün aynısıdır.
 
-**Başka bir programdayken** `⌃⌥F`'ye bas: farenin olduğu ekranda tek satırlık bir pencere açılır. Yazıp `Enter`'a basınca fikir kaydedilir, pencere kapanır ve klavye önceki programa döner; `Esc` vazgeçer. Algodit'in penceresi kapalıyken de çalışır, programın açık olması yeterlidir. Veritabanına ulaşılamıyorsa pencere kapanmaz, yazın durur.
+**Başka bir programdayken** `⌃⌥F`'ye bas: farenin olduğu ekranda tek satırlık bir pencere açılır. Yazıp `Enter`'a basınca fikir kaydedilir, pencere kapanır ve klavye önceki programa döner; `Esc` vazgeçer. Algodit'in ana penceresi kapalıyken de çalışır, programın açık olması yeterlidir. Veritabanına ulaşılamıyorsa pencere kapanmaz, yazın durur.
 
 **İşe çevir** fikri listeden kaldırır, notuyla birlikte iş yapar. Başlık hızlı ekleme satırı gibi okunur: `Rapor yaz 40dk` adlı fikir 40 dakikalık iş olur.
 
@@ -199,7 +212,7 @@ Her kaydın başlığı, satırları ve notu vardır. Üç hazır şablondan bir
 
 Kasa kendini korur:
 
-- **Kendiliğinden kilitlenir:** kasaya 5 dakika dokunmazsan, bilgisayar uyuyunca, pencere kapanınca ve programdan çıkınca. Başka sekmede ya da programda çalışmak süreyi uzatmaz. Yazdığın son şey önce kaydedilir.
+- **Kendiliğinden kilitlenir:** kasaya 5 dakika dokunmazsan, bilgisayar uyuyunca, ana pencere kapanınca ve programdan çıkınca. Başka sekmede ya da programda çalışmak süreyi uzatmaz. Yazdığın son şey önce kaydedilir.
 - **Kopyalanan yazı korunur:** kasadan `⌘C` ve `⌘X` ile alınan da 30 saniye sonra, program kapanırsa ya da bilgisayar uyursa hemen silinir. Araya başka bir şey kopyaladıysan ona dokunulmaz.
 - Kopyalanan yazı iPhone'una gitmez. Pano geçmişi tutan programlara gizli olduğu bildirilir; çoğu buna uyar, uymayan yazıyı saklayabilir.
 - **Koruyamadığı şey:** kasa açıkken bilgisayarı ele geçiren bir program. Kilitlenince anahtar bellekten silinir, ama ekranda açtığın yazıların izi Algodit kapanana kadar bellekte kalabilir.
@@ -286,8 +299,10 @@ Klasik Mac, 1990'ların System 7'sine benzer: sekmeler menü çubuğudur, Board'
 | `⌘Enter` | Nottaki yapılacağı işaretle |
 | `⌫`, `Enter`, `Esc` | Seçili resmi sil, altına yaz, seçimi bırak (önizleme açıksa `Esc` onu kapatır) |
 | Ok tuşları, `Enter`, `Boşluk` | Seç, başlat, bitir; Fikirler'de ve Kasa'da `Enter` seçileni açar |
-| `Esc` | Açık pencereyi kapat |
-| `⌘W`, `⌘Q` | Pencereyi kapat, çık |
+| `Esc` | En üsttekini kapat: önizleme, soru ya da arama; hiçbiri yoksa işin, fikrin ya da projenin penceresi |
+| `⌘W`, `⌘Q` | Öndeki pencereyi kapat, çık |
+
+`⌘1`-`⌘8`, `⌘N` ve `⌘O` işin ya da fikrin penceresinde de çalışır: ana pencereyi öne getirir, kapalıysa açar.
 
 `⌃⌥F` başka bir programdaysa **Ayarlar**'da uyarı çıkar; kısayol o zaman yalnızca Algodit öndeyken çalışır.
 
@@ -322,7 +337,7 @@ themes/        Tema dosyaları: ham renkler ve görevleri.
 Yeni tema için `themes/` altına bir JSON eklenir ve `crates/app/src/theme/mod.rs` içindeki `FILES` listesine yazılır; Ayarlar'da kendiliğinden görünür. Dosyadaki `style`, kenarların ve başlık çubuğunun biçimini seçer; bu çizimler `crates/app/src/components/` içindedir.
 
 ```bash
-cargo test --workspace          # sayaç, mola, puan, görev, gün, tekrar, tarla, karne, şifreleme, aktivite, editör başlığı, site adı, metin ayıklama ve not biçimleri
+cargo test --workspace          # sayaç, mola, puan, görev, gün, tekrar, tarla, karne, şifreleme, aktivite, editör başlığı, site adı, metin ayıklama, not biçimleri ve pencere yeri
 cargo clippy --workspace
 ```
 
@@ -344,6 +359,7 @@ GPUI_KIT_DRIVER=stdin cargo run -p algodit --features driver < akis.txt
 - [x] **Bütün işler:** gecikmiş, bugün, gelecek ve geçmiş, gün gün
 - [x] **Tarla:** her gün bir başak, geçmiş günler durur
 - [x] **Odak karnesi:** tur boyunca hangi programda ne kadar süre geçtiği
+- [x] **Pencereler:** iş, fikir ve proje kendi penceresinde; büyür, küçülür, birkaçı birlikte durur
 
 Temalar:
 
@@ -352,7 +368,6 @@ Temalar:
 
 Sırada:
 
-- [ ] **Pencereler:** açılan işler ve fikirler büyür, küçülür, birkaçı birlikte durur
 - [ ] **Program kilidi:** odakta seçilen programlar sebepsiz açılmaz
 - [ ] **Tarayıcı eklentisi:** odakta site kilidi
 - [ ] **Sayfa ve görsel kaydetme:** eklentiden işe ve projeye
