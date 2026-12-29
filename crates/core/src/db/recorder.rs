@@ -18,7 +18,7 @@ use super::{
     tasks::{self, RhythmRow, TaskRow},
     vault::{self, SealedRecord},
 };
-use crate::{farm::Farm, settings::Settings, task::Draft, vault::Locks};
+use crate::{farm::Farm, report::Run, settings::Settings, task::Draft, vault::Locks};
 
 /// Penceresi açık olan iş ya da fikir. Ayrıntısı yalnızca bunun için okunur.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -56,10 +56,13 @@ pub enum Change {
     SaveSession {
         elapsed: Duration,
         paused: bool,
+        /// Süren ya da yeni duran çalışma.
+        run: Option<Run>,
     },
     FinishSession {
         elapsed: Duration,
         points: i32,
+        run: Option<Run>,
     },
     SaveBreak {
         planned: Duration,
@@ -244,10 +247,29 @@ impl Recorder {
     }
 }
 
+async fn save_run(pool: &PgPool, session: i64, run: &Option<Run>) -> Result<(), Error> {
+    match run {
+        Some(run) => focus::save_run(pool, session, run).await,
+        None => Ok(()),
+    }
+}
+
 async fn apply_to_session(pool: &PgPool, id: i64, change: &Change) -> Result<(), Error> {
     match change {
-        Change::SaveSession { elapsed, paused } => focus::save(pool, id, *elapsed, *paused).await,
-        Change::FinishSession { elapsed, points } => {
+        Change::SaveSession {
+            elapsed,
+            paused,
+            run,
+        } => {
+            save_run(pool, id, run).await?;
+            focus::save(pool, id, *elapsed, *paused).await
+        }
+        Change::FinishSession {
+            elapsed,
+            points,
+            run,
+        } => {
+            save_run(pool, id, run).await?;
             focus::finish(pool, id, *elapsed, *points).await
         }
         Change::SaveBreak { planned, ends_at } => {

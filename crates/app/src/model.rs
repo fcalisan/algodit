@@ -22,6 +22,7 @@ use algodit_core::{
         vault::SealedRecord,
     },
     focus::{Event, Focus, Phase},
+    report::Run,
     scoring,
     settings::Settings,
     task::{self, Draft},
@@ -62,6 +63,8 @@ pub struct Active {
     pub focus: Focus,
     last_tick: Instant,
     last_saved: Duration,
+    /// Süren çalışmanın başı; sayaç dururken boştur.
+    run_started: Option<SystemTime>,
 }
 
 enum Job {
@@ -273,9 +276,11 @@ impl Model {
         {
             active.focus.pause();
             let elapsed = active.focus.elapsed();
+            let run = active.run();
             self.change(Change::SaveSession {
                 elapsed,
                 paused: true,
+                run,
             });
         }
         let (done, flushed) = unbounded();
@@ -402,6 +407,7 @@ impl Model {
         let change = Change::SaveSession {
             elapsed: active.focus.elapsed(),
             paused: active.focus.phase() == Phase::Paused,
+            run: active.run(),
         };
         self.change(change);
         self.update_ticker(cx);
@@ -499,7 +505,11 @@ impl Model {
             // İş bugünün listesinde değil: oturumu puanıyla kapat.
             if let Unfinished::Session { elapsed, .. } = unfinished {
                 let points = scoring::points(elapsed, self.data.settings.points_per_minute);
-                self.change(Change::FinishSession { elapsed, points });
+                self.change(Change::FinishSession {
+                    elapsed,
+                    points,
+                    run: None,
+                });
             }
             return;
         };
@@ -530,11 +540,17 @@ impl Model {
         self.update_ticker(cx);
     }
 
-    fn save_finished_round(&self) {
-        if let Some(active) = &self.active {
+    fn save_finished_round(&mut self) {
+        if let Some(active) = &mut self.active {
             let elapsed = active.focus.elapsed();
+            let run = active.run();
             let points = scoring::points(elapsed, self.data.settings.points_per_minute);
-            self.change(Change::FinishSession { elapsed, points });
+            self.change(Change::FinishSession {
+                elapsed,
+                points,
+                run,
+            });
+            self.activity.save_soon();
         }
     }
 
@@ -608,9 +624,11 @@ impl Model {
             && elapsed.saturating_sub(active.last_saved) >= SAVE_EVERY
         {
             active.last_saved = elapsed;
+            let run = active.run();
             self.change(Change::SaveSession {
                 elapsed,
                 paused: false,
+                run,
             });
         }
         if let Some(event) = event {
@@ -658,6 +676,7 @@ impl Active {
             title: title.into(),
             last_tick: Instant::now(),
             last_saved: focus.elapsed(),
+            run_started: (focus.phase() == Phase::Focus).then(SystemTime::now),
             focus,
         }
     }
@@ -666,6 +685,20 @@ impl Active {
         self.focus.resume();
         self.last_tick = Instant::now();
         self.last_saved = self.focus.elapsed();
+        self.run_started = Some(SystemTime::now());
+    }
+
+    /// Süren çalışmanın şimdiki hâli. Sayaç durduysa son hâlidir ve bir kez döner:
+    /// duraklatılmış tur bitirilince çalışma uzamaz.
+    fn run(&mut self) -> Option<Run> {
+        let started = self.run_started?;
+        if self.focus.phase() != Phase::Focus {
+            self.run_started = None;
+        }
+        Some(Run {
+            started,
+            ended: SystemTime::now().max(started),
+        })
     }
 }
 

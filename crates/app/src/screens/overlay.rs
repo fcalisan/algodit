@@ -73,6 +73,8 @@ pub(super) enum Kind {
     Apps,
     /// Programda geçen sürenin ayrıntısı.
     AppTime(i64),
+    /// Aynısı, son tur için.
+    ReportApp(i64),
     DeleteActivity(i64),
 }
 
@@ -711,7 +713,8 @@ impl Shell {
             Kind::Secret(id) => self.record_window(id, window, cx)?,
             Kind::DeleteSecret(id) => self.delete_record_window(id, cx)?,
             Kind::Apps => self.apps_window(cx),
-            Kind::AppTime(id) => self.app_time_window(id, cx)?,
+            Kind::AppTime(id) => self.app_time_window(id, false, cx)?,
+            Kind::ReportApp(id) => self.app_time_window(id, true, cx)?,
             Kind::DeleteActivity(id) => self.delete_activity_window(id, cx)?,
         };
         Some(

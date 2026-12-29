@@ -7,9 +7,9 @@ use algodit_core::{
     task::format_estimate,
 };
 use gpui_kit::{
-    AnyElement, App, Context, Div, InteractiveElement as _, IntoElement, ParentElement as _, Role,
-    SharedString, StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, Window, div,
-    prelude::FluentBuilder as _, px, relative,
+    AnyElement, App, Context, Div, InteractiveElement as _, IntoElement, ParentElement as _, Rgba,
+    Role, SharedString, StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, Window,
+    div, prelude::FluentBuilder as _, px, relative,
 };
 
 use crate::{
@@ -175,7 +175,7 @@ impl Shell {
             .into_iter()
             .map(|app| {
                 let id = app.app_id;
-                time_row(app.name.clone().into(), app.spent, longest, cx)
+                time_row(app.name.clone().into(), app.spent, longest, roles.focus, cx)
                     .id(("aktivite", id.unsigned_abs()))
                     .role(Role::Button)
                     .aria_label(format!("{}: {}", app.name, spent(app.spent)))
@@ -222,22 +222,38 @@ impl Shell {
 
     // ----- Programın ayrıntısı -----
 
-    pub(super) fn app_time_window(&self, id: i64, cx: &mut Context<Self>) -> Option<AnyElement> {
+    /// `in_round` ise Aktivite'nin seçili günleri değil, son tur gösterilir.
+    pub(super) fn app_time_window(
+        &self,
+        id: i64,
+        in_round: bool,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
         let skin = cx.skin();
         let (roles, gap, pad) = (skin.roles, skin.gap(), skin.pad());
         let model = self.model.read(cx);
         let app = model.data.apps.iter().find(|app| app.id == id)?;
         let name = SharedString::from(app.name.clone());
+        let when = if in_round { "Bu turda" } else { "Bu günlerde" };
         let empty = if is_editor(&app.bundle_id) {
-            "Bu günlerde proje ve dil okunamadı."
+            format!("{when} proje ve dil okunamadı.")
         } else if is_browser(&app.bundle_id) {
-            "Bu günlerde site okunamadı."
+            format!("{when} site okunamadı.")
         } else {
-            "Bu programın yalnızca toplam süresi kaydediliyor."
+            "Bu programın yalnızca toplam süresi kaydediliyor.".into()
         };
-        let period = period_name(model.activity.period());
+        let (period, times) = if in_round {
+            let report = model.activity.report();
+            (
+                "Son tur".into(),
+                report.map_or(&[][..], |report| &report.apps),
+            )
+        } else {
+            let period = period_name(model.activity.period());
+            (period, model.activity.times())
+        };
         // Pencere açıkken gün dönerse programın süresi kalmayabilir.
-        let time = model.activity.times().iter().find(|app| app.app_id == id);
+        let time = times.iter().find(|app| app.app_id == id);
         let total = time.map_or(Duration::ZERO, |app| app.spent);
         let parts = time.map_or(Vec::new(), |app| app.parts.clone());
         let has_details = parts.iter().any(|part| part_name(part).is_some());
@@ -247,7 +263,7 @@ impl Shell {
             .filter(|_| has_details)
             .map(|part| {
                 let name = part_name(part).unwrap_or_else(|| "Ayrıntısız".into());
-                time_row(name, part.spent, longest, cx)
+                time_row(name, part.spent, longest, roles.focus, cx)
             })
             .collect();
         let shell = cx.entity();
@@ -285,14 +301,18 @@ impl Shell {
                 .child(
                     div()
                         .flex()
-                        .justify_between()
-                        .child(
-                            button("aktivite-sil", "Kayıtları sil").on_click(cx.listener(
+                        .map(|this| {
+                            if in_round {
+                                // Silme bütün günleri kapsar, turda yanıltırdı.
+                                return this.justify_end();
+                            }
+                            let delete = button("aktivite-sil", "Kayıtları sil");
+                            this.justify_between().child(delete.on_click(cx.listener(
                                 move |this, _, window, cx| {
                                     this.open_overlay(Kind::DeleteActivity(id), window, cx);
                                 },
-                            )),
-                        )
+                            )))
+                        })
                         .child(button("aktivite-kapat", "Kapat").primary().on_click(
                             cx.listener(|this, _, window, cx| this.close_overlay(window, cx)),
                         )),
@@ -420,7 +440,13 @@ impl Shell {
 }
 
 /// Ad, süre ve en uzun süreye oranlı çubuk.
-fn time_row(name: SharedString, time: Duration, longest: Duration, cx: &App) -> Div {
+pub(super) fn time_row(
+    name: SharedString,
+    time: Duration,
+    longest: Duration,
+    bar: Rgba,
+    cx: &App,
+) -> Div {
     let skin = cx.skin();
     let share = time.as_secs_f32() / longest.as_secs_f32().max(1.);
     let cell = || div().flex_none().px(px(10.)).truncate();
@@ -436,7 +462,7 @@ fn time_row(name: SharedString, time: Duration, longest: Duration, cx: &App) -> 
                     .h(px(12.))
                     .min_w(px(2.))
                     .w(relative(share.min(1.)))
-                    .bg(skin.roles.focus),
+                    .bg(bar),
             ),
         )
 }

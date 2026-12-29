@@ -4,7 +4,14 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use sqlx::{FromRow, PgPool};
 
-use super::{Error, duration, secs};
+use super::{Error, duration, run, secs};
+use crate::{
+    activity::Detail,
+    report::{Report, Run, Visit},
+};
+
+/// Bundan kısa turun karnesi olmaz.
+const SHORTEST_REPORT: i32 = 60;
 
 /// Program kapanırken yarıda kalan oturum ya da mola.
 #[derive(Clone, Debug)]
@@ -61,6 +68,94 @@ pub async fn finish(pool: &PgPool, id: i64, elapsed: Duration, points: i32) -> R
     .execute(pool)
     .await?;
     Ok(())
+}
+
+/// Turun duraklatılmadan çalışılan parçasını yazar. Süren parça yeniden
+/// gelirse satırı uzar.
+pub async fn save_run(pool: &PgPool, session_id: i64, run: &Run) -> Result<(), Error> {
+    run!(
+        pool,
+        "INSERT INTO focus_runs (session_id, started_at, ended_at)
+         VALUES ($1, to_timestamp($2), to_timestamp($3))
+         ON CONFLICT (session_id, started_at) DO UPDATE SET ended_at = EXCLUDED.ended_at",
+        session_id,
+        unix_secs(run.started),
+        unix_secs(run.ended)
+    )
+}
+
+#[derive(FromRow)]
+struct VisitRow {
+    app_id: i64,
+    name: String,
+    project: Option<String>,
+    language: Option<String>,
+    site: Option<String>,
+    started: f64,
+    ended: f64,
+}
+
+/// Bugün biten son turun karnesi. Yeni tur başladıysa boştur.
+/// Saklanmaz: programın kayıtları silinince karneden de çıkar.
+pub async fn last_report(pool: &PgPool) -> Result<Option<Report>, Error> {
+    let last: Option<(i64, i32, bool)> = sqlx::query_as(
+        "SELECT id, elapsed_secs,
+                state = 'finished' AND ended_at >= current_date AS is_over
+         FROM focus_sessions ORDER BY id DESC LIMIT 1",
+    )
+    .fetch_optional(pool)
+    .await?;
+    let Some((session, elapsed, true)) = last else {
+        return Ok(None);
+    };
+    let runs: Vec<(f64, f64)> = sqlx::query_as(
+        "SELECT extract(epoch FROM started_at)::float8, extract(epoch FROM ended_at)::float8
+         FROM focus_runs WHERE session_id = $1",
+    )
+    .bind(session)
+    .fetch_all(pool)
+    .await?;
+    // Parçaları saklanmadan önce yapılan turun karnesi çıkarılamaz.
+    if elapsed < SHORTEST_REPORT || runs.is_empty() {
+        return Ok(None);
+    }
+    let visits: Vec<VisitRow> = sqlx::query_as(
+        "SELECT s.app_id, a.name, s.project, s.language, s.site,
+                extract(epoch FROM s.started_at)::float8 AS started,
+                extract(epoch FROM s.ended_at)::float8 AS ended
+         FROM activity_spans s JOIN tracked_apps a ON a.id = s.app_id
+         WHERE EXISTS (
+             SELECT FROM focus_runs r
+             WHERE r.session_id = $1
+               AND s.started_at < r.ended_at AND s.ended_at > r.started_at
+         )",
+    )
+    .bind(session)
+    .fetch_all(pool)
+    .await?;
+    let runs: Vec<Run> = runs
+        .into_iter()
+        .map(|(started, ended)| Run {
+            started: from_unix(started),
+            ended: from_unix(ended),
+        })
+        .collect();
+    let visits = visits.into_iter().map(|row| Visit {
+        app_id: row.app_id,
+        name: row.name,
+        detail: Detail {
+            project: row.project,
+            language: row.language,
+            site: row.site,
+        },
+        started: from_unix(row.started),
+        ended: from_unix(row.ended),
+    });
+    Ok(Some(Report::new(
+        duration(elapsed),
+        &runs,
+        visits.collect(),
+    )))
 }
 
 /// Molayı başlatır; süren mola varsa süresini günceller.
@@ -162,7 +257,7 @@ pub async fn unfinished(pool: &PgPool) -> Result<Option<Unfinished>, Error> {
                 session_id: row.id,
                 task_id: row.task_id,
                 planned: duration(planned),
-                ends_at: UNIX_EPOCH + Duration::from_secs_f64(ends_at.max(0.0)),
+                ends_at: from_unix(ends_at),
             },
             _ => Unfinished::Session {
                 id: row.id,
@@ -172,6 +267,10 @@ pub async fn unfinished(pool: &PgPool) -> Result<Option<Unfinished>, Error> {
             },
         }),
     )
+}
+
+fn from_unix(secs: f64) -> SystemTime {
+    UNIX_EPOCH + Duration::from_secs_f64(secs.max(0.0))
 }
 
 fn unix_secs(time: SystemTime) -> f64 {

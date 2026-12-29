@@ -32,11 +32,22 @@ const CHROME_HEIGHT: f32 = 370.;
 
 impl Shell {
     pub(super) fn focus_screen(&self, window: &Window, cx: &mut Context<Self>) -> AnyElement {
+        let view = window.viewport_size();
+        let height = (f32::from(view.height) - CHROME_HEIGHT).max(120.);
+        let report = self.round_report(height, cx);
         let model = self.model.read(cx);
         let Some(active) = &model.active else {
-            return self.empty_focus(cx);
+            return self.empty_focus(report, cx);
         };
         let phase = active.focus.phase();
+        let field = report.unwrap_or_else(|| {
+            minute_field(
+                &active.focus.track(SystemTime::now()),
+                f32::from(view.width) - 120.,
+                height,
+                &cx.skin().roles,
+            )
+        });
         let screen = div()
             .relative()
             .flex_1()
@@ -45,7 +56,7 @@ impl Shell {
             .flex_col()
             .items_center()
             .justify_center();
-        let board = self.board(active, model, window, cx);
+        let board = self.board(active, model, field, cx);
         if phase == Phase::AskDone {
             let question = self.done_question(cx);
             return screen
@@ -96,19 +107,12 @@ impl Shell {
     }
 
     /// Mayın Tarlası gövdesi: üstte göstergeler, altta dakika alanı.
-    fn board(&self, active: &Active, model: &Model, window: &Window, cx: &App) -> AnyElement {
+    fn board(&self, active: &Active, model: &Model, field: AnyElement, cx: &App) -> AnyElement {
         let skin = cx.skin();
         let roles = skin.roles;
         let now = SystemTime::now();
         let clock = format_clock(active.focus.time_left(now));
         let points = model.data.points;
-        let view = window.viewport_size();
-        let field = minute_field(
-            &active.focus.track(now),
-            f32::from(view.width) - 120.,
-            (f32::from(view.height) - CHROME_HEIGHT).max(120.),
-            &roles,
-        );
         let toggle = self.model.clone();
         let subtitle = match active.focus.phase() {
             Phase::Break { .. } if active.focus.task_done() => "İş bitti, mola".to_owned(),
@@ -295,8 +299,15 @@ impl Shell {
         }
     }
 
-    fn empty_focus(&self, cx: &mut Context<Self>) -> AnyElement {
+    fn empty_focus(&self, report: Option<AnyElement>, cx: &mut Context<Self>) -> AnyElement {
         let skin = cx.skin();
+        let picture = report.unwrap_or_else(|| {
+            div()
+                .w(px(80.))
+                .h(px(180.))
+                .child(wheat(0, false, &skin.roles))
+                .into_any_element()
+        });
         div()
             .flex_1()
             .flex()
@@ -304,12 +315,7 @@ impl Shell {
             .items_center()
             .justify_center()
             .gap(skin.pad())
-            .child(
-                div()
-                    .w(px(80.))
-                    .h(px(180.))
-                    .child(wheat(0, false, &skin.roles)),
-            )
+            .child(picture)
             .child("Çalışan iş yok. Bugün listesinden birini seçip Başla'ya bas.")
             .child(
                 button("bugune-don", "Bugün listesi").primary().on_click(

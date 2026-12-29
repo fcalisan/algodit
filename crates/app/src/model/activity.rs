@@ -9,7 +9,9 @@ use algodit_core::{
         activity::{AppTime, TrackedApp},
         recorder::{Change, is_connection_error},
     },
-    editor_title, site,
+    editor_title,
+    report::Report,
+    site,
 };
 use gpui_kit::{AppContext as _, Context, SharedString, Task};
 use jiff::{ToSpan as _, ZonedDateTime, civil::Date};
@@ -89,6 +91,10 @@ pub struct Activity {
     /// silinen aralık geri gelirdi.
     doomed: Vec<i64>,
     reading: Option<Task<()>>,
+    /// Son turun karnesi; yalnızca Odak sekmesi açıkken okunur.
+    report: Option<Report>,
+    is_report_shown: bool,
+    reading_report: Option<Task<()>>,
     watching: Option<Watching>,
 }
 
@@ -139,6 +145,9 @@ impl Default for Activity {
             saving: None,
             doomed: Vec::new(),
             reading: None,
+            report: None,
+            is_report_shown: false,
+            reading_report: None,
             watching: None,
         }
     }
@@ -155,6 +164,15 @@ impl Activity {
 
     pub fn is_read(&self) -> bool {
         self.times.is_some()
+    }
+
+    pub fn report(&self) -> Option<&Report> {
+        self.report.as_ref()
+    }
+
+    /// Süren aralığı sıradaki bakışta yazdırır.
+    pub(super) fn save_soon(&mut self) {
+        self.looks = LOOKS_PER_SAVE;
     }
 
     pub fn is_blind(&self) -> bool {
@@ -228,6 +246,13 @@ impl Model {
         self.show_period(Period::TODAY, cx);
     }
 
+    /// Odak sekmesi açıldı ya da kapandı.
+    pub fn show_report(&mut self, shown: bool, cx: &mut Context<Self>) {
+        self.activity.is_report_shown = shown;
+        self.activity.report = None;
+        self.read_report(cx);
+    }
+
     pub fn show_period(&mut self, period: Period, cx: &mut Context<Self>) {
         if self.activity.period != period {
             self.activity.period = period;
@@ -279,6 +304,7 @@ impl Model {
             self.activity.watching = None;
         }
         self.read_activity(cx);
+        self.read_report(cx);
     }
 
     fn front(&self) -> (Option<Front>, Look) {
@@ -381,6 +407,7 @@ impl Model {
                 }
                 this.activity.save_problem = result.err().map(|error| problem(&error));
                 this.read_activity(cx);
+                this.read_report(cx);
             })
             .ok();
         }));
@@ -404,6 +431,26 @@ impl Model {
                     Err(error) => this.activity.read_problem = Some(problem(&error)),
                 }
                 cx.notify();
+            })
+            .ok();
+        }));
+    }
+
+    /// Turun sonu veritabanına birkaç saniye geç yazılır; karne her yazmadan
+    /// sonra yeniden okunur ve kendini düzeltir.
+    fn read_report(&mut self, cx: &mut Context<Self>) {
+        let Some(pool) = self.pool.clone().filter(|_| self.activity.is_report_shown) else {
+            return;
+        };
+        let reading = cx.background_spawn(async move { db::focus::last_report(&pool).await });
+        self.activity.reading_report = Some(cx.spawn(async move |this, cx| {
+            // Okunamazsa eski hâli kalır; hatayı sıradaki kayıt zaten söyler.
+            let Ok(report) = reading.await else { return };
+            this.update(cx, |this, cx| {
+                if this.activity.report != report {
+                    this.activity.report = report;
+                    cx.notify();
+                }
             })
             .ok();
         }));

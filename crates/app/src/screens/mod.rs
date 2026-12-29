@@ -12,6 +12,7 @@ mod note_images;
 mod overlay;
 mod project;
 mod records;
+mod report;
 mod search;
 mod settings;
 mod today;
@@ -358,6 +359,11 @@ impl Shell {
             let shown = screen == Screen::Activity;
             self.model
                 .update(cx, |model, cx| model.show_activity(shown, cx));
+        }
+        if (self.screen == Screen::Focus) != (screen == Screen::Focus) {
+            let shown = screen == Screen::Focus;
+            self.model
+                .update(cx, |model, cx| model.show_report(shown, cx));
         }
         if (self.screen == Screen::Farm) != (screen == Screen::Farm) {
             let shown = screen == Screen::Farm;

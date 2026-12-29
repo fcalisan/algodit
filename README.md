@@ -35,7 +35,7 @@
 1. **İş eklersin.** `Rapor yaz 40dk` yazınca süreyi kendisi ayıklar. Ritim de yazabilirsin: `Rapor yaz 60dk 25-5`.
 2. **Odaklanırsın.** Her kare bir dakikadır, geçen dakika açılır.
 3. **Süre dolunca sorar:** iş bitti mi? Bitmediyse ek süre yazarsın.
-4. **Mola verirsin.** Molayı uzatabilir, kısaltabilir ya da atlayabilirsin.
+4. **Mola verirsin.** Molayı uzatabilir, kısaltabilir ya da atlayabilirsin. Molada [Odak karnesi](#odak-karnesi) turun hangi programlarda geçtiğini gösterir.
 5. **Puan toplarsın.** Bir odak dakikası bir puandır. Günlük hedef bir başaktır, puan geldikçe taneleri dolar. Geçmiş günlerin başakları [Tarla](#tarla)'da durur.
 
 Süre ile ritim ayrıdır, istediğin gibi birleşir:
@@ -49,6 +49,18 @@ Süre ile ritim ayrıdır, istediğin gibi birleşir:
 | `Sunum provası 40dk yarın` | 40 dakika, yarının işi. `cuma`, `5 Ocak` ve `5 Ocak 2027` de olur |
 
 Pencereyi kapatınca sayaç menü çubuğunda sürer. Program kapanırsa oturum duraklatılmış olarak geri gelir, en çok 15 saniye kaybolur. Bilgisayar uyurken odak süresi ilerlemez, mola ilerler.
+
+### Odak karnesi
+
+Tur bitince **Odak** sekmesinde dakika alanının yerine karne gelir: o turun süresi hangi programlarda geçti?
+
+![Molada Odak karnesi: turun süresi programlara göre](assets/screenshots/karne.png)
+
+- Yalnızca [Aktivite](#aktivite)'de seçtiğin programlar adıyla görünür. **Sayılmayan** satırı geri kalan süredir: seçmediğin programlar, Algodit'in kendisi ve 5 dakikayı aşan boşluklar.
+- Duraklattığın süre karneye girmez.
+- Programa tıklayınca editörde proje ve dil, Chrome ve Brave'de site görünür.
+- Karne sonraki tur başlayana ya da gün dönene kadar durur, iş bitse de. 1 dakikadan kısa turun karnesi olmaz.
+- Karne ayrıca saklanmaz, Aktivite kayıtlarından hesaplanır. Programın kayıtlarını silersen süresi **Sayılmayan**'a geçer.
 
 ### Bugün ve bütün işler
 
@@ -228,7 +240,7 @@ Parola ve kurtarma kodu:
 - Kapalı tarayıcı için izin sorulamaz. Tarayıcıyı biraz kullan, sonra Aktivite sekmesinde çıkan **İzin ver**'e bas. Yeni paketten sonra izin düşerse de aynısını yap.
 - Geri almak için Sistem Ayarları → Gizlilik ve Güvenlik → Otomasyon'da Algodit'in altındaki tarayıcıyı kapat.
 
-**Ne kaydedilir:** seçtiğin programın adı, kimliği ve hangi saatler arasında önde olduğu; editörlerde bir de proje klasörünün ve dilin adı, Chrome ve Brave'de site adı. Seçmediğin programların adı hiçbir yere yazılmaz. Yazdıkların ve ekran görüntüsü alınmaz, editör dışındaki programların pencere başlığı okunmaz. Bu kayıtlar veritabanında ve yedekte **şifresiz** durur.
+**Ne kaydedilir:** seçtiğin programın adı, kimliği ve hangi saatler arasında önde olduğu; editörlerde bir de proje klasörünün ve dilin adı, Chrome ve Brave'de site adı. Odak turlarının hangi saatler arasında sürdüğü de yazılır. Seçmediğin programların adı hiçbir yere yazılmaz. Yazdıkların ve ekran görüntüsü alınmaz, editör dışındaki programların pencere başlığı okunmaz. Bu kayıtlar veritabanında ve yedekte **şifresiz** durur.
 
 ### Yedek
 
@@ -310,7 +322,7 @@ themes/        Tema dosyaları: ham renkler ve görevleri.
 Yeni tema için `themes/` altına bir JSON eklenir ve `crates/app/src/theme/mod.rs` içindeki `FILES` listesine yazılır; Ayarlar'da kendiliğinden görünür. Dosyadaki `style`, kenarların ve başlık çubuğunun biçimini seçer; bu çizimler `crates/app/src/components/` içindedir.
 
 ```bash
-cargo test --workspace          # sayaç, mola, puan, görev, gün, tekrar, tarla, şifreleme, aktivite, editör başlığı, site adı, metin ayıklama ve not biçimleri
+cargo test --workspace          # sayaç, mola, puan, görev, gün, tekrar, tarla, karne, şifreleme, aktivite, editör başlığı, site adı, metin ayıklama ve not biçimleri
 cargo clippy --workspace
 ```
 
@@ -331,6 +343,7 @@ GPUI_KIT_DRIVER=stdin cargo run -p algodit --features driver < akis.txt
 - [x] **Tekrar eden işler:** her gün, hafta içi, haftanın ya da ayın günü
 - [x] **Bütün işler:** gecikmiş, bugün, gelecek ve geçmiş, gün gün
 - [x] **Tarla:** her gün bir başak, geçmiş günler durur
+- [x] **Odak karnesi:** tur boyunca hangi programda ne kadar süre geçtiği
 
 Temalar:
 
@@ -339,7 +352,6 @@ Temalar:
 
 Sırada:
 
-- [ ] **Odak karnesi:** tur boyunca hangi programda ne kadar süre geçtiği
 - [ ] **Pencereler:** açılan işler ve fikirler büyür, küçülür, birkaçı birlikte durur
 - [ ] **Program kilidi:** odakta seçilen programlar sebepsiz açılmaz
 - [ ] **Tarayıcı eklentisi:** odakta site kilidi

@@ -1,8 +1,15 @@
-# Sıradaki adım: Aşama 10'u (Tarla) paketlemek
+# Sıradaki adım: Aşama 11'i (Odak karnesi) paketlemek
 
-**Buradan başla:** Aşama 10'un kodu ve README'si bitti, denemeleri geçti. Kalan: [Adım 3](#adım-3-kapanış)'ün 3. ve 4. maddesi, yani paket. Sonra Aşama 11'in (Odak karnesi) planı bu dosyaya yazılır ve Fatih'e sorulur. [Aşama sırası](#aşamalar) ve [Aşama 10'un 4 kararı](#aşama-10-4-karar) 29 Aralık 2026'da onaylandı.
+**Buradan başla:** Aşama 11'in kodu ve README'si bitti, denemeleri geçti. Kalan: [Adım 3](#adım-3-kapanış)'ün 3. ve 4. maddesi, yani paket. Sonra Aşama 12'nin (Pencereler) planı bu dosyaya yazılır ve Fatih'e sorulur. [Aşama sırası](#aşamalar) ve [Aşama 11'in 4 kararı](#aşama-11-4-karar) 29 Aralık 2026'da onaylandı.
 
-**Durum (29 Aralık 2026):** Aşama 1-9 bitti ve paketli (`1cd8edc`). Fatih pakete baktı ve onayladı. Depo herkese açık: `github.com/fcalisan/algodit`. Göndermeden önce sorulur. Aşama 7'den öğrenilenler: `git show bc11890:next_step.md`. Aşama 8'in kararları ve adımları: `git show ada37a1:next_step.md`.
+**Durum (29 Aralık 2026):** Aşama 1-10 bitti ve paketli (`b5b0f49`). Fatih pakete baktı ve onayladı. Depo herkese açık: `github.com/fcalisan/algodit`. Göndermeden önce sorulur. Aşama 7'den öğrenilenler: `git show bc11890:next_step.md`. Aşama 8'in kararları ve adımları: `git show ada37a1:next_step.md`, Aşama 10'unkiler: `git show b5b0f49:next_step.md`.
+
+**Aşama 11'de plandan farklı ya da plana ek olanlar**
+- Tur bitince öndeki programa hemen bakılmaz: sıradaki bakış (en çok 5 saniye) aralığı yazar (`Activity::save_soon`), karne yeniden okunur.
+- Dakikalar birlikte yuvarlanır (`report::round_together`): hepsi aşağı yuvarlansaydı 25 dakikalık karne 23 görünürdü.
+- **Sayılmayan** listenin dışında, en altta sabittir; program çoksa kaydırmanın altında kalıyordu.
+- Karne en son başlayan oturuma bakar (`db::focus::last_report`): yeni tur başlayınca kendiliğinden boşalır.
+- **Denenmedi:** tur sonunun gerçek takiple yazılması. Öndeki gerçek program deneme veritabanına kaydedilmesin diye atlandı, pakette bakılır.
 
 **Aşama 10'da plandan farklı ya da plana ek olanlar**
 - Günün hedefini `challenges::today` değil, `Snapshot::load` yazar (`db::farm::keep_goal`).
@@ -12,7 +19,7 @@
 - Bir yıllık uydurma veriyle kaydırırken kare başına işlemci süresi: 900×600'de 13 ms, 1400×900'de 17 ms. 60 kare/saniye için sınır 16,7 ms.
 - Arka plandaki pencerede geçen süre ölçülmez: macOS onu yavaşlatır, 133 ms gibi yanlış sayılar çıkar. İşlemci süresi ölçülür.
 - Paket derlemesi sürücüyle ancak `--features driver,gpui-kit/driver-in-release` ile sürülür. Yalnızca `driver` verilirse program **normal pencere olarak ekrana açılır**.
-- README görüntülerinden `bugun`, `tumu`, `arama` ve `tarla` sekiz sekmelidir; ötekilerde Tarla sekmesi henüz yok.
+- README görüntülerinden `bugun`, `tumu`, `arama`, `tarla` ve `karne` sekiz sekmelidir; ötekilerde Tarla sekmesi henüz yok.
 
 **Aşama 9: Bütün işler**
 - Fatih Aşama 8 paketinde `Rapor yaz her cuma` yazdı, işi bulamadı ve "geçmiş, bugün ve gelecek olarak tüm listeyi" istedi. Bu yüzden aşama yalnızca yaklaşan günler değil, bütün işlerdir.
@@ -73,83 +80,102 @@ Her aşama çalışan bir programla ve paketle biter. Sıradaki aşamanın ayrı
 | Açılan pencereler büyüyüp küçülsün; sekme gibi ya da birden çok pencere | 12 |
 | Hızlı not; o anki programla ya da projeyle ilişkili | 16 |
 
-## Aşama 10: 4 karar
+## Aşama 11: 4 karar
 
 Claude önerdi, Fatih 29 Aralık'ta onayladı.
 
 | Soru | Seçilen | Artısı | Eksisi |
 |---|---|---|---|
-| Başaklar nasıl dizilir? | Her ay bir sıra, bu ay en üstte | Dört ay birden görünür, tarlaya benzer | Aynı haftanın günleri takvimdeki gibi alt alta gelmez |
-| Nerede durur? | Aktivite'den sonra yeni sekme, `⌘7` | Aşama 17 (İstatistikler) de buraya gelir | Ayarlar `⌘8` olur |
-| Puansız gün nasıl görünür? | Boş toprak; bugün hep başaktır | Tek kural, boş günler göze batmaz | Açılıp çalışılmayan gün ile hiç açılmayan gün ayırt edilmez |
-| Güne tıklayınca ne yazar? | Puan ve o günün hedefi, odak süresi, tamamlanan görevler | Bunlar sonradan değişmez | Hangi işlerin bittiği yazmaz, o **Bugün › Tümü**'nde durur |
+| Karne nerede durur? | Odak sekmesinde, molada dakika alanının yerinde | Tur bitince zaten oraya bakılır, yeni pencere açılmaz | Mola boyunca dakika alanı görünmez, kalan süreyi yalnızca sayaç gösterir |
+| Ne kadar kalır? | Sonraki tur başlayana ya da gün dönene kadar; iş bitip sayaç boşa düşse de | Molada bilgisayar başında olmayan da görür | Boş Odak ekranındaki başağın yerine geçer |
+| Hangi süreyi gösterir? | Yalnızca biten turu | Kısa ve net: "bu 25 dakika nereye gitti" | İşin bugünkü toplamını göstermez, o Aşama 17'ye kalır |
+| Site ve proje görünür mü? | Programa tıklayınca, Aktivite'deki ayrıntı penceresinde | Karne kısa kalır, pencere hazır | Hangi sitede olduğun bir tık uzaktadır |
 
-Yerleşimin öteki yolu ay takvimidir: haftanın günleri alt alta gelir ve yanda büyük başak durur, ama tek ay görünür.
+Yerleşimin öteki yolu Aktivite'de **Son tur** düğmesidir: Odak hiç değişmez, ama karneyi görmek için sekme değiştirmek gerekir.
 
-## Aşama 10 için ölçülenler
+Molada Odak sekmesi (süreler uydurma):
 
-Koda bakıldı, kod değiştirilmedi. Yerleşim, programdaki piksel deseni ve uydurma verilerle çizilip denendi.
+```text
+Giriş ekranını düzelt                          Mola
+┌──────────────────────────────────────────────────┐
+│  045              [başak]                 04:12   │
+│  25 dk odağın 21 dakikası seçtiğin programlarda   │
+│  Kod Editörü   16 dk  ████████████████            │
+│  Tarayıcı       5 dk  █████                       │
+│  Sayılmayan     4 dk  ████                        │
+└──────────────────────────────────────────────────┘
+        [Şimdilik bırak] [-5 dk] [+5 dk] [Molayı atla]
+```
 
-- Puan `focus_sessions.points` ile `challenges.bonus`'ta günüyle durur. Oturumlar ve görevler hiçbir yerde silinmez, yani geçmiş gün değişmez.
-- Hedef tek bir ayardır (`settings.daily_goal`), geçmişi yoktur. Görev bonusundan geri hesaplanamaz: 91 ile 100 arasındaki her hedef 10 bonus verir.
-- Başak 17×58 pikseldir. En küçük pencerede (900×600) bir ayın 31 başağı yan yana, 4 ay alt alta sığar ve taneler okunur.
-- Sekizinci sekme sığar: Windows 95'te sekmeler 900 pikselin yaklaşık 614'ünü kaplar.
-- Taslakta seçili günün koyu zemini yeşil sapı gizledi. Seçili gün dolguyla değil çerçeveyle gösterilir.
+## Aşama 11 için ölçülenler
+
+Koda bakıldı, kod değiştirilmedi.
+
+- Oturumun yalnızca başlangıcı, bitişi ve toplam süresi var. Duraklatma ve programın kapalı kaldığı süre de `started_at` ile `ended_at` arasında kalır; araları bilinmeden karne yanlış çıkar.
+- Aralıklar (`activity_spans`) yalnızca seçilen programları tutar. Gerisi üç şeydir ve birbirinden ayrılamaz: seçilmeyen program, Algodit'in kendisi, 5 dakikayı aşan boşluk. Bu yüzden satırın adı "öteki programlar" değil **Sayılmayan**'dır.
+- Süren aralık 5 saniyede bir bakılıp 15 saniyede bir yazılır ve oturumdan ayrı yoldan gider. Tur biter bitmez okunan karne son 20 saniyeye kadar eksik kalabilir.
+- Tur üç yolla biter: mola başlar, "İş bitti mi?" sorulur ya da iş bırakılır. Son ikisinden sonra `Model::active` boşalabilir. Karne `active`'e bağlı olamaz; faz değişince pencereler kapandığı için pencere de olamaz.
+- Yer: en küçük pencerede (900×600) dakika alanına 230 piksel kalır. Bir özet satırı ile 36 piksellik 5 satır 216 piksel tutar; fazlası kaydırılır.
 
 **Süre:** 25-40 dakika Claude çalışması. Aşama 8'in kodu 27, Aşama 9'unki 18 dakika sürdü; burada yeni migration'ın denemesi de var.
 
 | Adım | Sonunda ne çalışır | Süre |
 |---|---|---|
-| 1. Kayıt | Her günün hedefi saklanır, günler okunur | 8-12 dk |
-| 2. Ekran | Tarla sekmesi | 10-16 dk |
+| 1. Kayıt | Turda gerçekten çalışılan aralıklar saklanır, karne hesaplanır | 9-14 dk |
+| 2. Ekran | Molada karne görünür | 9-14 dk |
 | 3. Kapanış | README, ekran görüntüsü, paket | 7-12 dk |
 
 ## Adım 1: Kayıt
 
-- `0008_tarla.sql`: `days` tablosu, her satırda gün ve o günün hedefi. Migration, oturumu ya da görevi olan eski günlere şimdiki hedefi yazar.
-- **Hedefin kuralı:** bugün ayarı izler, biten gün son hedefiyle kalır. `Snapshot::load` bugünün satırını yazar ya da günceller. O, her değişiklikten sonra yeniden okunduğu için ayar değişince de çalışır; Bugün ile Tarla aynı başağı gösterir.
-- `db/farm.rs`: gün gün puan, hedef, odak süresi ve görevler. Puan `points_today` ile aynı iki toplamdır. Yalnızca sekme açıkken okunur (`Change::ShowFarm`, `ShowAll` gibi). `field` adı kullanılmaz, o özel alanlarındır.
-- `farm.rs`: günlerin aylara dizilmesi. İlk sıra bu ay, son sıra verinin başladığı aydır.
+- `0009_karne.sql`: `focus_runs` tablosu; oturum, başlangıç, bitiş. Duraklatmadan duraklatmaya kadar olan her çalışma bir satırdır. `activity_spans` gibi oturum ve başlangıç tektir, süren satır yazıldıkça uzar.
+- Saati program verir, veritabanı değil: aralıklar da öyle yazılır, bağlantı gecikse de ikisi aynı saattedir. `Active` süren çalışmanın başını tutar; `SaveSession` ve `FinishSession` onu taşır.
+- `report.rs` (`core`): çalışmalar ile aralıkların kesişimi, program program toplam ve **Sayılmayan**. Kesme SQL'de değil burada yapılır, çünkü test yalnızca saf hesaba yazılır.
+- `db/focus.rs`: bugün biten son oturumun çalışmaları ve onlara değen aralıklar okunur. 1 dakikadan kısa tur atlanır.
+- **Karne saklanmaz, her seferinde hesaplanır.** Saklansaydı Aktivite'deki **Kayıtları sil** programın süresini karnede bırakırdı.
 
 **Tuzaklar**
-- `daily_goal` ayarda hiç yazılı olmayabilir; migration o zaman 100 alır.
-- Ayara elle 0 yazılmışsa `days`'in denetimi bütün okumayı durdurur. `challenge::pick` gibi en az 1 alınır.
-- Gece yarısını aşan tur başladığı günündür: dünün başağı gece 00.10'da da büyüyebilir ve dünün hedefiyle ölçülür.
+- Duraklatılmışken **Bitir**'e basılırsa son çalışma uzamamalıdır.
+- Program çökerse son çalışma en son kayıtta (15 saniye) biter; geri gelince yeni satır başlar.
+- Uyku çalışmanın içinde kalır ama iki yerde de sayılmaz: odak süresi uykuda ilerlemez, aralık uykuda bölünür. Toplam her zaman `elapsed_secs`'tir, çalışmaların boyu değildir.
+- Saat farkı yüzünden programların toplamı odak süresini birkaç saniye geçebilir; **Sayılmayan** eksiye düşmez.
+- Eski turların duraklatması saklanmadığı için karneleri olmaz. Karne yalnızca bugünün son turunu gösterdiğinden ekranda ayrıca yazılmaz.
 
-**Test:** günlerin aylara dizilmesi (tek gün, ay sonu, 29 Şubat, yıl geçişi).
+**Test:** duraklatmanın aralığı bölmesi, turun başını ve sonunu aşan aralık, gece yarısında bölünen aralık, hiç kayıt olmaması, toplamın odak süresini geçmemesi.
 
 ## Adım 2: Ekran
 
-- `screens/farm.rs`: solda ayın adı, yanında toprak üstünde başaklar, altında gün sayıları. Gelecek günler ve verinin başladığı günden öncesi yalnızca sayıdır.
-- Altta seçili gün: `14 Nisan Çarşamba`, `84 puan, hedef 100`, `1 sa 24 dk odak`, `2/3 görev tamam`. Sekme bugün seçili açılır.
-- `←` `→` günü, `↑` `↓` ayı değiştirir.
-- Durum çubuğu: `Bu ay 5 dolu başak`, `Toplam 41 dolu başak`.
+- Karne molada ve mola bitip beklerken dakika alanının yerinde, sayaç boştayken başağın yerinde durur. Tur sürerken Odak ekranı bugünkü gibidir.
+- Satırlar Aktivite'deki `time_row` ile çizilir. **Sayılmayan** en alttadır, soluk yazılır ve tıklanmaz.
+- Tur bitince öndeki programa hemen bakılır ve aralık yazılır. Karne hem oturum hem aralık yazılınca yeniden okunur; ilk anda eksikse kendiliğinden düzelir.
+
+**Boş durumlar**
+- Hiç program seçili değilse: `Karne için Aktivite sekmesindeki Programlar düğmesiyle program seç.`
+- Seçili programların hiçbiri öne gelmediyse: `Bu turda seçtiğin programlardan hiçbiri öne gelmedi.`
 
 **Tuzaklar**
-- Bir başak 278 küçük karedir, bir yıl 100 bini geçer. Yalnızca görünen aylar çizilir (`uniform_list`) ve bir yıllık uydurma veriyle akıcılığına bakılır.
-- `Shell::status` tanımadığı ekranda Bugün'ün durumunu yazar, Tarla'nınki eklenmelidir.
-- Fosfor'un görünümü beğenildi: var olan ekranlar değişmez, yeni ekran `theme::Roles` ile çizilir.
+- Ayrıntı penceresi (`Kind::AppTime`) süreyi Aktivite'nin seçili gününden okur; karneden açılınca turun süresini göstermelidir. **Kayıtları sil** orada da bütün günleri siler, düğme karnede görünmez.
+- Son 5 dakikada boşta kalındıysa takip süreyi geri alır, karne sonradan kısalabilir. Doğrusu budur.
+- Fosfor'un görünümü beğenildi: tur sürerken hiçbir şey değişmez.
+- Sürücüyle denemede öndeki gerçek program da kaydedilir. Uydurma program kimlikleri ve uydurma aralıklar kullanılır, görüntüler depoda herkese açıktır.
 
-**Tamam sayılır:** tur bitince ve görev tamamlanınca Tarla'daki bugün ile Bugün'deki başak aynıdır; hedef değişince geçmiş günler aynı kalır; üç temada taşma olmaz.
+**Tamam sayılır:** duraklatılan sürede açılan program karnede yoktur; programlar ile **Sayılmayan**'ın toplamı odak süresine eşittir; iş bitince, bırakılınca ve program kapanıp açılınca karne durur; üç temada taşma olmaz.
 
 ## Adım 3: Kapanış
 
-1. README: Tarla bölümü ve ekran görüntüsü, kısayol tablosunda `⌘7` ve `⌘8`, yol haritasında işaret.
+1. README: Odak karnesi bölümü ve ekran görüntüsü, **Ne kaydedilir** cümlesine tur aralıkları, yol haritasında işaret.
 2. `cargo fmt --all --check`, `cargo clippy --workspace --all-targets`, `cargo test --workspace`.
 3. **Yeni migration var:** önce yedeğin kopyasında programın kendisiyle denenir, tablo özetleri karşılaştırılır, sonra [Paketleme](#paketleme-her-yeni-pakette).
-4. Paketten sonra [Kurallar](#kurallar)'daki migration aralığı 0001-0008 olur.
+4. Paketten sonra [Kurallar](#kurallar)'daki migration aralığı 0001-0009 olur.
 
-## Aşama 10'da yapılmayacaklar
+## Aşama 11'de yapılmayacaklar
 
-- Üst üste gün sayacı, grafik ve haftalık toplam (Aşama 17), günü sonradan düzeltme.
+- Turlara not ya da puan vermek, geçmiş turların listesi, günlük ve haftalık odak dağılımı (Aşama 17), bildirimde karne.
 
 ---
 
 ## Sonraki aşamalar: bilinenler ve sorulacaklar
 
 Sorular o aşamaya gelince sorulur, şimdi yanıt gerekmez.
-
-**11. Odak karnesi.** `focus_sessions` ile `activity_spans` birleştirilir. Duraklatılan aralıklar saklanmıyor, önce onlar yazılmalı. Yalnızca Aktivite'de seçilen programları görür.
 
 **12. Pencereler.** Sorulacak: sekme mi, birden çok pencere mi? Öneri pencere: büyütme, küçültme ve yan yana durma macOS'tan hazır gelir. Sekme daha derli topludur ama iki işi yan yana göstermez. Silme onayı ve arama ana pencerede kalır.
 
@@ -182,15 +208,15 @@ Sorular o aşamaya gelince sorulur, şimdi yanıt gerekmez.
 
 1. `pgrep -fl Algodit.app` boş olmalı. Doluysa Fatih kapatır.
 2. Gerçek veritabanı yedeklenir: `~/Library/Application Support/Algodit/yedek-<tarih>-<aşama>-oncesi.dump`. Araçlar: `/Users/Shared/DBngin/postgresql/19.0_arm/bin/`. Resimler yedeğe girmez, `resimler` klasörü ayrıca kopyalanır. Yeni migration varsa önce [Kurallar](#kurallar)'daki deneme yapılır.
-3. `cd crates/app && cargo packager --release`
+3. `cd crates/app && cargo packager --release`. Paketleyici programı sürücüsüz yeniden derler. Fatih'in ayarı Claude'un `dist` klasörünü okumasını engeller: Claude `target/release/algodit`'e bakar, imzayı Fatih `codesign --verify --deep --strict dist/Algodit.app` ile doğrular.
 4. Fatih açar, Erişilebilirlik ve Otomasyon izinlerini gerekirse yeniler.
 5. Değişen ekranlara bakar. Görünüşte son söz Fatih'in.
 
 ## Kurallar
 
-- **Gerçek veritabanı:** yeni migration varsa yedeğin kopyasında programın kendisiyle denenir, tablo özetleri karşılaştırılır, Fatih'e haber verilir.
+- **Gerçek veritabanı:** yeni migration varsa yedeğin kopyasında programın kendisiyle denenir, tablo özetleri karşılaştırılır, Fatih'e haber verilir. Program o sırada kendi Aktivite kaydını yazar: `activity_spans`'ta deneme saatinde başlayan yeni satır beklenir, eski satırlar aynı kalmalıdır.
 - **Deneme** yalnızca geçici veritabanı ve geçici `HOME` ile yapılır. Fatih'in gerçek pencere başlıkları ve adresleri ekrana ya da dosyaya yazdırılmaz.
 - Sürücüde `⌘C`, `⌘X`, `⌘V`, **Kopyala** düğmesi ve `foreground on` kullanılmaz: Fatih'in panosuna ve ekranına dokunur.
-- **Uygulanan migration değiştirilmez** (0001-0007; hepsi gerçek veride). `sqlx` sağlama toplamına bakar ve program açılmaz. Düzeltme yeni dosyayla yapılır.
+- **Uygulanan migration değiştirilmez** (0001-0008; hepsi gerçek veride). `sqlx` sağlama toplamına bakar ve program açılmaz. Düzeltme yeni dosyayla yapılır.
 - Commit, push, silme ve imza kimliği için önce sorulur. Commit mesajı Türkçe, Claude satırı yok.
 - Test yalnızca saf hesaplara yazılır. Ekran kodu ham renk kullanmaz (`theme::Roles`).
