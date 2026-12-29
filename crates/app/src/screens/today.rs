@@ -3,9 +3,11 @@
 use std::time::SystemTime;
 
 use algodit_core::{
+    day::format_short_day,
     db::{challenges::DayChallenge, tasks::TaskRow},
+    repeat::format_repeat,
     scoring::full_grains,
-    task::{format_clock, format_estimate},
+    task::{Draft, format_clock, format_estimate},
 };
 use gpui_kit::{
     AnyElement, App, ClickEvent, Context, InteractiveElement as _, IntoElement, KeyDownEvent,
@@ -20,6 +22,7 @@ use crate::{
         display::display,
         pixel::wheat,
     },
+    model::today,
     screens::{Screen, Shell},
     theme::{ActiveSkin as _, Lettering as _},
 };
@@ -53,9 +56,7 @@ impl Shell {
         let model = self.model.read(cx);
         let typed = self.quick_add.read(cx).value();
         if let Some(draft) = model.parse(&typed) {
-            let rhythm = draft.rhythm.as_deref().unwrap_or("kesintisiz");
-            let time = format_estimate(draft.estimate);
-            return vec![format!("Eklenecek: {time}, {rhythm}").into()];
+            return vec![format!("Eklenecek: {}", summary(&draft)).into()];
         }
         let open: Vec<_> = model.data.tasks.iter().filter(|task| !task.done).collect();
         let planned = open.iter().filter_map(|task| task.time_left()).sum();
@@ -164,6 +165,10 @@ impl Shell {
             .iter()
             .find(|category| Some(category.id) == task.category_id)
             .map(|category| skin.tag(category.color));
+        let notes = [
+            task.project.clone().map(|project| (project, 120.)),
+            task.repeat().map(|repeat| (format_repeat(repeat), 130.)),
+        ];
         let toggle = self.model.clone();
         div()
             .id(("is", id as u64))
@@ -202,13 +207,13 @@ impl Shell {
                             .child(task.title.clone()),
                     )
                     .children(category.map(|color| swatch(color, cx)))
-                    .children(task.project.clone().map(|project| {
+                    .children(notes.into_iter().flatten().map(|(note, width)| {
                         div()
                             .flex_none()
-                            .max_w(px(120.))
+                            .max_w(px(width))
                             .truncate()
                             .when(!selected, |this| this.text_color(roles.ink_muted))
-                            .child(project)
+                            .child(note)
                     })),
             )
             .child(
@@ -353,6 +358,25 @@ impl Shell {
                     ),
             )
     }
+}
+
+/// Eklenecek işin durum çubuğundaki özeti: `40 dk, kesintisiz` ya da
+/// `40 dk, her cuma, ilk gün 1 Ocak`.
+/// Bugün başlamayan tekrarın ilk günü de yazılır, yoksa iş kaybolmuş sanılır.
+pub(super) fn summary(draft: &Draft) -> String {
+    let mut parts = vec![format_estimate(draft.estimate)];
+    parts.extend(draft.rhythm.clone());
+    if draft.rhythm.is_none() && draft.repeat.is_none() {
+        parts.push("kesintisiz".into());
+    }
+    if let Some(repeat) = draft.repeat {
+        parts.push(format_repeat(repeat));
+        let (today, first) = (today(), repeat.first(today()));
+        if first > today {
+            parts.push(format!("ilk gün {}", format_short_day(first)));
+        }
+    }
+    parts.join(", ")
 }
 
 /// Günün görevi. Kutusu tıklanmaz, koşulu dolunca kendiliğinden işaretlenir.

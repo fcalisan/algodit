@@ -55,6 +55,7 @@ fn main() {
             move |cx, id| {
                 if is_main_window(id, cx) {
                     model.update(cx, |model, cx| {
+                        model.flush_typed();
                         model.lock_vault(cx);
                         model.show_activity(false, cx);
                     });

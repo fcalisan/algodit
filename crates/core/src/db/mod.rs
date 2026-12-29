@@ -8,6 +8,7 @@ pub mod focus;
 pub mod ideas;
 pub mod projects;
 pub mod recorder;
+pub mod repeats;
 pub mod search;
 pub mod settings;
 pub mod tasks;

@@ -289,6 +289,7 @@ impl Shell {
         rows.extend(line(Slot::Estimate, "Süre").map(|input| row("Süre", input)));
         rows.push(row("Ritim", rhythm));
         rows.extend(line(Slot::Day, "Gün").map(|input| row("Gün", input)));
+        rows.extend(line(Slot::Repeat, "Tekrar").map(|input| row("Tekrar", input)));
         if !detail.ideas.is_empty() {
             rows.push(row("Fikirler", self.linked_ideas(detail, cx)));
         }
@@ -497,12 +498,16 @@ impl Shell {
     pub(super) fn delete_task_window(&self, id: i64, cx: &mut Context<Self>) -> Option<AnyElement> {
         let task = self.model.read(cx).task(id)?;
         let title = task.title.clone();
-        let loss = match (task.has_notes, task.subtasks) {
-            (true, 0) => "Notları da silinir.".to_owned(),
-            (true, count) => format!("Notları ve {count} alt işi de silinir."),
-            (false, count) => format!("{count} alt işi de silinir."),
+        let mut message = format!("“{title}” silinsin mi?");
+        message += &match (task.has_notes, task.subtasks) {
+            (false, 0) => String::new(),
+            (true, 0) => " Notları da silinir.".to_owned(),
+            (true, count) => format!(" Notları ve {count} alt işi de silinir."),
+            (false, count) => format!(" {count} alt işi de silinir."),
         };
-        let message = format!("“{title}” silinsin mi? {loss}");
+        if task.repeats_on() {
+            message += " Bir daha tekrarlanmaz.";
+        }
         Some(self.confirm_delete("İşi sil", message, move |model| model.delete_task(id), cx))
     }
 

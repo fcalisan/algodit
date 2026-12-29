@@ -5,9 +5,10 @@ use std::time::Duration;
 use jiff::civil::Date;
 use sqlx::{FromRow, PgPool};
 
-use super::{Error, duration, secs};
+use super::{Error, duration, repeats, run, secs};
 use crate::{
     focus::{Plan, Rhythm},
+    repeat::Repeat,
     task::Draft,
 };
 
@@ -23,6 +24,8 @@ pub struct TaskRow {
     rest_secs: Option<i32>,
     pub done: bool,
     planned_for: Option<String>,
+    repeat_days: Option<i16>,
+    repeat_month_day: Option<i16>,
     pub project_id: Option<i64>,
     pub project: Option<String>,
     /// Biten iş, geri alınırsa döneceği sütunu hatırlar.
@@ -42,6 +45,7 @@ macro_rules! select_tasks {
                     r.name AS rhythm, r.work_secs, r.rest_secs,
                     t.completed_at IS NOT NULL AS done,
                     t.planned_for::text AS planned_for,
+                    t.repeat_days, t.repeat_month_day,
                     t.project_id, p.name AS project, t.column_id, t.category_id,
                     t.body_md <> '' AS has_notes,
                     a.subtasks, a.subtasks_done
@@ -76,6 +80,15 @@ impl TaskRow {
 
     pub fn planned_for(&self) -> Option<Date> {
         self.planned_for.as_deref()?.parse().ok()
+    }
+
+    pub fn repeat(&self) -> Option<Repeat> {
+        Repeat::from_parts(self.repeat_days, self.repeat_month_day)
+    }
+
+    /// Sıradakini bu iş mi getirecek? Biten işin devamı çoktan gelmiştir.
+    pub fn repeats_on(&self) -> bool {
+        !self.done && self.repeat().is_some()
     }
 
     pub fn plan(&self, rest_ratio: f64) -> Plan {
@@ -155,25 +168,31 @@ pub async fn subtasks(pool: &PgPool, parent: i64) -> Result<Vec<Subtask>, Error>
 }
 
 /// Sütun verilirse iş o sütuna, verilmezse projesiz olarak bugüne eklenir.
+/// Tekrar eden iş kuralının ilk gününe gider.
 pub async fn add(pool: &PgPool, draft: &Draft, column: Option<i64>) -> Result<(), Error> {
-    sqlx::query(
-        "INSERT INTO tasks (title, estimate_secs, rhythm_id, position,
-                            planned_for, column_id, project_id)
-         VALUES ($1, $2, (SELECT id FROM rhythms WHERE name = $3),
+    let (week, month, first) = repeats::columns(draft.repeat);
+    run!(
+        pool,
+        "INSERT INTO tasks (title, estimate_secs, first_estimate_secs, rhythm_id, position,
+                            planned_for, column_id, project_id,
+                            repeat_days, repeat_month_day, repeat_day)
+         VALUES ($1, $2, $2, (SELECT id FROM rhythms WHERE name = $3),
                  (SELECT coalesce(max(position), 0) + 1 FROM tasks),
-                 CASE WHEN $4 IS NULL THEN current_date END, $4,
-                 (SELECT project_id FROM board_columns WHERE id = $4))",
+                 coalesce($7::date, CASE WHEN $4 IS NULL THEN current_date END), $4,
+                 (SELECT project_id FROM board_columns WHERE id = $4),
+                 $5, $6, $7::date)",
+        &draft.title,
+        draft.estimate.map(secs),
+        &draft.rhythm,
+        column,
+        week,
+        month,
+        first,
     )
-    .bind(&draft.title)
-    .bind(draft.estimate.map(secs))
-    .bind(&draft.rhythm)
-    .bind(column)
-    .execute(pool)
-    .await?;
-    Ok(())
 }
 
 /// İşi `before` işinin önüne, yoksa sütunun sonuna koyar ve açık yapar.
+/// Tekrar eden iş böyle açılınca da sıradaki geri gider.
 pub async fn move_to(
     pool: &PgPool,
     id: i64,
@@ -186,6 +205,7 @@ pub async fn move_to(
                 WHERE column_id = $2 AND id <> $1 AND completed_at IS NULL
                   AND ($3 IS NULL OR position < (SELECT position FROM tasks WHERE id = $3)))";
     let mut tx = pool.begin().await?;
+    repeats::drop_next(&mut tx, id).await?;
     let mut position = 0.0;
     for _ in 0..2 {
         let (next, previous): (Option<f64>, Option<f64>) = sqlx::query_as(NEIGHBOURS)
@@ -257,16 +277,24 @@ pub async fn set_project(pool: &PgPool, id: i64, project: Option<i64>) -> Result
     tx.commit().await
 }
 
+/// Tekrar eden iş bitince sıradaki gelir, yeniden açılınca geri gider.
 pub async fn set_done(pool: &PgPool, id: i64, done: bool) -> Result<(), Error> {
-    sqlx::query("UPDATE tasks SET completed_at = CASE WHEN $2 THEN now() END WHERE id = $1")
-        .bind(id)
-        .bind(done)
-        .execute(pool)
-        .await?;
-    Ok(())
+    let mut tx = pool.begin().await?;
+    run!(
+        &mut *tx,
+        "UPDATE tasks SET completed_at = CASE WHEN $2 THEN now() END WHERE id = $1",
+        id,
+        done
+    )?;
+    if done {
+        repeats::add_next(&mut tx, id).await?;
+    } else {
+        repeats::drop_next(&mut tx, id).await?;
+    }
+    tx.commit().await
 }
 
-/// Ek süreyi işin toplam süresine ekler.
+/// Ek süreyi işin toplam süresine ekler. İlk tahmin değişmez.
 pub async fn extend(pool: &PgPool, id: i64, extra: Duration) -> Result<(), Error> {
     sqlx::query("UPDATE tasks SET estimate_secs = estimate_secs + $2 WHERE id = $1")
         .bind(id)

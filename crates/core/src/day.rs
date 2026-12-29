@@ -6,7 +6,7 @@ const MONTHS: [&str; 12] = [
     "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim",
     "Kasım", "Aralık",
 ];
-const DAYS: [&str; 7] = [
+pub(crate) const DAYS: [&str; 7] = [
     "Pazartesi",
     "Salı",
     "Çarşamba",
@@ -25,6 +25,11 @@ pub fn format_day(day: Date, today: Date) -> String {
     } else {
         format!("{} {month} {} {weekday}", day.day(), day.year())
     }
+}
+
+/// `28 Aralık`: yakın bir gün, dar yerde.
+pub fn format_short_day(day: Date) -> String {
+    format!("{} {}", day.day(), MONTHS[day.month() as usize - 1])
 }
 
 /// Yazılanı güne çevirir. Yılı yazılmayan gün bugünden önceyse gelecek yıldadır.
@@ -74,7 +79,7 @@ fn index_of(names: &[&str], word: &str) -> Option<usize> {
 }
 
 /// Türkçe küçük harf: `I` → `ı`, `İ` → `i`.
-fn lower(text: &str) -> String {
+pub(crate) fn lower(text: &str) -> String {
     text.replace('I', "ı").replace('İ', "i").to_lowercase()
 }
 

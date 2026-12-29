@@ -1,8 +1,17 @@
-# Sıradaki adım: Aşama 8, Tekrar eden işler
+# Sıradaki adım: Aşama 8'i paketlemek
 
-**Buradan başla:** [Adım 1](#adım-1-kural-ve-kayıt). Fatih [aşama sırasını](#aşamalar) ve [Aşama 8'in 4 kararını](#aşama-8-4-karar) 29 Aralık 2026'da onayladı.
+**Buradan başla:** [Paketleme](#paketleme-her-yeni-pakette). Sonra Aşama 9'un ayrıntılı planı bu dosyaya yazılır. Fatih [aşama sırasını](#aşamalar) ve [Aşama 8'in 4 kararını](#aşama-8-4-karar) 29 Aralık 2026'da onayladı.
 
-**Durum (29 Aralık 2026):** Aşama 1-7 bitti. `dist/Algodit.app` `da500db` koduyla paketlendi, sonrasında kod değişmedi. Aşama 8 için kod yazılmadı. Depo herkese açık: `github.com/fcalisan/algodit`. Göndermeden önce sorulur. Aşama 7'den öğrenilenler: `git show bc11890:next_step.md`.
+**Durum (29 Aralık 2026):** Aşama 1-7 bitti ve paketli (`da500db`). Aşama 8'in kodu, README'si ve denemesi bitti; paketi yok. Depo herkese açık: `github.com/fcalisan/algodit`. Göndermeden önce sorulur. Aşama 7'den öğrenilenler: `git show bc11890:next_step.md`.
+
+**Aşama 8'de plandan farklı ya da plana ek olanlar**
+- **Tekrar** bir yazı kutusudur, gün düğmeleri yoktur: **Gün** ve **Süre** kutuları gibi `her salı ve cuma` yazılır.
+- Birden çok gün kısa yazılır (`her sal, cum`), uzunu kutuya ve Bugün'deki satıra sığmıyordu.
+- **Tekrar yazarken kaydedilmez** (`Model::hold`): `her ayın 15'i` yazarken `her ayın 1` de geçerlidir ve karta yanlış gün veriyordu. Kutu bırakılınca, pencere kapanınca ya da çıkışta kaydedilir.
+- `tasks.repeat_day` işin ait olduğu tekrarı tutar. İş erken başlatılınca günü bugüne çekilir; o sütun olmasa aynı cuma ikinci kez gelirdi.
+- Nottaki işaretli yapılacaklar kopyada boşalır (`fresh_note`).
+- Tekrar eden iş silinirken sorulur.
+- Arka plan sürücüsünde kutudan `Tab` ile çıkmak kutuyu bırakmış sayılmaz; denemede `Enter` kullanılır.
 
 ## Aşamalar
 
@@ -168,6 +177,6 @@ Sorular o aşamaya gelince sorulur, şimdi yanıt gerekmez.
 - **Gerçek veritabanı:** yeni migration varsa yedeğin kopyasında programın kendisiyle denenir, tablo özetleri karşılaştırılır, Fatih'e haber verilir.
 - **Deneme** yalnızca geçici veritabanı ve geçici `HOME` ile yapılır. Fatih'in gerçek pencere başlıkları ve adresleri ekrana ya da dosyaya yazdırılmaz.
 - Sürücüde `⌘C`, `⌘X`, `⌘V`, **Kopyala** düğmesi ve `foreground on` kullanılmaz: Fatih'in panosuna ve ekranına dokunur.
-- **Uygulanan migration değiştirilmez** (0001-0006, hepsi gerçek veride). `sqlx` sağlama toplamına bakar ve program açılmaz. Düzeltme yeni dosyayla yapılır.
+- **Uygulanan migration değiştirilmez** (0001-0007; 0007 gerçek veriye Aşama 8 paketi ilk açılınca uygulanır). `sqlx` sağlama toplamına bakar ve program açılmaz. Düzeltme yeni dosyayla yapılır.
 - Commit, push, silme ve imza kimliği için önce sorulur. Commit mesajı Türkçe, Claude satırı yok.
 - Test yalnızca saf hesaplara yazılır. Ekran kodu ham renk kullanmaz (`theme::Roles`).

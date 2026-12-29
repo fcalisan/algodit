@@ -2,6 +2,11 @@
 
 use std::time::Duration;
 
+use crate::repeat::{Repeat, parse_repeat};
+
+/// Tekrar en çok bu kadar kelimedir: `her` ve virgülsüz yazılan yedi gün, bir `ve`.
+const REPEAT_WORDS: usize = 9;
+
 /// Hızlı ekleme satırından çıkan taslak.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Draft {
@@ -9,11 +14,12 @@ pub struct Draft {
     pub estimate: Option<Duration>,
     /// Ritmin adı, örneğin "25-5". Yoksa iş kesintisizdir.
     pub rhythm: Option<String>,
+    pub repeat: Option<Repeat>,
 }
 
-/// `Rapor yaz 1 sa 30dk 25-5` gibi bir satırı ayırır.
+/// `Rapor yaz 1 sa 30dk 25-5 her cuma` gibi bir satırı ayırır.
 ///
-/// Süre ve ritim yalnızca satırın sonunda aranır; başlığın ortasındaki
+/// Süre, ritim ve tekrar yalnızca satırın sonunda aranır; başlığın ortasındaki
 /// sayılara dokunulmaz. `rhythms`, tanınan ritim adlarıdır.
 pub fn parse_quick_add<'a>(
     line: &str,
@@ -22,6 +28,7 @@ pub fn parse_quick_add<'a>(
     let mut words: Vec<&str> = line.split_whitespace().collect();
     let mut minutes = 0.0;
     let mut rhythm = None;
+    let mut repeat = None;
 
     // Başlık için en az bir kelime kalır.
     while words.len() > 1 {
@@ -37,6 +44,11 @@ pub fn parse_quick_add<'a>(
         {
             minutes += value;
             words.truncate(words.len() - 2);
+        } else if repeat.is_none()
+            && let Some((start, found)) = last_repeat(&words)
+        {
+            repeat = Some(found);
+            words.truncate(start);
         } else {
             break;
         }
@@ -50,13 +62,22 @@ pub fn parse_quick_add<'a>(
             title: line.trim().to_owned(),
             estimate: None,
             rhythm: None,
+            repeat: None,
         });
     }
     (!title.is_empty()).then(|| Draft {
         title,
         estimate: (seconds >= 1.0).then(|| Duration::from_secs(seconds as u64)),
         rhythm,
+        repeat,
     })
+}
+
+/// Satırın sonundaki tekrar ve başladığı kelime. En uzunu aranır, yoksa
+/// `her hafta içi`nin `her`i başlıkta kalırdı.
+fn last_repeat(words: &[&str]) -> Option<(usize, Repeat)> {
+    let first = words.len().saturating_sub(REPEAT_WORDS).max(1);
+    (first..words.len()).find_map(|start| Some((start, parse_repeat(&words[start..].join(" "))?)))
 }
 
 /// Yalnızca süre yazılan kutu: `40`, `40dk`, `1 sa 30 dk`. Boş kutu ve
@@ -71,7 +92,8 @@ pub fn parse_estimate(text: &str) -> Option<Option<Duration>> {
     }
     // Hızlı ekleme başlıksız satırı ayırmaz; başlık yerine `?` konur.
     let draft = parse_quick_add(&format!("? {text}"), [])?;
-    (draft.title == "?" && draft.estimate.is_some()).then_some(draft.estimate)
+    let is_time = draft.title == "?" && draft.repeat.is_none() && draft.estimate.is_some();
+    is_time.then_some(draft.estimate)
 }
 
 /// `40dk`, `2sa`, `1,5saat` gibi tek parça bir süreyi dakikaya çevirir.
@@ -114,6 +136,7 @@ pub fn format_clock(left: Duration) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::repeat::format_repeat;
 
     fn draft(line: &str) -> (String, Option<u64>, Option<String>) {
         let draft = parse_quick_add(line, ["25-5", "45-15"]).unwrap();
@@ -136,6 +159,43 @@ mod tests {
     }
 
     #[test]
+    fn tekrar_ayiklanir() {
+        let parse = |line| {
+            let draft = parse_quick_add(line, ["25-5"]).unwrap();
+            let minutes = draft.estimate.map(|d| d.as_secs() / 60);
+            (draft.title, minutes, draft.repeat.map(format_repeat))
+        };
+        let row = |title: &str, minutes, repeat: &str| {
+            let repeat = Some(repeat.to_owned()).filter(|text| !text.is_empty());
+            (title.to_owned(), minutes, repeat)
+        };
+        for line in [
+            "Haftalık rapor 40dk her cuma",
+            "Haftalık rapor her Cuma 40 dk",
+        ] {
+            assert_eq!(parse(line), row("Haftalık rapor", Some(40), "her cuma"));
+        }
+        assert_eq!(parse("Su iç her gün"), row("Su iç", None, "her gün"));
+        assert_eq!(parse("Spor her hafta içi"), row("Spor", None, "hafta içi"));
+        assert_eq!(
+            parse("Spor her pazartesi, salı ve cuma 1 sa 25-5"),
+            row("Spor", Some(60), "her pzt, sal, cum")
+        );
+        assert_eq!(
+            parse("Kira her ayın 5'i"),
+            row("Kira", None, "her ayın 5'i")
+        );
+        for title in [
+            "Her gün",
+            "Her gün yürü",
+            "Balkon hafta sonu",
+            "Toplantı cuma",
+        ] {
+            assert_eq!(parse(title), row(title, None, ""));
+        }
+    }
+
+    #[test]
     fn basliktaki_sayilar_kalir() {
         assert_eq!(draft("8. bölüm").0, "8. bölüm");
         assert_eq!(
@@ -154,7 +214,7 @@ mod tests {
         assert_eq!(minutes("1 sa 30 dk"), Some(Some(90)));
         assert_eq!(minutes(""), Some(None));
         assert_eq!(minutes("süresiz"), Some(None));
-        for wrong in ["0", "kırk", "40 elma", "40dk rapor", "30sa"] {
+        for wrong in ["0", "kırk", "40 elma", "40dk rapor", "30sa", "40dk her gün"] {
             assert_eq!(minutes(wrong), None, "{wrong}");
         }
     }

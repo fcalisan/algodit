@@ -93,16 +93,22 @@ impl Model {
         }));
     }
 
+    /// Yarım hâli de geçerli olan yazıyı kutu bırakılana kadar bekletir.
+    pub fn hold(&mut self, edit: Option<Edit>) {
+        self.held = edit;
+    }
+
     /// Bekleyen yazıları hemen kaydeder.
     pub fn flush_typed(&mut self) {
         self.typing = None;
-        for (_, edit) in std::mem::take(&mut self.typed) {
+        let typed = std::mem::take(&mut self.typed).into_iter();
+        for edit in typed.map(|(_, edit)| edit).chain(self.held.take()) {
             self.change(Change::Edit(edit));
         }
     }
 
     pub fn is_typing(&self) -> bool {
-        !self.typed.is_empty()
+        !self.typed.is_empty() || self.held.is_some()
     }
 
     /// Penceresi açılan işin ya da fikrin ayrıntısını okutur.

@@ -2,7 +2,7 @@
 
 use sqlx::{FromRow, PgPool};
 
-use super::{Error, run, secs};
+use super::{Error, repeats, run, secs};
 use crate::task::Draft;
 
 /// Fikirler listesindeki bir satır.
@@ -187,21 +187,25 @@ impl IdeaEdit {
     }
 }
 
-/// İş, projenin ilk sütununa; proje yoksa bugüne eklenir.
+/// İş, projenin ilk sütununa; proje yoksa bugüne eklenir. Tekrar eden iş
+/// kuralının ilk gününe gider.
 async fn to_task(
     pool: &PgPool,
     idea: i64,
     draft: &Draft,
     project: Option<i64>,
 ) -> Result<(), Error> {
+    let (week, month, first) = repeats::columns(draft.repeat);
     let mut tx = pool.begin().await?;
     run!(
         &mut *tx,
-        "INSERT INTO tasks (title, body_md, estimate_secs, rhythm_id, position,
-                            planned_for, project_id, column_id)
-         SELECT $2, i.body_md, $3, (SELECT id FROM rhythms WHERE name = $4),
+        "INSERT INTO tasks (title, body_md, estimate_secs, first_estimate_secs, rhythm_id,
+                            position, planned_for, project_id, column_id,
+                            repeat_days, repeat_month_day, repeat_day)
+         SELECT $2, i.body_md, $3, $3, (SELECT id FROM rhythms WHERE name = $4),
                 (SELECT coalesce(max(position), 0) + 1 FROM tasks),
-                CASE WHEN c.id IS NULL THEN current_date END, c.project_id, c.id
+                coalesce($8::date, CASE WHEN c.id IS NULL THEN current_date END),
+                c.project_id, c.id, $6, $7, $8::date
          FROM ideas i
          LEFT JOIN (SELECT id, project_id FROM board_columns WHERE project_id = $5
                     ORDER BY position, id LIMIT 1) c ON true
@@ -211,6 +215,9 @@ async fn to_task(
         draft.estimate.map(secs),
         &draft.rhythm,
         project,
+        week,
+        month,
+        first,
     )?;
     run!(&mut *tx, "DELETE FROM ideas WHERE id = $1", idea)?;
     tx.commit().await

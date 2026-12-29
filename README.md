@@ -45,8 +45,27 @@ Süre ile ritim ayrıdır, istediğin gibi birleşir:
 | `Rapor yaz 100dk` | 100 dakika kesintisiz, sonra 25 dakika mola (%25) |
 | `Rapor yaz 60dk 25-5` | 25 çalış, 5 dinlen, 25 çalış, 5 dinlen, 10 çalış |
 | `Kitap oku` | Süresiz: sen bitirene kadar 25-5 turları |
+| `Haftalık rapor 40dk her cuma` | 40 dakika, her cuma yeniden gelir |
 
 Pencereyi kapatınca sayaç menü çubuğunda sürer. Program kapanırsa oturum duraklatılmış olarak geri gelir, en çok 15 saniye kaybolur. Bilgisayar uyurken odak süresi ilerlemez, mola ilerler.
+
+### Tekrar eden işler
+
+Tekrarı satırın sonuna yaz ya da iş detayındaki **Tekrar** kutusuna gir. Kutuyu boşaltmak tekrarı kaldırır.
+
+| Yazdığın | Ne zaman gelir |
+|---|---|
+| `her gün` | Her gün |
+| `hafta içi`, `her hafta sonu` | Pazartesiden cumaya; cumartesi ve pazar |
+| `her cuma`, `her salı ve cuma` | Seçtiğin günler. Birden çok gün kısa görünür: `her sal, cum` |
+| `her ayın 5'i` | Ayın o günü; `31` yazarsan kısa aylarda ayın son günü |
+
+- **İşi bitirince sıradaki oluşur.** Notu, alt işleri, süresi, ritmi, kategorisi, projesi ve özel alanları aynı gelir; alt işler ve nottaki yapılacaklar işaretsiz başlar. Projedeki iş ilk sütuna düşer.
+- **Kaçırdığın günler birikmez.** Bitirene kadar tek iş durur, sıradaki bugünden sonraki ilk uygun gündür.
+- İlk günü bugün olmayan iş, günü gelince Bugün'de görünür. Yazarken durum çubuğu ilk günü söyler; o zamana kadar iş `⌘O` ile bulunur, projedeyse Board'da da görünür.
+- Çalışırken eklediğin ek süre sonrakine geçmez; sonraki, işin ilk süresiyle başlar.
+- Biten işi yeniden açarsan sıradaki silinir. Sıradakinde çalıştıysan ya da başlığını, notunu, alt işlerini değiştirdiysen kalır.
+- Tekrar eden işi silmek tekrarı da bitirir, bu yüzden önce sorulur.
 
 ### Günün görevleri
 
@@ -74,10 +93,10 @@ Her gün başağın altında üç küçük görev durur. Koşulu dolan görev ke
 
 ### İş detayı
 
-İşe çift tıkla. Notlar, alt işler, proje, sütun, kategori, süre, ritim, gün ve projenin özel alanları buradadır. Yazdıkların kendiliğinden kaydedilir.
+İşe çift tıkla. Notlar, alt işler, proje, sütun, kategori, süre, ritim, gün, tekrar ve projenin özel alanları buradadır. Yazdıkların kendiliğinden kaydedilir.
 
 - Güne `yarın`, `cuma`, `5.1` ya da `5 Ocak 2027` yazabilirsin. İleri tarihli iş, günü gelince Bugün'de görünür.
-- Alt işler tek seviyedir ve Bugün listesine girmez.
+- Alt işler tek seviyedir, Bugün listesine girmez ve kendi başına tekrar etmez.
 - Kategoriler bütün projelerde ortaktır, **Ayarlar**'da eklenir.
 
 **Notlar** bloklardan oluşur: başlık, liste, yapılacak kutusu, alıntı, kod. Üstteki araç çubuğu seçili satırları ya da yazıyı biçimler; imlecin durduğu yerdeki biçimin düğmesi basılı görünür, üzerine gelince kısayolu çıkar. Satır başında `/` yazınca blok menüsü açılır; `/baslik` ya da `/yap` gibi yazarak süzersin. Şu kısaltmalar da çalışır:
@@ -261,7 +280,7 @@ themes/        Tema dosyaları: ham renkler ve görevleri.
 Yeni tema için `themes/` altına bir JSON eklenir ve `crates/app/src/theme/mod.rs` içindeki `FILES` listesine yazılır; Ayarlar'da kendiliğinden görünür. Dosyadaki `style`, kenarların ve başlık çubuğunun biçimini seçer; bu çizimler `crates/app/src/components/` içindedir.
 
 ```bash
-cargo test --workspace          # sayaç, mola, puan, görev, gün, şifreleme, aktivite, editör başlığı, site adı, metin ayıklama ve not biçimleri
+cargo test --workspace          # sayaç, mola, puan, görev, gün, tekrar, şifreleme, aktivite, editör başlığı, site adı, metin ayıklama ve not biçimleri
 cargo clippy --workspace
 ```
 
@@ -279,6 +298,7 @@ GPUI_KIT_DRIVER=stdin cargo run -p algodit --features driver < akis.txt
 - [x] **Fikir bulutu ve challenge:** hızlı fikir yakalama, günlük görevler, arama
 - [x] **Kasa:** şifreli gizli alan, tek tıkla yedek
 - [x] **Aktivite takibi:** seçilen programların süresi, editörde proje ve dil, tarayıcıda site
+- [x] **Tekrar eden işler:** her gün, hafta içi, haftanın ya da ayın günü
 
 Temalar:
 
@@ -287,7 +307,6 @@ Temalar:
 
 Sırada:
 
-- [ ] **Tekrar eden işler:** her gün, hafta içi, haftanın ya da ayın günü
 - [ ] **Yaklaşan günler:** yarın ve sonrası Bugün ekranında
 - [ ] **Tarla:** her gün bir başak, geçmiş günler durur
 - [ ] **Odak karnesi:** tur boyunca hangi programda ne kadar süre geçtiği

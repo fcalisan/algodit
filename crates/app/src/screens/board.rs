@@ -8,6 +8,7 @@ use algodit_core::{
         projects::View,
         tasks::{RECENT_DONE, TaskRow},
     },
+    repeat::format_repeat,
     task::{format_clock, format_estimate},
 };
 use gpui_kit::{
@@ -24,7 +25,7 @@ use crate::{
         dropdown::dropdown,
     },
     model::today,
-    screens::{Screen, Shell, overlay::Kind},
+    screens::{Screen, Shell, overlay::Kind, today::summary},
     theme::{ActiveSkin as _, Lettering as _},
 };
 
@@ -156,10 +157,8 @@ impl Shell {
         if let Some(draft) = model.parse(&self.board.add.read(cx).value()) {
             let target = self.board.target(board);
             let lane = target.and_then(|id| board.columns.iter().find(|column| column.id == id));
-            let rhythm = draft.rhythm.as_deref().unwrap_or("kesintisiz");
-            let time = format_estimate(draft.estimate);
             let lane = lane.map_or("", |lane| lane.name.as_str());
-            return vec![format!("{lane}: {time}, {rhythm}").into()];
+            return vec![format!("{lane}: {}", summary(&draft)).into()];
         }
         let open: Vec<_> = board.cards.iter().filter(|card| !card.done).collect();
         let planned = open.iter().filter_map(|card| card.time_left()).sum();
@@ -411,7 +410,7 @@ impl Shell {
         )
     }
 
-    /// Kategori, gün, süre, alt işler ve dolu özel alanlar.
+    /// Kategori, gün, tekrar, süre, alt işler ve dolu özel alanlar.
     fn chips(
         &self,
         board: &Board,
@@ -440,6 +439,9 @@ impl Shell {
                 algodit_core::day::format_day(day, today)
             };
             chips.push(chip(day, None, cx));
+        }
+        if let Some(repeat) = card.repeat() {
+            chips.push(chip(format_repeat(repeat), None, cx));
         }
         if with_time && let Some(time) = self.card_time(card, cx) {
             chips.push(chip(time, None, cx));

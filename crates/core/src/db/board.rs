@@ -10,12 +10,13 @@ use super::{
     fields::{self, Values},
     ideas::{self, IdeaEdit, LinkedIdea},
     projects::{self, ColumnRow, ProjectRow, View},
-    run, secs,
+    repeats, run, secs,
     tasks::{self, Subtask, TaskRow},
     vault::VaultEdit,
 };
 use crate::{
     fields::{Field, FieldKind, Value},
+    repeat::Repeat,
     task::Draft,
 };
 
@@ -181,6 +182,10 @@ pub enum Edit {
         task: i64,
         day: Option<Date>,
     },
+    SetRepeat {
+        task: i64,
+        repeat: Option<Repeat>,
+    },
     SetCategory {
         task: i64,
         category: Option<i64>,
@@ -276,7 +281,7 @@ impl Edit {
             }
             Self::SetEstimate { task, estimate } => run!(
                 pool,
-                "UPDATE tasks SET estimate_secs = $2 WHERE id = $1",
+                "UPDATE tasks SET estimate_secs = $2, first_estimate_secs = $2 WHERE id = $1",
                 task,
                 estimate.map(secs),
             ),
@@ -295,6 +300,7 @@ impl Edit {
                 task,
                 day.map(|day| day.to_string()),
             ),
+            Self::SetRepeat { task, repeat } => repeats::set(pool, *task, *repeat).await,
             Self::SetCategory { task, category } => run!(
                 pool,
                 "UPDATE tasks SET category_id = $2 WHERE id = $1",

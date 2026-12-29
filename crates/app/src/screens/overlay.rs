@@ -7,6 +7,7 @@ use algodit_core::{
     db::{board::Edit, ideas::IdeaEdit, recorder::Shown},
     fields::{Field, FieldKind, Value, format_number, parse_names, parse_number, parse_range},
     images,
+    repeat::{format_repeat, parse_repeat},
     task::{format_estimate, parse_estimate},
 };
 use algodit_editor::{EditorEvent, EditorView, document::Node};
@@ -34,6 +35,7 @@ pub(super) enum Slot {
     Title,
     Estimate,
     Day,
+    Repeat,
     NewSubtask,
     /// Özel alanın değeri.
     Value(i64),
@@ -54,7 +56,7 @@ pub(super) enum Slot {
 pub(super) enum Kind {
     /// İş detayı.
     Task(i64),
-    /// Notu ya da alt işi olan iş silinmeden önce sorulur.
+    /// Notu, alt işi ya da tekrarı olan iş silinmeden önce sorulur.
     DeleteTask(i64),
     Idea(i64),
     /// Notu olan fikir silinmeden önce sorulur.
@@ -207,7 +209,7 @@ impl Shell {
         }
     }
 
-    /// İşi siler; notu ya da alt işi varsa önce sorar.
+    /// İşi siler; notu, alt işi ya da tekrarı varsa önce sorar.
     pub(super) fn ask_delete(&mut self, id: i64, window: &mut Window, cx: &mut Context<Self>) {
         let model = self.model.read(cx);
         if model.is_active(id) {
@@ -215,7 +217,7 @@ impl Shell {
         }
         if model
             .task(id)
-            .is_some_and(|task| task.has_notes || task.subtasks > 0)
+            .is_some_and(|task| task.has_notes || task.subtasks > 0 || task.repeats_on())
         {
             self.open_overlay(Kind::DeleteTask(id), window, cx);
             // Aramayla açılan iş hiçbir listede olmayabilir; adı ayrıntısından okunur.
@@ -252,9 +254,11 @@ impl Shell {
         let day = task
             .planned_for()
             .map_or(String::new(), |day| format_day(day, today()));
+        let repeat = task.repeat().map_or(String::new(), format_repeat);
         for (slot, value, hint) in [
             (Slot::Estimate, estimate, "süresiz"),
             (Slot::Day, day, "yarın, cuma, 5.1"),
+            (Slot::Repeat, repeat, "her gün, her cuma"),
         ] {
             let input = self.line(slot, value.clone(), hint, window, cx);
             let dirty = self
@@ -467,10 +471,14 @@ impl Shell {
                     overlay.dirty.insert(slot);
                     overlay.problem = None;
                 }
-                if let Ok(Some((key, edit))) = self.read_line(slot, cx) {
-                    self.model
-                        .update(cx, |model, cx| model.edit_typed(key, edit, cx));
-                }
+                // `her ayın 15'i` yazılırken `her ayın 1` de geçerlidir ve işe
+                // yanlış gün verirdi. Tekrar, kutu bırakılınca kaydedilir.
+                let line = self.read_line(slot, cx).ok().flatten();
+                self.model.update(cx, |model, cx| match line {
+                    line if slot == Slot::Repeat => model.hold(line.map(|(_, edit)| edit)),
+                    Some((key, edit)) => model.edit_typed(key, edit, cx),
+                    None => {}
+                });
                 cx.notify();
             }
             InputEvent::PressEnter { .. } => match slot {
@@ -524,6 +532,8 @@ impl Shell {
             parse_estimate(&text)
                 .flatten()
                 .map(|time| format_estimate(Some(time)))
+        } else if slot == Slot::Repeat {
+            parse_repeat(&text).map(format_repeat)
         } else {
             None
         };
@@ -579,6 +589,16 @@ impl Shell {
             (Kind::Task(task), Slot::Day) => {
                 let day = read_day(&text)?;
                 Some((("gun", task, 0), Edit::SetDay { task, day }))
+            }
+            (Kind::Task(task), Slot::Repeat) => {
+                let repeat = match text.as_str() {
+                    "" => None,
+                    text => Some(
+                        parse_repeat(text)
+                            .ok_or("Tekrar anlaşılmadı. Örnek: her cuma ya da her ayın 5'i")?,
+                    ),
+                };
+                Some((("tekrar", task, 0), Edit::SetRepeat { task, repeat }))
             }
             (Kind::Task(task), Slot::Value(field)) => {
                 let value = match self.field(field, cx).map(|field| field.kind) {

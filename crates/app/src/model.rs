@@ -104,6 +104,7 @@ pub struct Model {
     keep_awake: Option<KeepAwake>,
     /// Yazılmakta olan kutular ve bekleme süresi.
     typed: Vec<(TypedKey, Edit)>,
+    held: Option<Edit>,
     typing: Option<Task<()>>,
     _tasks: Vec<Task<()>>,
 }
@@ -133,6 +134,7 @@ impl Model {
             keep_awake: None,
             typed: Vec::new(),
             typing: None,
+            held: None,
             _tasks: Vec::new(),
         };
         model.connect(cx);
@@ -313,6 +315,8 @@ impl Model {
     }
 
     pub fn toggle_done(&mut self, task_id: i64, cx: &mut Context<Self>) {
+        // Tekrar eden işin devamına son yazılan da geçsin.
+        self.flush_typed();
         let done = !self.task(task_id).is_some_and(|task| task.done);
         if self.is_active(task_id) {
             self.stop(cx);
