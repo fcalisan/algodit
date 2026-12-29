@@ -1,23 +1,16 @@
-# Sıradaki adım: Aşama 7'yi paketlemek
+# Sıradaki adım: yeni aşamayı seçmek
 
-**Buradan başla:** Fatih açık olan Algodit'i kapatır (`⌘Q`), sonra [Paketleme](#paketleme) yapılır.
+**Buradan başla:** Yol haritasında madde kalmadı. Sonraki aşama Fatih'e sorulur.
 
-**Durum (29 Aralık 2026):** Aşama 7'nin kodu bitti ve commit edildi. Klasik Mac 29 Aralık'ta baştan çizildi, çünkü Fatih ilk halini beğenmedi; Fosfor'a dokunulmadı. `dist/Algodit.app` hâlâ `7bbc7ed` kodunda, temalar içinde yok. Hiçbir şey push edilmedi. Aşama 7'nin planı: `git show 1371213:next_step.md`.
+**Durum (29 Aralık 2026):** Aşama 7 (Temalar) bitti ve paketlendi. `dist/Algodit.app` `da500db` kodundadır ve üç tema içindedir: Windows 95, Klasik Mac, Fosfor. Fatih paketi görüp onayladı. Deponun uzak adresi yok, commit'ler yalnızca bu bilgisayarda. Aşama 7'nin planı: `git show 1371213:next_step.md`.
 
-| Adım | Durum |
-|---|---|
-| 1. Tema seçimi | Bitti |
-| 2. Klasik Mac biçimi | Bitti, 29 Aralık'ta yenilendi |
-| 3. Fosfor terminal | Bitti |
-| 4. Kapanış | README bitti, **paket bekliyor** |
-
-## Paketleme
+## Paketleme (her yeni pakette)
 
 1. `pgrep -fl Algodit.app` boş olmalı. Doluysa Fatih kapatır.
-2. Gerçek veritabanı yedeklenir: `~/Library/Application Support/Algodit/yedek-<tarih>-asama7-oncesi.dump`. Araçlar: `/Users/Shared/DBngin/postgresql/19.0_arm/bin/`. Resimler yedeğe girmez, `resimler` klasörü ayrıca kopyalanır. Yeni migration yok.
+2. Gerçek veritabanı yedeklenir: `~/Library/Application Support/Algodit/yedek-<tarih>-<aşama>-oncesi.dump`. Araçlar: `/Users/Shared/DBngin/postgresql/19.0_arm/bin/`. Resimler yedeğe girmez, `resimler` klasörü ayrıca kopyalanır. Yeni migration varsa önce [Kurallar](#kurallar)'daki deneme yapılır.
 3. `cd crates/app && cargo packager --release`
 4. Fatih açar, Erişilebilirlik ve Otomasyon izinlerini gerekirse yeniler.
-5. Ayarlar'dan üç temaya da bakar. Görünüşte son söz Fatih'in.
+5. Değişen ekranlara bakar. Görünüşte son söz Fatih'in.
 
 ## Aşama 7'de öğrenilenler
 
@@ -32,10 +25,6 @@
 - **Bilinen sınır:** tema veritabanında durur. Bağlanana kadar ve "Veritabanına ulaşılamıyor" ekranında pencere Windows 95 görünür.
 - **Sürücünün `appearance` komutu sistemi taklit etmez**, kit'in renklerini doğrudan değiştirir. Program Mac'in açık/koyu görünümünü izlemez.
 - **Çok sayıda deneme aynı anda sürülünce** bazıları veritabanına bağlanamadı (`os error 57`). Üçlü dörtlü gruplarda da bir kez oldu; tek açılan programda görülmedi, nedeni bulunmadı.
-
-## Sonrası
-
-Yol haritasında madde kalmadı. Yeni aşama Fatih'e sorulur.
 
 ## Kurallar
 
