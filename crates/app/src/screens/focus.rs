@@ -8,9 +8,9 @@ use algodit_core::{
     task::{format_clock, format_estimate},
 };
 use gpui_kit::{
-    AnyElement, App, Context, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _,
-    Role, SharedString, StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, Window,
-    div, px,
+    AnyElement, App, Context, InteractiveElement as _, IntoElement, ParentElement as _, Role,
+    SharedString, StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, Window, div,
+    px,
 };
 
 use crate::{
@@ -23,7 +23,7 @@ use crate::{
     },
     model::{Active, Model},
     screens::{Screen, Shell},
-    theme::ActiveSkin as _,
+    theme::{ActiveSkin as _, Lettering as _},
 };
 
 const MAX_EXTRA_MINUTES: u64 = 24 * 60;
@@ -134,7 +134,7 @@ impl Shell {
                             .min_w_0()
                             .truncate()
                             .text_size(px(skin.font.size_title))
-                            .font_weight(FontWeight::BOLD)
+                            .strong(cx.skin())
                             .child(active.title.clone()),
                     )
                     .child(div().flex_none().child(subtitle)),

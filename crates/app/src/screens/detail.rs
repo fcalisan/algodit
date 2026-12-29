@@ -8,9 +8,9 @@ use algodit_core::{
     fields::{Field, FieldKind, Value, format_number},
 };
 use gpui_kit::{
-    AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _,
-    Role, SharedString, StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, Window,
-    div, prelude::FluentBuilder as _, px,
+    AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _, Role,
+    SharedString, StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, Window, div,
+    prelude::FluentBuilder as _, px,
 };
 
 use crate::{
@@ -28,7 +28,7 @@ use crate::{
         Shell,
         overlay::{Kind, Slot},
     },
-    theme::ActiveSkin as _,
+    theme::{ActiveSkin as _, Lettering as _},
 };
 
 const LABEL_WIDTH: f32 = 84.;
@@ -83,7 +83,7 @@ impl Shell {
         let title = title.map(|input| {
             text_field(input, "Başlık", cx)
                 .flex_none()
-                .font_weight(FontWeight::BOLD)
+                .strong(cx.skin())
                 .into_any_element()
         });
         let caption = overlay.and_then(|overlay| overlay.input(Slot::Caption));
@@ -170,7 +170,7 @@ impl Shell {
             .flex()
             .flex_col()
             .gap(px(6.))
-            .child(div().font_weight(FontWeight::BOLD).child(heading))
+            .child(div().strong(cx.skin()).child(heading))
             .when(all > 0, |this| {
                 this.child(
                     div()

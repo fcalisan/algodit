@@ -2,12 +2,12 @@
 
 **Buradan başla:** Fatih açık olan Algodit'i kapatır (`⌘Q`), sonra [Paketleme](#paketleme) yapılır.
 
-**Durum (28 Aralık 2026):** Aşama 7'nin kodu bitti ve commit edildi. `dist/Algodit.app` hâlâ `7bbc7ed` kodunda, temalar içinde yok. Hiçbir şey push edilmedi. Aşama 7'nin planı: `git show 1371213:next_step.md`.
+**Durum (29 Aralık 2026):** Aşama 7'nin kodu bitti ve commit edildi. Klasik Mac 29 Aralık'ta baştan çizildi, çünkü Fatih ilk halini beğenmedi; Fosfor'a dokunulmadı. `dist/Algodit.app` hâlâ `7bbc7ed` kodunda, temalar içinde yok. Hiçbir şey push edilmedi. Aşama 7'nin planı: `git show 1371213:next_step.md`.
 
 | Adım | Durum |
 |---|---|
 | 1. Tema seçimi | Bitti |
-| 2. Klasik Mac biçimi | Bitti |
+| 2. Klasik Mac biçimi | Bitti, 29 Aralık'ta yenilendi |
 | 3. Fosfor terminal | Bitti |
 | 4. Kapanış | README bitti, **paket bekliyor** |
 
@@ -22,6 +22,9 @@
 ## Aşama 7'de öğrenilenler
 
 - **Biçim ayrımı `theme::Style`'dadır** ve yalnızca `components/` okur. Ekranlar `Bevel`, `list_heading` ve `title_bar` çağırır, temayı bilmez.
+- **Klasik Mac'in çizimleri `components/mac.rs` içindedir.** İlk hali Windows 95 düzeninin siyah çizgiyle yeniden çizilmişiydi ve tel taslak gibi duruyordu. Farkı yaratan yazı tipi, menü çubuğu ve gri ayırıcı çizgiler oldu.
+- **Krungthep, Chicago'dur:** macOS'un içindedir, Türkçe harfleri tamdır, tek kalınlığı vardır. Bu yüzden kalın yazı `font_weight` ile değil `strong(skin)` ile istenir. Notlar Helvetica'dır, çünkü Geneva'nın kalını ve eğiği yoktur.
+- **Geneva `fi`'yi birleştirir** ve `i`'nin noktası kaybolur; `plain(skin)` bunu Klasik Mac'te kapatır.
 - **Başlık rengi vurgu rengi değildir.** Hedef sütun, sürükleme çizgisi ve odak çerçevesi `accent` rollerini kullanır; yoksa Klasik Mac'te beyaz üstüne beyaz kalırlar.
 - **Kit'in kipi renklerden önce değişir** (`Theme::change`), çünkü kip değişince kit bütün renklerini baştan yükler. Kip, zeminin parlaklığından seçilir.
 - **Tema `Report::Loaded` ile uygulanmaz.** Eski bir okuma yeni seçimi bir an geri alabilir; yalnızca bağlanınca ve kaydedince uygulanır.

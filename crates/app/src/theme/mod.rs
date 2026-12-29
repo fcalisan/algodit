@@ -5,11 +5,11 @@
 //! `components/` içindeki biçime bağlı parçalar (pencere çerçevesi, sekme,
 //! sayaç) uyarlanır.
 
-use std::{borrow::Cow, collections::HashMap};
+use std::{borrow::Cow, collections::HashMap, sync::Arc};
 
 use algodit_editor::EditorTheme;
 use gpui_kit::{
-    App, Global, Hsla, Pixels, Rgba, SharedString,
+    App, FontFeatures, FontWeight, Global, Hsla, Pixels, Rgba, SharedString, Styled,
     component::{Theme, ThemeMode},
     px,
 };
@@ -31,6 +31,11 @@ const FONTS: [&[u8]; 4] = [
 #[derive(Clone, Deserialize)]
 pub struct Font {
     pub family: SharedString,
+    /// Kalın yazılar: başlık, düğme, menü. Tek kalınlığı olan yazı tipinin
+    /// yanına ayrı bir yazı tipi konabilir.
+    pub strong: SharedString,
+    /// Notlar; kalını ve eğiği olan bir yazı tipi ister.
+    pub notes: SharedString,
     /// Notlardaki kod için eş aralıklı yazı tipi.
     pub mono: SharedString,
     pub size: f32,
@@ -61,7 +66,7 @@ pub enum Style {
 /// Renklerin görevleri.
 #[derive(Clone, Copy, Deserialize)]
 pub struct Roles {
-    /// Yalnızca `components/` bakar.
+    /// Yalnızca `components/` ve bu dosya bakar.
     pub style: Style,
     pub surface: Rgba,
     pub field: Rgba,
@@ -190,8 +195,14 @@ impl Skin {
     /// Not editörünün renkleri ve yazısı.
     pub fn editor(&self) -> EditorTheme {
         let roles = &self.roles;
+        // Seçili resmin tutamakları da bu renktedir: Mac'in soluk seçim rengi
+        // beyaz kâğıtta görünmez.
+        let (active, active_text) = match roles.style {
+            Style::Mac => (roles.accent_line, roles.field),
+            Style::Win95 | Style::Fosfor => (roles.selection, roles.selection_ink),
+        };
         EditorTheme {
-            font_family: self.font.family.clone(),
+            font_family: self.font.notes.clone(),
             mono_family: self.font.mono.clone(),
             font_size: px(self.font.size),
             line_height: px((self.font.size * 1.5).round()),
@@ -200,8 +211,8 @@ impl Skin {
             muted: roles.ink_muted.into(),
             caret: roles.ink.into(),
             selection: roles.text_selection(),
-            active: roles.selection.into(),
-            active_text: roles.selection_ink.into(),
+            active: active.into(),
+            active_text: active_text.into(),
             link: roles.accent_line.into(),
             code_background: roles.empty.into(),
             border: roles.edge_shade.into(),
@@ -287,6 +298,30 @@ fn paint_kit(cx: &mut App) {
         kit.selection = roles.text_selection();
     });
 }
+
+/// Temanın yazısı.
+pub trait Lettering: Styled + Sized {
+    /// Pencerenin düz yazısı; içindeki her şey bunu devralır.
+    fn plain(self, skin: &Skin) -> Self {
+        let this = self
+            .font_family(skin.font.family.clone())
+            .text_size(px(skin.font.size));
+        match skin.roles.style {
+            // Geneva "fi"yi tek harfe çevirir ve i'nin noktası kaybolur:
+            // "hedefi" ile "hedefı" ayırt edilmez.
+            Style::Mac => this.font_features(FontFeatures(Arc::new(vec![("liga".to_owned(), 0)]))),
+            Style::Win95 | Style::Fosfor => this,
+        }
+    }
+
+    /// Başlık, düğme ve menü yazısı.
+    fn strong(self, skin: &Skin) -> Self {
+        self.font_weight(FontWeight::BOLD)
+            .font_family(skin.font.strong.clone())
+    }
+}
+
+impl<T: Styled> Lettering for T {}
 
 pub trait ActiveSkin {
     fn skin(&self) -> &Skin;

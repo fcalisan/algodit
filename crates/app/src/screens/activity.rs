@@ -7,9 +7,9 @@ use algodit_core::{
     task::format_estimate,
 };
 use gpui_kit::{
-    AnyElement, App, Context, Div, FontWeight, InteractiveElement as _, IntoElement,
-    ParentElement as _, Role, SharedString, StatefulInteractiveElement as _, Styled as _,
-    TestSupportExt as _, Window, div, prelude::FluentBuilder as _, px, relative,
+    AnyElement, App, Context, Div, InteractiveElement as _, IntoElement, ParentElement as _, Role,
+    SharedString, StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, Window, div,
+    prelude::FluentBuilder as _, px, relative,
 };
 
 use crate::{
@@ -21,7 +21,7 @@ use crate::{
     model::{Period, today},
     platform::{accessibility, browser, front_app},
     screens::{Shell, overlay::Kind},
-    theme::ActiveSkin as _,
+    theme::{ActiveSkin as _, Lettering as _},
 };
 
 const NAME_WIDTH: f32 = 230.;
@@ -131,7 +131,7 @@ impl Shell {
                     .flex_1()
                     .min_w_0()
                     .truncate()
-                    .font_weight(FontWeight::BOLD)
+                    .strong(cx.skin())
                     .child(period_name(period)),
             )
             .child(turn("aktivite-onceki", "Önceki", Some(period.before())))
@@ -188,7 +188,8 @@ impl Shell {
                     .test_support()
             })
             .collect();
-        let heading = |label| list_heading(label, &roles);
+        let skin = cx.skin().clone();
+        let heading = |label| list_heading(label, &skin);
         div()
             .flex_1()
             .min_h_0()
@@ -265,7 +266,7 @@ impl Shell {
                 .gap(gap)
                 .child(
                     div()
-                        .font_weight(FontWeight::BOLD)
+                        .strong(cx.skin())
                         .child(format!("{period}: {}", spent(total))),
                 )
                 .child(

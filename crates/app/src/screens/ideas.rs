@@ -152,7 +152,8 @@ impl Shell {
 
     fn idea_list(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let roles = cx.skin().roles;
-        let heading = |label| list_heading(label, &roles);
+        let skin = cx.skin().clone();
+        let heading = |label| list_heading(label, &skin);
         let ideas = self.model.read(cx).data.ideas.clone();
         let rows: Vec<_> = ideas.iter().map(|idea| self.idea_row(idea, cx)).collect();
         div()

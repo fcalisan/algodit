@@ -5,7 +5,7 @@ use algodit_core::{
     fields::{Field, FieldKind, format_number},
 };
 use gpui_kit::{
-    AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _,
+    AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _,
     StatefulInteractiveElement as _, Styled as _, Window, div, prelude::FluentBuilder as _, px,
 };
 
@@ -21,7 +21,7 @@ use crate::{
         Shell,
         overlay::{Doomed, KINDS, Slot},
     },
-    theme::ActiveSkin as _,
+    theme::{ActiveSkin as _, Lettering as _},
 };
 
 impl Shell {
@@ -148,9 +148,9 @@ impl Shell {
             .flex()
             .flex_col()
             .gap(gap)
-            .child(div().font_weight(FontWeight::BOLD).child("Ad"))
+            .child(div().strong(cx.skin()).child("Ad"))
             .children(self.line_field(Slot::ProjectName, "Projenin adı", cx))
-            .child(div().font_weight(FontWeight::BOLD).child("Sütunlar"))
+            .child(div().strong(cx.skin()).child("Sütunlar"))
             .children(rows)
             .child(
                 div()
@@ -195,7 +195,7 @@ impl Shell {
             .flex()
             .flex_col()
             .gap(gap)
-            .child(div().font_weight(FontWeight::BOLD).child("Özel alanlar"))
+            .child(div().strong(cx.skin()).child("Özel alanlar"))
             .when(rows.is_empty(), |this| {
                 this.child(
                     div()

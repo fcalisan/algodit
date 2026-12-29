@@ -171,7 +171,8 @@ impl Shell {
 
     pub(super) fn record_list(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let roles = cx.skin().roles;
-        let heading = |label| list_heading(label, &roles);
+        let skin = cx.skin().clone();
+        let heading = |label| list_heading(label, &skin);
         let empty = if self.model.read(cx).records().is_empty() {
             "Kasa boş. Yukarıdaki düğmelerle ilk kaydını ekle."
         } else {

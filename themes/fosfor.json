@@ -1,7 +1,7 @@
 {
   "name": "Fosfor terminal",
   "style": "fosfor",
-  "font": { "family": "Menlo", "mono": "Menlo", "size": 12, "size_small": 11, "size_title": 18 },
+  "font": { "family": "Menlo", "strong": "Menlo", "notes": "Menlo", "mono": "Menlo", "size": 12, "size_small": 11, "size_title": 18 },
   "shape": { "radius": 0, "gap": 12, "pad": 16, "row": 36, "control": 34 },
   "palette": {
     "gece": "#0c100c",

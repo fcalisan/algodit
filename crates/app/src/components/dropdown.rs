@@ -10,8 +10,8 @@ use gpui_kit::{
 };
 
 use crate::{
-    components::{bevel::Bevel as _, controls::swatch},
-    theme::{ActiveSkin as _, Style},
+    components::{bevel::Bevel as _, controls::swatch, mac},
+    theme::{ActiveSkin as _, Lettering as _, Skin, Style},
 };
 
 actions!(acilir_liste, [CloseList]);
@@ -120,23 +120,11 @@ impl RenderOnce for Dropdown {
             }
         };
 
-        let arrow = div()
-            .flex_none()
-            .w(px(22.))
-            .h_full()
-            .when(roles.style == Style::Win95, |this| {
-                this.bg(roles.surface).raised(&roles)
-            })
-            .relative()
-            .children((0..4).map(|row| {
-                div()
-                    .absolute()
-                    .left(px(7. + row as f32))
-                    .top(px((skin.shape.control - 4.) / 2. - 2. + row as f32))
-                    .w(px(7. - 2. * row as f32))
-                    .h(px(1.))
-                    .bg(roles.ink)
-            }));
+        let arrow = if roles.style == Style::Mac {
+            div().flex_none().pr(px(8.)).child(mac::arrow(roles.ink))
+        } else {
+            self::arrow(skin)
+        };
         let field = div()
             .id(self.id.clone())
             .role(Role::ComboBox)
@@ -150,6 +138,7 @@ impl RenderOnce for Dropdown {
             .bg(roles.field)
             .text_color(roles.ink)
             .sunken(&roles)
+            .when(roles.style == Style::Mac, |this| this.popup(&roles))
             .cursor_pointer()
             .focus_visible(|style| style.bg(roles.empty))
             .child(
@@ -229,6 +218,28 @@ impl RenderOnce for Dropdown {
     }
 }
 
+/// Kutunun sağındaki ok; Windows 95'te kabarık bir düğmedir.
+fn arrow(skin: &Skin) -> Div {
+    let roles = skin.roles;
+    div()
+        .flex_none()
+        .w(px(22.))
+        .h_full()
+        .when(roles.style == Style::Win95, |this| {
+            this.bg(roles.surface).raised(&roles)
+        })
+        .relative()
+        .children((0..4).map(|row| {
+            div()
+                .absolute()
+                .left(px(7. + row as f32))
+                .top(px((skin.shape.control - 4.) / 2. - 2. + row as f32))
+                .w(px(7. - 2. * row as f32))
+                .h(px(1.))
+                .bg(roles.ink)
+        }))
+}
+
 impl Dropdown {
     fn list(
         &self,
@@ -254,10 +265,19 @@ impl Dropdown {
                 .items_center()
                 .gap(px(6.))
                 .cursor_pointer()
-                .when(chosen, |this| {
-                    this.bg(roles.selection).text_color(roles.selection_ink)
+                .map(|this| match roles.style {
+                    // Menüde seçili olan işaretlidir, renk yalnızca farenin altındadır.
+                    Style::Mac => this
+                        .child(
+                            div()
+                                .flex_none()
+                                .w(px(12.))
+                                .when(chosen, |this| this.child(mac::tick(roles.ink))),
+                        )
+                        .hover(|style| style.bg(roles.selection)),
+                    _ if chosen => this.bg(roles.selection).text_color(roles.selection_ink),
+                    _ => this.hover(|style| style.bg(roles.empty)),
                 })
-                .when(!chosen, |this| this.hover(|style| style.bg(roles.empty)))
                 .children(color.map(|color| swatch(color, cx)))
                 .child(div().min_w_0().truncate().child(name.clone()))
                 .on_click(move |_, window, cx| {
@@ -283,10 +303,10 @@ impl Dropdown {
             .flex_col()
             .bg(roles.field)
             .text_color(roles.ink)
-            .text_size(px(skin.font.size))
-            .font_family(skin.font.family.clone())
+            .plain(skin)
             .border_1()
             .border_color(roles.ink)
+            .when(roles.style == Style::Mac, |this| this.floating(&roles))
             .children(rows)
     }
 }

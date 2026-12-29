@@ -8,9 +8,9 @@ use algodit_core::{
     task::{format_clock, format_estimate},
 };
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Context, FontWeight, InteractiveElement as _, IntoElement,
-    KeyDownEvent, ParentElement as _, Role, SharedString, StatefulInteractiveElement as _,
-    Styled as _, TestSupportExt as _, Window, div, prelude::FluentBuilder as _, px,
+    AnyElement, App, ClickEvent, Context, InteractiveElement as _, IntoElement, KeyDownEvent,
+    ParentElement as _, Role, SharedString, StatefulInteractiveElement as _, Styled as _,
+    TestSupportExt as _, Window, div, prelude::FluentBuilder as _, px,
 };
 
 use crate::{
@@ -21,7 +21,7 @@ use crate::{
         pixel::wheat,
     },
     screens::{Screen, Shell},
-    theme::ActiveSkin as _,
+    theme::{ActiveSkin as _, Lettering as _},
 };
 
 const RHYTHM_WIDTH: f32 = 96.;
@@ -104,7 +104,8 @@ impl Shell {
 
     fn task_list(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let roles = cx.skin().roles;
-        let heading = |label| list_heading(label, &roles);
+        let skin = cx.skin().clone();
+        let heading = |label| list_heading(label, &skin);
         let tasks = self.model.read(cx).data.tasks.clone();
         let rows: Vec<_> = tasks.iter().map(|task| self.task_row(task, cx)).collect();
         div()
@@ -348,7 +349,7 @@ impl Shell {
                     .child(
                         div()
                             .child(format!("{goal} puan hedefi"))
-                            .child(div().font_weight(FontWeight::BOLD).child(status)),
+                            .child(div().strong(cx.skin()).child(status)),
                     ),
             )
     }

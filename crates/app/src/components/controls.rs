@@ -1,9 +1,9 @@
 //! Düğme, onay kutusu, giriş kutusu, grup ve ileti penceresi.
 
 use gpui_kit::{
-    AnyElement, App, ClickEvent, ElementId, Entity, FontWeight, InteractiveElement as _,
-    IntoElement, ParentElement, RenderOnce, Rgba, Role, SharedString,
-    StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, Toggled, Window,
+    AnyElement, App, ClickEvent, ElementId, Entity, InteractiveElement as _, IntoElement,
+    ParentElement, Pixels, RenderOnce, Rgba, Role, SharedString, StatefulInteractiveElement as _,
+    Styled as _, TestSupportExt as _, Toggled, Window,
     component::{
         input::{Input, InputState},
         slider::{Slider, SliderState},
@@ -14,8 +14,8 @@ use gpui_kit::{
 };
 
 use crate::{
-    components::{bevel::Bevel as _, title_bar::child_title, window_frame::edge_width},
-    theme::{ActiveSkin as _, Roles, Style},
+    components::{bevel::Bevel as _, mac, title_bar::child_title, window_frame::edge_width},
+    theme::{ActiveSkin as _, Lettering as _, Roles, Skin, Style},
 };
 
 type ClickHandler = Box<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
@@ -27,7 +27,15 @@ pub struct Button {
     primary: bool,
     pressed: bool,
     disabled: bool,
+    half: Option<Half>,
     on_click: Option<ClickHandler>,
+}
+
+/// Bitişik iki düğmeden hangisi; bitişen köşeler yuvarlanmaz.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Half {
+    Left,
+    Right,
 }
 
 pub fn button(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Button {
@@ -37,6 +45,7 @@ pub fn button(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Butto
         primary: false,
         pressed: false,
         disabled: false,
+        half: None,
         on_click: None,
     }
 }
@@ -51,6 +60,11 @@ impl Button {
     /// Seçili görünüm gibi basılı duran düğme.
     pub fn pressed(mut self, pressed: bool) -> Self {
         self.pressed = pressed;
+        self
+    }
+
+    pub fn half(mut self, half: Half) -> Self {
+        self.half = Some(half);
         self
     }
 
@@ -72,6 +86,7 @@ impl RenderOnce for Button {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let skin = cx.skin();
         let roles = skin.roles;
+        let radius = px(skin.shape.radius);
         let face = div()
             .size_full()
             .flex()
@@ -89,16 +104,20 @@ impl RenderOnce for Button {
             .tab_index(0)
             .flex_none()
             .h(px(skin.shape.control))
-            .rounded(px(skin.shape.radius))
-            .bg(roles.surface)
-            .raised(&roles)
-            .when(self.primary, |this| {
-                this.font_weight(FontWeight::BOLD).raised_primary(&roles)
+            .map(|this| match self.half {
+                None => this.rounded(radius),
+                Some(Half::Left) => this.rounded_l(radius),
+                Some(Half::Right) => this.rounded_r(radius),
             })
+            .face(&roles)
+            .raised(&roles)
+            // Mac'te bütün düğmeler sistem yazısıyla yazılır.
+            .when(self.primary || roles.style == Style::Mac, |this| {
+                this.strong(skin)
+            })
+            .when(self.primary, |this| this.raised_primary(&roles))
             .when(self.pressed, |this| {
-                this.bg(roles.empty)
-                    .sunken(&roles)
-                    .aria_toggled(Toggled::True)
+                this.held(&roles).aria_toggled(Toggled::True)
             })
             .focus_visible(|style| style.focused(&roles))
             .map(|this| match self.on_click {
@@ -106,7 +125,7 @@ impl RenderOnce for Button {
                     .cursor_pointer()
                     .active(move |style| style.pushed(&roles))
                     .on_click(on_click),
-                _ => this.text_color(roles.edge_shade),
+                _ => this.faded(self.primary, &roles),
             })
             .child(face)
             .test_support()
@@ -142,12 +161,14 @@ pub fn checkbox(
 /// Onay kutusunun görünüşü.
 pub fn checkbox_face(checked: bool, cx: &App) -> gpui_kit::Div {
     let roles = cx.skin().roles;
+    let mac = roles.style == Style::Mac;
     div()
         .flex_none()
-        .size(px(18.))
+        .size(px(if mac { mac::CHECK } else { 18. }))
         .bg(roles.field)
         .sunken(&roles)
-        .when(checked, |this| this.child(check_mark(roles.ink)))
+        .when(checked && mac, |this| this.child(mac::cross(roles.ink)))
+        .when(checked && !mac, |this| this.child(check_mark(roles.ink)))
 }
 
 fn check_mark(color: gpui_kit::Rgba) -> impl IntoElement {
@@ -190,12 +211,12 @@ pub fn text_field(
         )
 }
 
-/// Kaydıracın dolu kısmı ve tutamağı. Koyu zeminde yüzey rengindeki tutamak
-/// seçilmez, Fosfor'da ikisi de parlaktır.
+/// Kaydıracın dolu kısmı ve tutamağı. Yalnızca Windows 95'in seçim rengi ve
+/// yüzeyi zeminden ayrılır; öteki temalarda vurgu ve yazı rengi kullanılır.
 pub fn slider(state: &Entity<SliderState>, roles: &Roles) -> Slider {
     let (bar, thumb) = match roles.style {
-        Style::Win95 | Style::Mac => (roles.selection, roles.surface),
-        Style::Fosfor => (roles.accent_line, roles.ink),
+        Style::Win95 => (roles.selection, roles.surface),
+        Style::Mac | Style::Fosfor => (roles.accent_line, roles.ink),
     };
     Slider::new(state).bg(bar).text_color(thumb)
 }
@@ -220,33 +241,72 @@ pub fn chip(text: impl Into<SharedString>, color: Option<Rgba>, cx: &App) -> gpu
         .flex()
         .items_center()
         .gap(px(5.))
-        .bg(skin.roles.empty)
         .text_color(skin.roles.ink)
         .text_size(px(skin.font.size_small))
+        .map(|this| match skin.roles.style {
+            Style::Win95 | Style::Fosfor => this.bg(skin.roles.empty),
+            Style::Mac => this.bg(skin.roles.title_from).rounded(px(3.)),
+        })
         .grooved(&skin.roles)
         .children(color.map(|color| swatch(color, cx)))
         .child(div().min_w_0().truncate().child(text.into()))
 }
 
 /// Listenin sütun başlığı.
-pub fn list_heading(label: &'static str, roles: &Roles) -> gpui_kit::Div {
+pub fn list_heading(label: &'static str, skin: &Skin) -> gpui_kit::Div {
     div()
         .px(px(10.))
-        .py(px(6.))
-        .list_heading(roles)
+        .list_heading(&skin.roles)
+        .map(|this| match skin.roles.style {
+            Style::Win95 | Style::Fosfor => this.py(px(6.)),
+            Style::Mac => this.py(px(3.)).text_size(px(skin.font.size_small)),
+        })
         .child(label)
+}
+
+/// Kanban sütununun başlığı. Yeni işin gideceği sütun etkin pencere gibi durur.
+pub fn lane_title(name: SharedString, count: String, is_target: bool, cx: &App) -> gpui_kit::Div {
+    let skin = cx.skin();
+    let roles = &skin.roles;
+    if roles.style == Style::Mac {
+        return mac::lane_title(name, count, is_target, skin);
+    }
+    div()
+        .flex_none()
+        .h(px(26.))
+        .px(px(8.))
+        .flex()
+        .items_center()
+        .gap_2()
+        .bg(if is_target {
+            roles.accent
+        } else {
+            roles.accent_idle
+        })
+        .text_color(roles.accent_ink)
+        .strong(skin)
+        .child(div().flex_1().min_w_0().truncate().child(name))
+        .child(count)
+}
+
+/// Kanban sütununun kenarı ile içi arasındaki boşluk.
+pub fn lane_edge(roles: &Roles) -> Pixels {
+    match roles.style {
+        Style::Win95 | Style::Fosfor => px(3.),
+        Style::Mac => px(1.),
+    }
 }
 
 /// Başlıklı grup.
 pub fn group(title: &'static str, cx: &App) -> gpui_kit::Div {
     let skin = cx.skin();
-    div()
-        .flex()
-        .flex_col()
-        .gap(skin.gap())
-        .p(skin.pad())
-        .grooved(&skin.roles)
-        .child(div().font_weight(FontWeight::BOLD).child(title))
+    let group = match skin.roles.style {
+        Style::Win95 | Style::Fosfor => div()
+            .grooved(&skin.roles)
+            .child(div().strong(skin).child(title)),
+        Style::Mac => mac::group(title, skin),
+    };
+    group.flex().flex_col().gap(skin.gap()).p(skin.pad())
 }
 
 /// İleti penceresi: başlık çubuğu, metin ve düğmeler.
@@ -279,7 +339,7 @@ impl RenderOnce for Dialog {
             .p(edge_width(&roles))
             .bg(roles.surface)
             .floating(&roles)
-            .child(child_title(self.title, None, &roles))
+            .child(child_title(self.title, None, skin))
             .child(
                 div()
                     .p(px(20.))

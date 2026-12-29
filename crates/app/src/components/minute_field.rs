@@ -3,11 +3,12 @@
 use algodit_core::focus::Segment;
 use gpui_kit::{
     AnyElement, Bounds, InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Rgba,
-    Role, StatefulInteractiveElement as _, Styled as _, Window, canvas, div, fill, point, px, size,
+    Role, StatefulInteractiveElement as _, Styled as _, Window, canvas, div, fill, point,
+    prelude::FluentBuilder as _, px, size,
 };
 
 use crate::{
-    components::bevel::Bevel as _,
+    components::{bevel::Bevel as _, mac},
     theme::{Roles, Style},
 };
 
@@ -71,17 +72,17 @@ pub fn minute_field(track: &[Segment], width: f32, height: f32, roles: &Roles) -
     let columns: usize = blocks.iter().map(|block| block.columns).sum();
 
     let roles_copy = *roles;
-    let gutter = match roles.style {
-        Style::Fosfor => roles.surface,
-        Style::Win95 | Style::Mac => roles.edge_shade,
-    };
     div()
         .id("dakika-alani")
         .role(Role::Image)
         .aria_label(format!("{minutes} dakikalık alan, {opened} dakika geçti"))
         .flex_none()
         .sunken(roles)
-        .bg(gutter)
+        .map(|this| match roles.style {
+            Style::Win95 => this.bg(roles.edge_shade),
+            Style::Mac => this.bg(mac::gray(roles)),
+            Style::Fosfor => this.bg(roles.surface),
+        })
         .p(px(BORDER))
         .child(
             canvas(
@@ -140,9 +141,16 @@ impl Cell {
 
     fn closed(&self, is_break: bool, roles: &Roles, window: &mut Window) {
         let side = self.side;
-        let face = if is_break { roles.rest } else { roles.surface };
+        let face = match (is_break, roles.style) {
+            (true, _) => roles.rest,
+            (false, Style::Mac) => roles.field,
+            (false, _) => roles.surface,
+        };
         self.rect(0., 0., side, side, face, window);
-        if roles.style != Style::Win95 {
+        if roles.style == Style::Mac {
+            return self.grid(roles.edge_soft, window);
+        }
+        if roles.style == Style::Fosfor {
             // Komşu kareler aynı çizgiyi paylaşır.
             for at in [-1., side - 1.] {
                 self.rect(-1., at, side + 1., 1., roles.edge_dark, window);
@@ -160,12 +168,23 @@ impl Cell {
         self.rect(side - 1., 0., 1., side, roles.edge_dark, window);
     }
 
+    /// Karenin sağ ve alt çizgisi; komşu kareler aynı çizgiyi paylaşır.
+    fn grid(&self, color: Rgba, window: &mut Window) {
+        let side = self.side;
+        self.rect(0., side - 1., side, 1., color, window);
+        self.rect(side - 1., 0., 1., side, color, window);
+    }
+
     /// Açılan karede bir buğday tanesi durur; molada kare boş kalır.
     fn opened(&self, is_break: bool, roles: &Roles, window: &mut Window) {
         let side = self.side;
         self.rect(0., 0., side, side, roles.opened, window);
-        self.rect(0., 0., side, 1., roles.empty_edge, window);
-        self.rect(0., 0., 1., side, roles.empty_edge, window);
+        if roles.style == Style::Mac {
+            self.grid(roles.edge_soft, window);
+        } else {
+            self.rect(0., 0., side, 1., roles.empty_edge, window);
+            self.rect(0., 0., 1., side, roles.empty_edge, window);
+        }
         if is_break {
             let dot = (side / 8.).floor().max(2.);
             let at = ((side - dot) / 2.).floor();

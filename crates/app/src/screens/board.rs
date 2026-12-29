@@ -11,21 +11,21 @@ use algodit_core::{
     task::{format_clock, format_estimate},
 };
 use gpui_kit::{
-    AnyElement, App, AppContext as _, Context, Entity, FocusHandle, FontWeight,
-    InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Render, Role,
-    ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _, TestSupportExt as _,
-    Window, component::input::InputState, div, prelude::FluentBuilder as _, px,
+    AnyElement, App, AppContext as _, Context, Entity, FocusHandle, InteractiveElement as _,
+    IntoElement, KeyDownEvent, ParentElement as _, Render, Role, ScrollHandle, SharedString,
+    StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, Window,
+    component::input::InputState, div, prelude::FluentBuilder as _, px,
 };
 
 use crate::{
     components::{
         bevel::Bevel as _,
-        controls::{button, checkbox, chip, dialog, text_field},
+        controls::{Half, button, checkbox, chip, dialog, lane_edge, lane_title, text_field},
         dropdown::dropdown,
     },
     model::today,
     screens::{Screen, Shell, overlay::Kind},
-    theme::ActiveSkin as _,
+    theme::{ActiveSkin as _, Lettering as _},
 };
 
 /// Bir projenin sütunu; `None` "Bitti"dir.
@@ -105,8 +105,7 @@ impl Render for Dragged {
             .p(px(8.))
             .bg(skin.roles.surface)
             .text_color(skin.roles.ink)
-            .text_size(px(skin.font.size))
-            .font_family(skin.font.family.clone())
+            .plain(skin)
             .raised(&skin.roles)
             .truncate()
             .child(self.title.clone())
@@ -200,6 +199,11 @@ impl Shell {
         let view_button = |id, label, view| {
             let (model, project) = (self.model.clone(), board.project.id);
             button(id, label)
+                .half(if view == View::Board {
+                    Half::Left
+                } else {
+                    Half::Right
+                })
                 .pressed(board.project.view() == view)
                 .on_click(move |_, _, cx| {
                     model.update(cx, |model, _| {
@@ -263,42 +267,26 @@ impl Shell {
             .map(|card| self.card(board, card, lane, cx))
             .collect();
         // Yeni işin gideceği sütunun başlığı etkin pencere gibi durur.
-        let heading = div()
-            .id(("sutun-basligi", key))
-            .role(Role::Button)
-            .aria_label(format!("Yeni iş buraya: {}", lane_name(board, lane)))
-            .flex_none()
-            .h(px(26.))
-            .px(px(8.))
-            .flex()
-            .items_center()
-            .gap_2()
-            .bg(if is_target {
-                roles.accent
-            } else {
-                roles.accent_idle
-            })
-            .text_color(roles.accent_ink)
-            .font_weight(FontWeight::BOLD)
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .truncate()
-                    .child(lane_name(board, lane)),
-            )
-            .child(lane_count(lane, cards.len()))
-            .when(lane.is_some(), |this| {
-                this.cursor_pointer()
-                    .on_click(cx.listener(move |this, _, window, cx| {
-                        this.board.lane = lane;
-                        this.board
-                            .add
-                            .update(cx, |input, cx| input.focus(window, cx));
-                        cx.notify();
-                    }))
-            })
-            .test_support();
+        let heading = lane_title(
+            lane_name(board, lane),
+            lane_count(lane, cards.len()),
+            is_target,
+            cx,
+        )
+        .id(("sutun-basligi", key))
+        .role(Role::Button)
+        .aria_label(format!("Yeni iş buraya: {}", lane_name(board, lane)))
+        .when(lane.is_some(), |this| {
+            this.cursor_pointer()
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    this.board.lane = lane;
+                    this.board
+                        .add
+                        .update(cx, |input, cx| input.focus(window, cx));
+                    cx.notify();
+                }))
+        })
+        .test_support();
         let scroll = self.board.scrolls.get(&lane).cloned().unwrap_or_default();
         div()
             .id(("sutun", key))
@@ -306,7 +294,7 @@ impl Shell {
             .aria_label(lane_name(board, lane))
             .flex_1()
             .min_w(px(LANE_MIN_WIDTH))
-            .p(px(3.))
+            .p(lane_edge(&roles))
             .flex()
             .flex_col()
             .bg(roles.surface)
@@ -348,11 +336,7 @@ impl Shell {
             .p(px(8.))
             .flex_col()
             .gap(px(6.))
-            .bg(roles.surface)
-            .raised(&roles)
-            .when(selected, |this| {
-                this.bg(roles.selection).text_color(roles.selection_ink)
-            })
+            .card(selected, &roles)
             .child(
                 div()
                     .flex()
@@ -503,7 +487,7 @@ impl Shell {
                     .items_center()
                     .gap_2()
                     .list_heading(&roles)
-                    .font_weight(FontWeight::BOLD)
+                    .strong(cx.skin())
                     .drag_over::<Dragged>(move |style, _, _, _| style.bg(roles.rest))
                     .on_drop(cx.listener(move |this, dragged: &Dragged, _, cx| {
                         this.drop_card(dragged.id, lane, None, cx);

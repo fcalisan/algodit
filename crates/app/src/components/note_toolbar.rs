@@ -5,15 +5,14 @@ use algodit_editor::{
     document::{Format, Kind, MarkKind},
 };
 use gpui_kit::{
-    AnyElement, App, AppContext as _, Context, Entity, FontWeight, InteractiveElement as _,
-    IntoElement, MouseButton, ParentElement as _, Render, Role, SharedString,
-    StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, Toggled, Window, div,
-    prelude::FluentBuilder as _, px,
+    AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
+    MouseButton, ParentElement as _, Render, Role, SharedString, StatefulInteractiveElement as _,
+    Styled as _, TestSupportExt as _, Toggled, Window, div, prelude::FluentBuilder as _, px,
 };
 
 use crate::{
     components::{bevel::Bevel as _, pixel::pattern},
-    theme::ActiveSkin as _,
+    theme::{ActiveSkin as _, Lettering as _, Style},
 };
 
 const BUTTON: (f32, f32) = (28., 26.);
@@ -235,16 +234,16 @@ fn format_button(tool: Tool, editor: &Entity<EditorView>, cx: &App) -> AnyElemen
         Face::Text(text) => div()
             .text_size(px(skin.font.size))
             .map(|this| match tool.format {
-                Format::Mark(MarkKind::Italic) => this.italic(),
+                Format::Mark(MarkKind::Italic) => {
+                    this.italic().font_family(skin.font.notes.clone())
+                }
                 Format::Mark(MarkKind::Underline) => this.underline(),
                 Format::Mark(MarkKind::Strike) => this.line_through(),
                 Format::Mark(MarkKind::Code) => this
                     .font_family(skin.font.mono.clone())
                     .text_size(px(skin.font.size_small)),
-                Format::Heading(_) => this
-                    .font_weight(FontWeight::BOLD)
-                    .text_size(px(skin.font.size_small)),
-                _ => this.font_weight(FontWeight::BOLD),
+                Format::Heading(_) => this.strong(skin).text_size(px(skin.font.size_small)),
+                _ => this.strong(skin),
             })
             .child(text)
             .into_any_element(),
@@ -283,13 +282,11 @@ pub fn tool_button(
         .flex()
         .items_center()
         .justify_center()
-        .bg(if on { roles.empty } else { roles.surface })
-        .map(|this| {
-            if on {
-                this.sunken(&roles)
-            } else {
-                this.raised(&roles)
-            }
+        .map(|this| match roles.style {
+            // Çizimler siyahtır, basılı düğmenin zemini açık kalır.
+            Style::Mac if on => this.bg(roles.selection).sunken(&roles),
+            _ if on => this.held(&roles),
+            _ => this.face(&roles).raised(&roles),
         })
         .cursor_pointer()
         .active(move |style| style.pushed(&roles))
@@ -315,7 +312,7 @@ impl Render for Hint {
             .text_color(skin.roles.ink)
             .border_1()
             .border_color(skin.roles.ink)
-            .font_family(skin.font.family.clone())
+            .plain(skin)
             .text_size(px(skin.font.size_small))
             .child(self.0.clone())
     }

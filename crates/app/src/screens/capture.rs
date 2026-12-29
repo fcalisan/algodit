@@ -14,7 +14,7 @@ use super::{
 use crate::{
     components::{controls::text_field, window_frame::child_window},
     model::{Connection, Model},
-    theme::ActiveSkin as _,
+    theme::{ActiveSkin as _, Lettering as _},
 };
 
 pub struct Capture {
@@ -84,8 +84,7 @@ impl Render for Capture {
         child_window("Yeni fikir", cx, |window, _| window.remove_window())
             .size_full()
             .text_color(roles.ink)
-            .text_size(px(skin.font.size))
-            .font_family(skin.font.family.clone())
+            .plain(skin)
             .track_focus(&self.focus)
             .on_action(|_: &CloseOverlay, window, _| window.remove_window())
             .on_action(|_: &CloseWindow, window, _| window.remove_window())

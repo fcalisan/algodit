@@ -208,6 +208,8 @@ docker compose exec -T postgres pg_dump -U postgres --format=custom algodit > al
 
 **Ayarlar**'daki **Tema** kutusundan seçilir: Windows 95, Klasik Mac ya da Fosfor terminal. Hemen uygulanır, program yeniden açılınca da durur.
 
+Klasik Mac, 1990'ların System 7'sine benzer: sekmeler menü çubuğudur, Board'da yeni işin gideceği sütunun başlığı çizgilidir, biten işin kutusunda çarpı durur. Klasik Mac'in ve Fosfor'un yazı tipleri macOS'un içindedir, programla dağıtılmaz.
+
 ### Kısayollar
 
 | Tuş | Ne yapar |
@@ -280,7 +282,7 @@ GPUI_KIT_DRIVER=stdin cargo run -p algodit --features driver < akis.txt
 
 Temalar:
 
-- [x] **Klasik Mac:** ince siyah çizgiler, çizgili başlık çubuğu, kâğıt beyazı
+- [x] **Klasik Mac:** Chicago yazısı, menü çubuğu, çizgili başlık, beyaz ve leylak
 - [x] **Fosfor terminal:** koyu zemin, altın ve zümrüt, eş aralıklı yazı
 
 ## Lisans
