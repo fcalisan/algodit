@@ -6,6 +6,7 @@ pub mod browser;
 pub mod clipboard;
 pub mod front_app;
 pub mod hotkey;
+pub mod locker;
 pub mod notify;
 pub mod tray;
 pub mod window;

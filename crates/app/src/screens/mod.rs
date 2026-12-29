@@ -15,6 +15,7 @@ mod report;
 mod search;
 mod settings;
 mod today;
+mod unlock;
 mod vault;
 
 use algodit_core::{day::format_day, focus::Phase, vault::Template};
@@ -40,6 +41,7 @@ use crate::{
 
 pub use capture::Capture;
 pub use item::ItemWindow;
+pub use unlock::Unlock;
 
 actions!(
     algodit,

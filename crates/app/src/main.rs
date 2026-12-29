@@ -9,12 +9,12 @@ mod theme;
 use gpui_kit::{App, AppContext as _, Entity, Global, Menu, MenuItem};
 
 use crate::{
-    model::Model,
+    model::{AskReason, Model},
     platform::{
         hotkey::Hotkey,
         is_driven,
         tray::Tray,
-        window::{forget_item, is_main_window, open_main_window},
+        window::{forget_item, is_main_window, open_main_window, open_unlock_window},
     },
 };
 
@@ -62,6 +62,10 @@ fn main() {
                     });
                 }
             }
+        })
+        .detach();
+        cx.subscribe(&model, |model, _: &AskReason, cx| {
+            open_unlock_window(&model, cx);
         })
         .detach();
         // Simge olmadan da çalışılabilir; pencere yeterli.

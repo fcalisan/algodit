@@ -7,6 +7,7 @@ mod activity;
 mod backup;
 mod board;
 mod guard;
+mod lock;
 mod records;
 mod vault;
 
@@ -37,10 +38,12 @@ use crate::{
 
 use activity::Activity;
 use guard::Guard;
+use lock::Lock;
 
 pub use activity::Period;
 pub use backup::Backup;
 pub use board::TypedKey;
+pub use lock::AskReason;
 pub use vault::{Vault, VaultView};
 
 /// Program aniden kapanırsa en çok bu kadar süre kaybolur.
@@ -94,6 +97,7 @@ pub struct Model {
     pub error: Option<SharedString>,
     pub vault: Vault,
     guard: Guard,
+    lock: Lock,
     /// `⌃⌥F` kurulamadıysa nedeni.
     pub hotkey_problem: Option<SharedString>,
     /// Son yedek. Program açıldığından beri alınmadıysa boştur.
@@ -132,6 +136,7 @@ impl Model {
             error: None,
             vault: Vault::default(),
             guard: Guard::default(),
+            lock: Lock::default(),
             hotkey_problem: None,
             backup: None,
             activity: Activity::default(),
@@ -230,6 +235,7 @@ impl Model {
                 self.error = None;
                 self.on_vault_loaded();
                 self.on_apps_loaded(cx);
+                self.update_lock(cx);
                 // Süren işin adı detayda değişmiş olabilir.
                 let title = self.active.as_ref().and_then(|a| self.task(a.task_id));
                 let title = title.map(|task| task.title.clone());
@@ -394,6 +400,7 @@ impl Model {
         };
         let focus = Focus::start(task.plan(ratio));
         self.active = Some(Active::new(task_id, task.title.clone(), focus));
+        self.lock.enter(task_id);
         self.plan_for_today(task_id);
         self.on_round_started(cx);
     }
@@ -583,8 +590,9 @@ impl Model {
 
     // ----- Zaman -----
 
-    /// Sayaç yalnızca odak ve mola sırasında çalışır.
+    /// Sayaç yalnızca odak ve mola sırasında çalışır. Evre değişince kilit de değişir.
     fn update_ticker(&mut self, cx: &mut Context<Self>) {
+        self.update_lock(cx);
         let phase = self.active.as_ref().map(|active| active.focus.phase());
         if !matches!(phase, Some(Phase::Focus | Phase::Break { .. })) {
             self.ticker = None;

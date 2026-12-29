@@ -28,7 +28,7 @@ objc2-application-services = { version = "0.3", default-features = false, featur
 objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFDictionary", "CFNumber", "CFString"] }
 objc2-core-services = { version = "0.3", default-features = false, features = ["std", "AE", "AEDataModel", "AppleEvents"] }
 objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "CGEventSource", "CGEventTypes"] }
-objc2-foundation = { version = "0.3", features = ["libc", "objc2-core-services", "NSAppleEventDescriptor", "NSBundle", "NSDate", "NSDictionary", "NSError", "NSGeometry", "NSProcessInfo", "NSString", "NSValue"] }
+objc2-foundation = { version = "0.3", features = ["block2", "libc", "objc2-core-services", "NSAppleEventDescriptor", "NSBundle", "NSDate", "NSDictionary", "NSError", "NSGeometry", "NSNotification", "NSOperation", "NSProcessInfo", "NSString", "NSValue"] }
 objc2-user-notifications = { version = "0.3", default-features = false, features = ["std", "block2", "UNUserNotificationCenter"] }
 raw-window-handle = "0.6"
 

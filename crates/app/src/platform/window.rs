@@ -1,20 +1,24 @@
-//! Ana pencere, işlerin pencereleri ve hızlı yakalama penceresi. macOS'un yuvarlak köşeleri ve kendi
+//! Ana pencere, işlerin pencereleri ve başka programların üstünde açılanlar. macOS'un yuvarlak köşeleri ve kendi
 //! düğmeleri kaldırılır; çerçeveyi tema çizer.
+
+use std::collections::HashMap;
 
 use algodit_core::db::recorder::Shown;
 use gpui_kit::{
     AnyWindowHandle, App, AppContext as _, Bounds, Context, DisplayId, Entity, Global, Pixels,
-    Size, WeakEntity, Window, WindowBounds, WindowId, WindowKind, WindowOptions, point, px, size,
+    Render, Size, WeakEntity, Window, WindowBounds, WindowId, WindowKind, WindowOptions, point, px,
+    size,
 };
 
 use crate::{
     model::Model,
     platform::is_driven,
-    screens::{Capture, ItemWindow, Shell},
+    screens::{Capture, ItemWindow, Shell, Unlock},
 };
 
 const SIZE: (f32, f32) = (900., 600.);
 const CAPTURE_SIZE: (f32, f32) = (520., 118.);
+const UNLOCK_SIZE: (f32, f32) = (520., 236.);
 /// Yeni pencere öncekinin bu kadar sağında ve altında açılır.
 const STEP: f32 = 28.;
 
@@ -25,10 +29,11 @@ struct MainWindow {
 
 impl Global for MainWindow {}
 
-/// Hızlı yakalama penceresi; açılırken boştur.
-struct CaptureWindow(Option<AnyWindowHandle>);
+/// Başka programların üstünde açılan pencereler, adlarıyla. Açılırken boştur.
+#[derive(Default)]
+struct Panels(HashMap<&'static str, Option<AnyWindowHandle>>);
 
-impl Global for CaptureWindow {}
+impl Global for Panels {}
 
 /// Kendi penceresinde açık duran iş, fikir ve projeler.
 #[derive(Default)]
@@ -217,25 +222,46 @@ pub fn put_items_away(cx: &mut App) {
     }
 }
 
-/// Hızlı yakalama penceresini farenin olduğu ekranda açar. Algodit öne gelmez;
-/// pencere kapanınca klavye önceki programa döner.
+/// Hızlı yakalama penceresini açar.
 pub fn open_capture_window(model: &Entity<Model>, cx: &mut App) {
-    if let Some(CaptureWindow(open)) = cx.try_global() {
-        let Some(handle) = *open else {
-            return;
-        };
-        if handle
-            .update(cx, |_, window, _| window.activate_window())
-            .is_ok()
-        {
-            return;
+    let model = model.clone();
+    open_panel("Yeni fikir", CAPTURE_SIZE, cx, |window, cx| {
+        Capture::new(model, window, cx)
+    });
+}
+
+/// Kilitli programın sebebini soran pencereyi açar.
+pub fn open_unlock_window(model: &Entity<Model>, cx: &mut App) {
+    let model = model.clone();
+    open_panel("Program kilidi", UNLOCK_SIZE, cx, |window, cx| {
+        Unlock::new(model, window, cx)
+    });
+}
+
+/// Pencereyi farenin olduğu ekranda açar, zaten açıksa öne getirir. Algodit öne
+/// gelmez; pencere kapanınca klavye önceki programa döner.
+fn open_panel<T: Render>(
+    title: &'static str,
+    (width, height): (f32, f32),
+    cx: &mut App,
+    build: impl FnOnce(&mut Window, &mut Context<T>) -> T + 'static,
+) {
+    match cx.default_global::<Panels>().0.get(title).copied() {
+        // Açılıyor.
+        Some(None) => return,
+        Some(Some(handle)) => {
+            let shown = handle.update(cx, |_, window, _| window.activate_window());
+            if shown.is_ok() {
+                return;
+            }
         }
+        None => {}
     }
-    cx.set_global(CaptureWindow(None));
+    cx.default_global::<Panels>().0.insert(title, None);
     // Panel bütün programların üstünde durur ve klavyeyi alır.
     let panel = !is_driven();
     let display_id = display_under_mouse();
-    let size = size(px(CAPTURE_SIZE.0), px(CAPTURE_SIZE.1));
+    let size = size(px(width), px(height));
     let options = WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
             display_id, size, cx,
@@ -253,20 +279,21 @@ pub fn open_capture_window(model: &Entity<Model>, cx: &mut App) {
         focus: false,
         ..Default::default()
     };
-    let model = model.clone();
     let opening = gpui_kit::open_window(options, cx, move |window, cx| {
-        window.set_window_title("Yeni fikir");
+        window.set_window_title(title);
         square_corners(window, panel);
         window.activate_window();
-        cx.new(|cx| Capture::new(model, window, cx))
+        cx.new(|cx| build(window, cx))
     });
     cx.spawn(async move |cx| {
         let opened = opening.await;
         cx.update(|cx| match opened {
-            Ok((handle, _)) => cx.set_global(CaptureWindow(Some(handle))),
+            Ok((handle, _)) => {
+                cx.default_global::<Panels>().0.insert(title, Some(handle));
+            }
             Err(error) => {
-                eprintln!("hızlı yakalama penceresi açılamadı: {error}");
-                cx.remove_global::<CaptureWindow>();
+                eprintln!("“{title}” penceresi açılamadı: {error}");
+                cx.default_global::<Panels>().0.remove(title);
             }
         });
     })

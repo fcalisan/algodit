@@ -1,11 +1,11 @@
-//! Takip edilen programlar ve aralıkları.
+//! Takip edilen ve kilitlenen programlar, aralıkları ve alınan izinler.
 
 use std::time::Duration;
 
 use jiff::{ZonedDateTime, civil::Date};
 use sqlx::{FromRow, PgPool};
 
-use super::{Error, run};
+use super::{Error, run, secs};
 use crate::activity::Span;
 
 #[derive(Clone, Debug, FromRow)]
@@ -15,6 +15,8 @@ pub struct TrackedApp {
     pub name: String,
     /// Kapalıysa süresi sayılmaz, eski süreleri durur.
     pub enabled: bool,
+    /// Odak sürerken açılmaz.
+    pub locked: bool,
 }
 
 /// Bir programda geçen toplam süre.
@@ -47,7 +49,7 @@ struct Row {
 }
 
 pub async fn apps(pool: &PgPool) -> Result<Vec<TrackedApp>, Error> {
-    sqlx::query_as("SELECT id, bundle_id, name, enabled FROM tracked_apps ORDER BY id")
+    sqlx::query_as("SELECT id, bundle_id, name, enabled, locked FROM tracked_apps ORDER BY id")
         .fetch_all(pool)
         .await
 }
@@ -68,6 +70,41 @@ pub async fn set_tracked(
     )
 }
 
+/// Süresi sayılmayan program yalnızca kilitlenir, takibi başlamaz.
+pub async fn set_locked(
+    pool: &PgPool,
+    bundle_id: &str,
+    name: &str,
+    locked: bool,
+) -> Result<(), Error> {
+    run!(
+        pool,
+        "INSERT INTO tracked_apps (bundle_id, name, enabled, locked) VALUES ($1, $2, false, $3)
+         ON CONFLICT (bundle_id) DO UPDATE SET name = EXCLUDED.name, locked = EXCLUDED.locked",
+        bundle_id,
+        name,
+        locked
+    )
+}
+
+/// Kilitli programın neden ve ne kadar açıldığı. `planned` boşsa iş bitene kadardır.
+pub async fn unlock(
+    pool: &PgPool,
+    app: i64,
+    task: i64,
+    reason: &str,
+    planned: Option<Duration>,
+) -> Result<(), Error> {
+    run!(
+        pool,
+        "INSERT INTO unlocks (app_id, task_id, reason, planned_secs) VALUES ($1, $2, $3, $4)",
+        app,
+        task,
+        reason,
+        planned.map(secs)
+    )
+}
+
 /// Aralığın son hâlini yazar. Aynı aralık yeniden gelirse satırı değişir.
 pub async fn save(pool: &PgPool, span: &Span) -> Result<(), Error> {
     run!(
@@ -84,12 +121,12 @@ pub async fn save(pool: &PgPool, span: &Span) -> Result<(), Error> {
     )
 }
 
-/// Programın bütün sürelerini siler. Takibi kapalıysa adı da silinir.
+/// Programın bütün sürelerini siler. Takip de kilit de kapalıysa adı ve izinleri de silinir.
 pub async fn delete(pool: &PgPool, app: i64) -> Result<(), Error> {
     run!(pool, "DELETE FROM activity_spans WHERE app_id = $1", app)?;
     run!(
         pool,
-        "DELETE FROM tracked_apps WHERE id = $1 AND NOT enabled",
+        "DELETE FROM tracked_apps WHERE id = $1 AND NOT enabled AND NOT locked",
         app
     )
 }

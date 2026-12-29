@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 use algodit_core::{
-    day::format_day, db::activity::Part, editor_title::is_editor, site::is_browser,
+    day::format_day, db::activity::Part, editor_title::is_editor, lock::can_lock, site::is_browser,
     task::format_estimate,
 };
 use gpui_kit::{
@@ -21,16 +21,25 @@ use crate::{
     model::{Period, today},
     platform::{accessibility, browser, front_app},
     screens::{Shell, overlay::Kind},
-    theme::{ActiveSkin as _, Lettering as _},
+    theme::{ActiveSkin as _, Lettering as _, Skin},
 };
 
 const NAME_WIDTH: f32 = 230.;
 const TIME_WIDTH: f32 = 120.;
+const CHECK_WIDTH: f32 = 64.;
 
 #[derive(Default)]
 pub(super) struct ActivityState {
     /// Program penceresi açılırken açık olan programlar.
     running: Vec<front_app::App>,
+}
+
+/// Programlar penceresinin satırı.
+struct Choice {
+    bundle_id: String,
+    name: String,
+    tracked: bool,
+    locked: bool,
 }
 
 impl Shell {
@@ -352,55 +361,100 @@ impl Shell {
 
     // ----- Program seçimi -----
 
-    /// Açık programlar ile daha önce seçilenler, ada göre: kimlik, ad, seçili mi.
-    fn app_choices(&self, cx: &App) -> Vec<(String, String, bool)> {
+    /// Açık programlar ile daha önce seçilenler, ada göre.
+    fn app_choices(&self, cx: &App) -> Vec<Choice> {
         let tracked = &self.model.read(cx).data.apps;
         let is_known = |id: &String| tracked.iter().any(|app| app.bundle_id == *id);
         let running = self.activity.running.iter();
         let mut choices: Vec<_> = tracked
             .iter()
-            .map(|app| (app.bundle_id.clone(), app.name.clone(), app.enabled))
+            .map(|app| Choice {
+                bundle_id: app.bundle_id.clone(),
+                name: app.name.clone(),
+                tracked: app.enabled,
+                locked: app.locked,
+            })
             .chain(
                 running
                     .filter(|app| !is_known(&app.bundle_id))
-                    .map(|app| (app.bundle_id.clone(), app.name.clone(), false)),
+                    .map(|app| Choice {
+                        bundle_id: app.bundle_id.clone(),
+                        name: app.name.clone(),
+                        tracked: false,
+                        locked: false,
+                    }),
             )
             .collect();
-        choices.sort_by_key(|(_, name, _)| name.to_lowercase());
+        choices.sort_by_key(|choice| choice.name.to_lowercase());
         choices
+    }
+
+    fn app_row(&self, choice: Choice, cx: &App) -> Div {
+        let Choice {
+            bundle_id,
+            name,
+            tracked,
+            locked,
+        } = choice;
+        let id = |column: &str| SharedString::from(format!("{column}-{bundle_id}"));
+        let track = {
+            let (model, bundle_id, name) = (self.model.clone(), bundle_id.clone(), name.clone());
+            move |_: &mut Window, cx: &mut App| {
+                model.update(cx, |model, cx| {
+                    model.set_tracked(bundle_id.clone(), name.clone(), !tracked, cx);
+                });
+            }
+        };
+        let lock = {
+            let (model, bundle_id, name) = (self.model.clone(), bundle_id.clone(), name.clone());
+            move |_: &mut Window, cx: &mut App| {
+                model.update(cx, |model, _| {
+                    model.set_locked(bundle_id.clone(), name.clone(), !locked);
+                });
+            }
+        };
+        let label = |column: &str| format!("{name}: {column}");
+        let cell = || div().flex_none().w(px(CHECK_WIDTH)).flex().justify_center();
+        div()
+            .h(px(cx.skin().shape.row))
+            .flex()
+            .items_center()
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .px(px(10.))
+                    .truncate()
+                    .child(name.clone()),
+            )
+            .child(cell().child(checkbox(id("program"), label("süre"), tracked, cx, track)))
+            .child(
+                cell().children(
+                    can_lock(&bundle_id)
+                        .then(|| checkbox(id("kilit"), label("kilit"), locked, cx, lock)),
+                ),
+            )
     }
 
     pub(super) fn apps_window(&self, cx: &mut Context<Self>) -> AnyElement {
         let skin = cx.skin();
-        let (roles, gap, pad, row_height) = (skin.roles, skin.gap(), skin.pad(), skin.shape.row);
-        let rows: Vec<_> = self
-            .app_choices(cx)
+        let (roles, gap, pad) = (skin.roles, skin.gap(), skin.pad());
+        let choices = self.app_choices(cx);
+        let rows: Vec<_> = choices
             .into_iter()
-            .map(|(bundle_id, name, enabled)| {
-                let model = self.model.clone();
-                let label = SharedString::from(name.clone());
-                let id = SharedString::from(format!("program-{bundle_id}"));
-                let turn = move |_: &mut Window, cx: &mut App| {
-                    model.update(cx, |model, cx| {
-                        model.set_tracked(bundle_id.clone(), name.clone(), !enabled, cx);
-                    });
-                };
-                div()
-                    .h(px(row_height))
-                    .px(px(10.))
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .child(checkbox(id, label.clone(), enabled, cx, turn))
-                    .child(div().min_w_0().truncate().child(label))
-            })
+            .map(|choice| self.app_row(choice, cx))
             .collect();
+        let note = if self.model.read(cx).is_lock_on() {
+            "Odak sürerken kilit eklenir, kaldırılmaz."
+        } else {
+            "Listede olmayan programı aç, sonra bu pencereyi yeniden aç."
+        };
         let shell = cx.entity();
-        child_window("Takip edilen programlar", cx, move |window, cx| {
+        child_window("Programlar", cx, move |window, cx| {
             shell.update(cx, |this, cx| this.close_overlay(window, cx));
         })
         .w(px(440.))
-        .h(px(420.))
+        .h(px(440.))
         .child(
             div()
                 .flex_1()
@@ -409,22 +463,34 @@ impl Shell {
                 .flex()
                 .flex_col()
                 .gap(gap)
-                .child("Yalnızca seçtiklerinin süresi sayılır.")
+                .child("Süre: önde geçen zaman. Kilit: odakta açılmaz.")
                 .child(
                     div()
-                        .id("program-listesi")
                         .flex_1()
                         .min_h_0()
-                        .overflow_y_scroll()
+                        .flex()
+                        .flex_col()
+                        .p(px(2.))
                         .bg(roles.field)
                         .sunken(&roles)
-                        .children(rows),
+                        .child(
+                            div()
+                                .flex_none()
+                                .flex()
+                                .child(list_heading("Program", skin).flex_1())
+                                .child(check_heading("Süre", skin))
+                                .child(check_heading("Kilit", skin)),
+                        )
+                        .child(
+                            div()
+                                .id("program-listesi")
+                                .flex_1()
+                                .min_h_0()
+                                .overflow_y_scroll()
+                                .children(rows),
+                        ),
                 )
-                .child(
-                    div()
-                        .text_color(roles.ink_muted)
-                        .child("Listede olmayan programı aç, sonra bu pencereyi yeniden aç."),
-                )
+                .child(div().text_color(roles.ink_muted).child(note))
                 .child(
                     div().flex().justify_end().child(
                         button("programlar-kapat", "Kapat")
@@ -437,6 +503,14 @@ impl Shell {
         )
         .into_any_element()
     }
+}
+
+/// Onay kutusu sütununun başlığı.
+fn check_heading(label: &'static str, skin: &Skin) -> Div {
+    list_heading(label, skin)
+        .flex_none()
+        .w(px(CHECK_WIDTH))
+        .text_center()
 }
 
 /// Ad, süre ve en uzun süreye oranlı çubuk.

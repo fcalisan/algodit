@@ -1,25 +1,8 @@
-# Sıradaki adım: Aşama 12 (Pencereler)
+# Sıradaki adım: Aşama 13 (Program kilidi)
 
-**Buradan başla:** Aşama 12'nin kodu, denemesi ve README'si 29 Aralık 2026'da bitti (Adım 1-3 ve Adım 4'ün 1-3. maddeleri). Sıradaki iş: [Paketleme](#paketleme-her-yeni-pakette), sonra Fatih'in [paket denemesi](#aşama-12-paket-denemesi-fatih).
+**Buradan başla:** Aşama 13'ün [3 kararını](#aşama-13-3-karar) Fatih 29 Aralık'ta verdi, üçü de önerilen. Kod bitti, arka planda denendi ve GitHub'a gönderildi. Sırada Fatih'in [paket denemesi](#adım-4-kapanış) var.
 
-**Durum (29 Aralık 2026):** Aşama 1-11 paketli ve GitHub'da (`d02ae0b`). Aşama 1-10'un paketini Fatih gördü ve onayladı, **Aşama 11'in paket denemesi bekliyor**. Depo herkese açık: `github.com/fcalisan/algodit`. Göndermeden önce sorulur. Önceki aşamaların kararları ve adımları: Aşama 7 `git show bc11890:next_step.md`, Aşama 8 `git show ada37a1:next_step.md`, Aşama 10 `git show b5b0f49:next_step.md`, Aşama 11 `git show d02ae0b:next_step.md`.
-
-**Aşama 11'den açık kalan: paket denemesi (Fatih, 4 dakika)**
-1. Aktivite → **Programlar**'da seçili iki program kullanılır (A ve B). `Deneme 2dk` işi başlatılır, 1 dakika A'da kalınır.
-2. Tur duraklatılır, B açılır, 30 saniye beklenir. Tur sürdürülür, bitene kadar A'da kalınır.
-3. Doğruysa karnede A 1-2 dakika görünür, B hiç görünmez, sayılar en geç 5 saniyede oturur.
-4. Doğru çıkınca deneme kümesindeki (port 55433) `k11`, `k11_*` ve `paket11` veritabanları silinir. Silme onayı bu şartla verildi; o zamana kadar dururlar.
-5. Aşama 12 önce paketlenirse deneme onun paketinde yapılır.
-
-## Aşama 12 paket denemesi (Fatih)
-
-Sürücüde denenemeyenler, 5 dakika:
-1. İki iş aç. Birinin **Süre** kutusuna yaz, `Enter`'a basmadan öteki pencereye tıkla: yazdığın düzelip kaydedilmeli.
-2. İş penceresini küçült (Dock'a iner), sonra Board'da aynı işe çift tıkla: geri gelmeli.
-3. macOS'un pencere değiştirme kısayoluyla pencereler arasında geç.
-4. Varsa ikinci ekranda bir iş aç: açtığın pencerenin ekranında çıkmalı.
-5. İş penceresinin notunda `⌘C` ve `⌘V` dene.
-6. Birkaç pencere daha aç: her biri öncekinin biraz sağ altında çıkmalı. Sayaç işlerken nota yaz: takılma olmamalı.
+**Durum (29 Aralık 2026):** Aşama 1-12 paketli ve GitHub'da (`876233a`), hepsinin paketini Fatih denedi ve onayladı. Depo herkese açık: `github.com/fcalisan/algodit`. Göndermeden önce sorulur. Önceki aşamaların kararları ve adımları: Aşama 7 `git show bc11890:next_step.md`, Aşama 8 `git show ada37a1:next_step.md`, Aşama 10 `git show b5b0f49:next_step.md`, Aşama 11 `git show d02ae0b:next_step.md`, Aşama 12 `git show 876233a:next_step.md`.
 
 **Aşama 12'de plandan farklı ya da plana ek olanlar**
 - Ortak bir `Overlay` görünümü yapılmadı. İş, fikir ve proje `ItemWindow`'dur (`screens/item/`), ana penceredeki kısa pencereler `Shell`'in `Overlay`'inde kaldı. Ortak olanlar: `SearchBox`, `window_frame::confirm_delete`, `screens/notes.rs`, `on_main_keys`.
@@ -87,7 +70,7 @@ Her aşama çalışan bir programla ve paketle biter. Sıradaki aşamanın ayrı
 
 **Sıra neden böyle**
 - 8-11 Fatih'in seçtiği sıradadır ve başka bir aşamayı beklemez.
-- **12, 13'ten önce:** 13, 15 ve 16 yeni pencereler getirir. Şimdi aynı anda tek pencere açılabiliyor (`Shell.overlay`, `model.show`); önce o değişmezse aynı kod iki kez yazılır.
+- **12, 13'ten önce:** 13, 15 ve 16 yeni pencereler getirir. Aşama 12'den önce aynı anda tek pencere açılabiliyordu; önce o değişmese aynı kod iki kez yazılırdı.
 - **13, 14'ten önce:** program kilidi eklenti istemez. Sebep ve süre penceresi orada kurulur, 14 aynısını siteler için kullanır.
 - **14, 15'ten önce:** ikisi aynı eklentiyi ve aynı bağlantıyı kullanır, bağlantı bir kez kurulur.
 - **17 sonlarda:** Tarla, karne ve kilit sebepleri ona veri biriktirir. Algodit 28 Aralık'ta başladı, erken yapılırsa boş görünür.
@@ -109,105 +92,108 @@ Her aşama çalışan bir programla ve paketle biter. Sıradaki aşamanın ayrı
 | Açılan pencereler büyüyüp küçülsün; sekme gibi ya da birden çok pencere | 12 |
 | Hızlı not; o anki programla ya da projeyle ilişkili | 16 |
 
-## Aşama 12: 4 karar
+## Aşama 13: 3 karar
 
-Claude önerdi, Fatih 29 Aralık'ta onayladı.
-
-| Soru | Seçilen | Artısı | Eksisi |
+| Soru | Karar | Artısı | Eksisi |
 |---|---|---|---|
-| Sekme mi, ayrı pencere mi? | Ayrı pencere | İki iş yan yana, ya da iş notu tarayıcının yanında durur | Çok açılınca ekran dağılır, her biri ayrı kapatılır |
-| Hangileri ayrılır? | İş, fikir ve proje özellikleri | Kasa'nın 5 dakikalık kilidine ve korumalı kopyalamasına dokunulmaz | Kasa kaydı büyüyüp küçülmez |
-| Ana pencere kapanınca ne olur? | Açık kalırlar | Yalnızca bir işin notu ekranda tutulabilir | Ana pencereyi kapatmak ekranı boşaltmaz |
-| **Başla**'ya basınca iş penceresi ne olur? | Açık kalır, ana pencere Odak'a geçer | Not, sayacın yanında durur | Bugün kendisi kapanıyor, artık elle kapatılır |
+| Süre yazılan izin sonraki işe geçer mi? | Geçmez, her iş kilitli başlar | Tek kural; Fatih'in "sonraki iş başlayınca kendiliğinden yeniden kilitlensin" sözüne uyar | İşin sonunda alınan 30 dakikalık izin yarıda biter |
+| Kilit ne zaman açık? | Molada, "bitti mi?" sorusunda ve tur beklerken | Mola gerçekten moladır | Mola bitince **Devam** demeden oyalanılabilir |
+| Duraklatınca ne olur? | Kilit sürer | Duraklatmak, sebep yazmadan geçmenin yolu olmaz | Gerçekten ara verince **Bitir** ya da izin gerekir |
 
-Birinci sorunun öteki yolu sekmedir: ana pencerenin içinde kalır, derli topludur, ama iki işi yan yana göstermez.
+Birinci sorunun önerisi eskiden tersiydi (yazılan süre geçerlidir). Fatih'in cümlesi yeniden okununca değişti.
 
 **Sorulmadan böyle yapılacaklar**
-- Zaten açık olan iş yeniden açılırsa penceresi öne gelir, ikincisi açılmaz.
-- Pencerenin boyutu iş, fikir ve proje için ayrı ayrı hatırlanır, yeri hatırlanmaz: yeni pencere öncekinin biraz sağ altında açılır. Program açılınca eski pencereler geri gelmez.
-- `Esc` ve `⌘W` yalnızca öndeki pencereyi kapatır. `⌘1`-`⌘8`, `⌘N` ve `⌘O` iş penceresindeyken ana pencereyi öne getirir ve orada çalışır.
-- Silme onayı sorulduğu pencerede çıkar. Eski not "ana pencerede kalır" diyordu; iş penceresinde **Sil**'e basınca başka pencereye bakmak gerekirdi.
-- **İşe bağla** araması fikrin kendi penceresinde açılır. Aynı anda tek arama vardır: biri açılınca öteki kapanır.
-- Kasa kaydı, `⌘O` araması, yeni proje ve Aktivite'nin pencereleri bugünkü gibi ana pencerenin içindedir.
+- Kilitli program öne gelince Algodit onu **gizler**, kapatmaz: kaydedilmemiş iş durur. Ardından küçük bir pencere sorar: **Neden açıyorsun?** ve **Ne kadar?** Sebep yazılmadan izin çıkmaz, süre boş bırakılabilir.
+- Süre boşsa izin o iş bitene kadar sürer: aynı işin sonraki turlarında ve iş bırakılıp yeniden başlatılınca da geçerlidir. Süre yazılırsa dolunca program yeniden gizlenir.
+- `Esc` vazgeçer: program gizli kalır, klavye önceki programa döner.
+- **Başla**'ya basınca açık duran kilitli programlar da gizlenir, yoksa editörün yanında görünmeye devam ederlerdi. Kilit bitince kendiliğinden geri açılmazlar.
+- Liste **Aktivite › Programlar**'dadır: her programın yanında **Süre** ve **Kilit** olmak üzere iki kutu. Tek liste vardır, bütün işlerde geçerlidir. Başta hiçbir program kilitli değildir, Algodit listede yoktur.
+- Sebep, süre ve saat veritabanına yazılır; Aşama 17 (İstatistikler) kullanır. Yedekte de şifresiz durur, README söyler.
+- Program kapanıp açılınca izinler unutulur, yeniden sorulur.
+- Odak sürerken listeden kilit kaldırılamaz, yalnızca eklenir; yoksa kutu, sebep yazmadan geçmenin yolu olurdu. (Kod yazılırken eklendi.)
+- Finder kilitlenmez: masaüstünü de o gösterir. (Kod yazılırken eklendi.)
 
-## Aşama 12 için ölçülenler
+## Aşama 13 için ölçülenler
 
-Koda bakıldı, kod değiştirilmedi.
+macOS 27.2'de, penceresi ekran dışında duran küçük bir deneme programıyla:
 
-- **Tek ayrıntı okunuyor:** `Extra.shown`, `Snapshot.detail` ve `Snapshot.idea` birer tanedir. Proje özellikleri de Board'da açık olan projeyi (`Snapshot.board`) gösterir; Board'da başka projeye geçilince içi boş kalırdı.
-- **Bütün pencereler `Shell`'in içinde:** `overlay.rs`, `detail.rs`, `project.rs`, `note_images.rs` ve `ideas.rs`'in pencere kısmı, toplam 2100 satır kadar. İşin çoğu bunları kendi görünümüne taşımaktır.
-- **Kısayollar geneldir** ve ana pencerede çalışır. Hızlı yakalama penceresi onları tek tek yutuyor ve listesinde `ShowFarm` yok: yakalama açıkken `⌘7` arkadaki ana pencerenin sekmesini değiştirir (koddan okundu, denenmedi). İki pencere de ortak bir çözüm kullanır, bu da düzelir.
-- **Yeni migration yok.** Ayarlar anahtar-değer olarak durur, boyutlar oraya yazılır.
-- `square_corners` ana pencereyi zaten kenarlıksız, boyutlanabilir ve küçültülebilir yapıyor; iş penceresi aynısını kullanır. İkinci pencerede de çalıştığı denenmedi.
-- Pencere arkaya geçince kutu bırakılmış sayılır (`gpui` 0.3.0, `window.rs`). Arka plan sürücüsünde bu olmaz.
-- Sürücü birden çok pencereyi `windows` ve `target` komutlarıyla sürer. Aynı adlı iki pencere numarasıyla seçilir.
-- Sayaç işlerken model her saniye haber verir, açık her pencere yeniden çizilir. Her değişiklikte açık her işin ayrıntısı da yeniden okunur.
+- **Gizleme çalışıyor ve izin istemiyor.** `NSRunningApplication.hide()` programı 13 ms'de gizledi, `unhide()` 14 ms'de geri getirdi. Öndeki program değişmedi.
+- **İkisi de başarılı olduğu hâlde `false` döndürüyor.** Dönen değere bakılmaz, `isHidden` sorulur.
+- **Öne gelen program yakalanıyor:** haber geldikten 60-72 ms sonra program gizliydi.
+- **Gizlenince önceki program kendiliğinden öne gelmiyor**, başka bir program geliyor. Önceki programı `activate()` 12 ms'de getirdi; bu yüzden kilitli olmayan son program akılda tutulur ve gizledikten sonra öne getirilir.
+- **Sebep penceresi klavyeyi alabiliyor:** `NSPanel` (`nonactivatingPanel`) açıkken önceki program önde kaldı, kapanınca da önde kaldı.
+- **İzin çıkınca program açılabiliyor:** `unhide()` ve `activate()` 8-9 ms'de öne getirdi.
+- **Açılmakta olan program gizlenemiyor**, açıldığı haberi gelince gizleniyor; kod iki haberi de dinler.
+- **Denenmedi:** aynı çağrılar Algodit uzun süre arkadayken (0,5 saniyede olmazsa `open -b` ile açılır), tam ekran programı gizlemek ve sebep penceresinin gerçek kullanımda klavyeyi alması. Üçünü Fatih pakette dener.
+- **Gizli programa tıklayınca** macOS önce "gösterildi" der. Program o anda gizlendiği için "öne geldi" haberi hiç gelmeyebilir; bu yüzden soru iki haberden de sorulur. Sebep penceresi, önceki program öne geldikten sonra açılır (en çok 0,5 saniye beklenir).
 
-**Süre:** Adım 1 için 5-10 dakika Claude çalışması. Gerisi için ilk tahmin 35-55 dakika, Adım 1'den sonra kesinleşir. Karşılaştırma: Aşama 8'in kodu 27, Aşama 9'unki 18 dakika sürdü; ikisinde de bu kadar kod taşınmadı.
+Koddan okunanlar:
+
+- Öndeki programa bugün 5 saniyede bir bakılıyor (`LOOK_EVERY`); kilit için yavaştır, macOS'un haberi dinlenir.
+- Kilit yalnızca `Phase::Focus` ve `Phase::Paused`'dadır. Evreyi değiştiren her yol `update_ticker`'dan geçer.
+- `⌃⌥F` penceresi (`Capture`) Algodit'i öne getirmeden klavyeyi alıyor; sebep penceresi aynısını kullanır.
+- Süre kutusu `parse_estimate` ile okunur: `15dk`, `1 sa`.
+- `tracked_apps` satırı takip kapalıyken silinebiliyor (`db::activity::delete`); kilitli programın satırı kalmalıdır.
+
+**Süre:** 25-40 dakika Claude çalışması; ilk tahmindir, Adım 1'den sonra kesinleşir.
 
 | Adım | Sonunda ne çalışır | Süre |
 |---|---|---|
-| 1. Pencere denemesi | Tek iş gerçek bir pencerede açılır | 5-10 dk |
-| 2. Ayırma | Görünüş aynı; birden çok ayrıntı birlikte okunur | 15-20 dk |
-| 3. Pencereler | İş, fikir ve proje kendi penceresinde, birkaçı birlikte | 12-20 dk |
-| 4. Kapanış | README, ekran görüntüleri, paket | 8-15 dk |
+| 1. Kalan denemeler | Öne gelen program yakalanır, izinle geri açılır | 5-8 dk |
+| 2. Kural ve liste | Kilitli programlar seçilir, kural testlidir | 7-12 dk |
+| 3. Kilit | Program gizlenir, sebep penceresi açılır | 8-12 dk |
+| 4. Kapanış | README, ekran görüntüleri, paket | 5-8 dk |
 
-## Adım 1: Pencere denemesi (bitti)
+## Adım 1: Kalan denemeler (bitti)
 
-En küçük hâliyle bir iş ikinci bir pencerede açılır. Kod atılabilir.
+Sonuçlar [ölçülenlerde](#aşama-13-için-ölçülenler). Deneme programı iki kez Fatih'e haber verilmeden öne geldi; bundan sonra **başlamadan önce sorulur**.
 
-- Büyütme, küçültme, kenardan boyutlandırma, Dock'a inip geri gelme.
-- Açılan listeler (`dropdown`) küçük pencerede kesiliyor mu?
-- İki pencere açıkken klavye doğru pencereye gidiyor mu?
-- macOS'un pencereler arası geçiş kısayolu yalnızca Fatih'in elle denemesiyle kesinleşir.
+## Adım 2: Kural ve liste (bitti)
 
-Çalışmayan bir şey çıkarsa burada durulur ve Fatih'e sorulur; öteki yol sekmedir.
+- `crates/core/src/lock.rs`: kilitli programlar, izinler ve evreden "gizlensin mi?" sonucunu veren saf hesap. Testleri: süresi dolan izin, süresiz izin, yeni iş, mola, duraklatma.
+- `0010_kilit.sql`: `tracked_apps`'a `locked` sütunu; `unlocks` tablosu (program, iş, sebep, başlangıç, süre).
+- **Aktivite › Programlar** penceresine ikinci kutu.
 
-## Adım 2: Ayırma (bitti)
+## Adım 3: Kilit (bitti)
 
-- `Overlay` ve pencere çizimleri `Shell`'den çıkıp kendi görünümü (`Entity`) olur. Ana pencere kısa pencereler ve Kasa için aynı türü içinde taşır, iş penceresi onu tek başına taşır.
-- `Change::Show` tek ayrıntı yerine açık olanların listesini alır, `Snapshot` hepsini getirir. Proje özellikleri Board'dan bağımsız okunur.
-- `Model::held` tek yazı tutar; iki işin **Tekrar** kutusu birbirinin yazdığını silmesin diye kutunun anahtarıyla tutulur.
-- Bu adımın sonunda program bugünkü gibi görünür ve davranır. Üç temanın görüntüleri öncekilerle karşılaştırılır.
-
-## Adım 3: Pencereler (bitti)
-
-- `platform/window.rs`: açık pencerelerin listesi; aynı iş için öne getirme, yeni pencereyi kaydırarak açma, en küçük boyut.
-- Başlık çubuğu ana pencereninkiyle aynıdır (küçült, büyüt, kapat, sürükle), yalnızca ad işin adıdır.
-- Kapanırken yazılmakta olan her şey kaydedilir: kapatma düğmesi, `Esc`, `⌘W` ve programdan çıkış aynı yoldan geçer.
+- `platform/locker.rs`: öne gelen programı dinleme, gizleme, geri açma. `model/lock.rs`: evreye, listeye ve izinlere göre kilidi kurma.
+- **Sürücüde** yalnızca kimliği `com.algodit.deneme.` ile başlayan programa dokunulur ve hiçbir şey öne getirilmez; soru, gizli deneme programı gösterilerek denenir. Önceki programa dönüş sürücüde denenemez.
+- `screens/unlock.rs`: sebep ve süre penceresi. Aşama 14 aynısını siteler için kullanacak, bu yüzden "program" yerine bir ad ve kimlik alır.
+- Odak sekmesinde süren izinler görünür: program adı ve kalan süre.
 
 **Tuzaklar**
-- **Başka yerde silinen ya da işe çevrilen:** iş, fikir ya da projesi silinince penceresi kapanır. "Henüz okunmadı" ile "silindi" ayrılmalıdır, yoksa pencere açılırken kapanır.
-- **Tema değişimi:** not editörünün renkleri yalnızca açılırken veriliyor. Bugün Ayarlar'a geçince pencere kapandığı için görünmüyor; açık kalınca eski renkte kalır. `EditorView::set_theme` çağrılır.
-- **"İş bitti mi?"** iş penceresinin arkasında kalabilir. Bildirim gelir, ana pencere kendiliğinden öne atlamaz: yazı yazarken klavyeyi alırdı.
-- **Ana pencere kapanınca** Kasa kilitlenir (`on_window_closed`). Öteki pencereler kapanınca kilitlenmez.
-- **Süren iş** penceresinden de silinemez; **Başla** başka iş sürerken kapalıdır.
+- `tracked_apps.enabled` başta `true`: yalnızca kilit seçilince `false` yazılmalı, yoksa süre sayımı kendiliğinden başlar. Her kutu yalnızca kendi sütununu değiştirir.
+- Kilit, takibi açık programlara bakan sayaca bağlanmaz; o yalnızca **Süre** seçiliyken çalışır.
+- Tura her girişte uygulanır: **Başla**, moladan dönüş, **Devam et**, **Molayı atla**.
+- İznin süresi kendi saatini ister: `update_ticker` duraklatınca durur, kilit ise sürer.
+- **Gerçek programlar denemede gizlenmesin:** deneme veritabanında yalnızca deneme programı kilitlenir.
+- Aynı program art arda öne gelirse ikinci pencere açılmaz, açık olan öne gelir.
+- Pencere açıkken tur biterse ya da mola başlarsa pencere kapanır.
+- Süresi dolan izin programı arkadayken de gizler; öndeyse yeniden sorulur.
+- Gizlenmeyen program sonsuz döngüye sokmaz: bir kez denenir, sonra yalnızca sorulur.
 
-## Adım 4: Kapanış (paket kaldı)
+## Adım 4: Kapanış
 
-1. README: pencereler, kısayol tablosu, yol haritasında işaret. `detay.png` yenilenir, yan yana duran pencereler için bir görüntü eklenir.
-2. `cargo fmt --all --check`, `cargo clippy --workspace --all-targets`, `cargo test --workspace`.
-3. On iş penceresi açıkken, sayaç işlerken kare başına işlemci süresi ölçülür. Sınır 16,7 ms.
-4. [Paketleme](#paketleme-her-yeni-pakette).
+1. README, ekran görüntüsü, fmt, clippy ve testler: bitti.
+2. `0010`, Aşama 12 öncesi yedeğin kopyasında (`a13_gercek`) programın kendisiyle denendi: eski satırların hepsi aynı. Bitti.
+3. Commit ve [paketleme](#paketleme-her-yeni-pakette): Fatih 29 Aralık'ta onayladı.
+4. Fatih pakette dener:
+   - Bir programı kilitle, **Başla**, Dock'tan o programa tıkla: gizlenmeli, soru gelmeli, yazdıkların kutuya gitmeli.
+   - `Esc`: klavye önceki programa dönmeli.
+   - Sebep ve `1dk` yaz: program öne gelmeli, 1 dakika sonra gizlenmeli.
+   - Bir de şunlar: programı kapatıp Spotlight'tan aç; program tam ekranken dene; 10 dakika başka programda çalıştıktan sonra dene.
 
-**Fatih'in elle deneyecekleri** (sürücüde olmaz): kutuya yazıp başka pencereye tıklayınca kaydediliyor mu, macOS kısayoluyla pencere değiştirme, iki ekranda açılma, `⌘C` ve `⌘V`.
+**Tamam sayılır:** odakta kilitli programa tıklayınca program gizlenir ve sebep sorulur; `Esc` ile gizli kalır; `15dk` yazınca açılır, süre dolunca yeniden gizlenir; süresiz izin iş bitene kadar sürer; sonraki iş kilitli başlar; seçilmeyen programlara hiç dokunulmaz.
 
-**Tamam sayılır:** iki iş ve bir fikir yan yana açık durur, üçüne de yazılan kaydedilir; biri büyütülüp küçültülür ve program yeniden açılınca boyutu aynıdır; açık işi Board'dan silince penceresi kapanır; açık pencere varken tema değişince not yeni renge geçer; üç temada en küçük boyutta taşma olmaz.
+## Aşama 13'te yapılmayacaklar
 
-## Aşama 12'de yapılmayacaklar
-
-- Sekmeler, pencerelerin yerini hatırlamak, program açılınca pencereleri geri getirmek, pencere listesi menüsü, Kasa kaydını ayrı pencerede açmak.
+- Siteler (Aşama 14), projeye ya da işe göre ayrı liste, programı kapatmak, açılmasını önceden engellemek, saatli kilit, süre dolmadan uyarı.
 
 ---
 
 ## Sonraki aşamalar: bilinenler ve sorulacaklar
 
 Sorular o aşamaya gelince sorulur, şimdi yanıt gerekmez.
-
-**13. Program kilidi.**
-- Bildiğimiz kadarıyla macOS, başka bir programın açılmasını önceden engellemek için Apple'dan özel izin ister (denenmedi). Bu yüzden Algodit kilitli program öne gelince onu **gizler**, kapatmaz: kaydedilmemiş iş kaybolmaz ama program bir an görünebilir. İlk iş bunu denemektir.
-- Süre yazılmazsa izin o iş boyunca sürer, sonraki iş başlayınca kendiliğinden kilitlenir. Süre yazılırsa süresi dolunca kilitlenir.
-- Sorulacak: süreli izin sonraki işe sarkabilir mi (öneri: evet, yazılan süre geçerlidir), molada kilit açık mı (öneri: açık), duraklatınca kilit sürsün mü (öneri: sürsün, yoksa duraklatmak sebep yazmadan geçmenin yolu olur).
 
 **14. Tarayıcı eklentisi ve site kilidi.**
 - **İlk iş bağlantı denemesi:** Chrome'un belgelediği yol `native messaging`'dir, önce o denenir. Süre bu denemeden sonra yazılır.
@@ -242,6 +228,6 @@ Sorular o aşamaya gelince sorulur, şimdi yanıt gerekmez.
 - **Gerçek veritabanı:** yeni migration varsa yedeğin kopyasında programın kendisiyle denenir, tablo özetleri karşılaştırılır, Fatih'e haber verilir. Program o sırada kendi Aktivite kaydını yazar: `activity_spans`'ta deneme saatinde başlayan yeni satır beklenir, eski satırlar aynı kalmalıdır.
 - **Deneme** yalnızca geçici veritabanı ve geçici `HOME` ile yapılır. Fatih'in gerçek pencere başlıkları ve adresleri ekrana ya da dosyaya yazdırılmaz.
 - Sürücüde `⌘C`, `⌘X`, `⌘V`, **Kopyala** düğmesi ve `foreground on` kullanılmaz: Fatih'in panosuna ve ekranına dokunur.
-- **Yayımlanan migration değiştirilmez** (0001-0009). 0001-0008 gerçek veridedir; 0009 pakettedir, Fatih yeni paketi ilk açtığında uygulanır. `sqlx` sağlama toplamına bakar ve program açılmaz. Düzeltme yeni dosyayla yapılır.
+- **Yayımlanan migration değiştirilmez** (0001-0009). Hepsi gerçek veridedir; 0010 yeni paketle uygulanır. `sqlx` sağlama toplamına bakar ve program açılmaz. Düzeltme yeni dosyayla yapılır.
 - Commit, push, silme ve imza kimliği için önce sorulur. Commit mesajı Türkçe, Claude satırı yok.
 - Test yalnızca saf hesaplara yazılır. Ekran kodu ham renk kullanmaz (`theme::Roles`).

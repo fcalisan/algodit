@@ -33,7 +33,7 @@
 ## Ne yapar
 
 1. **İş eklersin.** `Rapor yaz 40dk` yazınca süreyi kendisi ayıklar. Ritim de yazabilirsin: `Rapor yaz 60dk 25-5`.
-2. **Odaklanırsın.** Her kare bir dakikadır, geçen dakika açılır.
+2. **Odaklanırsın.** Her kare bir dakikadır, geçen dakika açılır. Seçtiğin programlar bu sırada [kilitlidir](#program-kilidi).
 3. **Süre dolunca sorar:** iş bitti mi? Bitmediyse ek süre yazarsın.
 4. **Mola verirsin.** Molayı uzatabilir, kısaltabilir ya da atlayabilirsin. Molada [Odak karnesi](#odak-karnesi) turun hangi programlarda geçtiğini gösterir.
 5. **Puan toplarsın.** Bir odak dakikası bir puandır. Günlük hedef bir başaktır, puan geldikçe taneleri dolar. Geçmiş günlerin başakları [Tarla](#tarla)'da durur.
@@ -61,6 +61,21 @@ Tur bitince **Odak** sekmesinde dakika alanının yerine karne gelir: o turun s�
 - Programa tıklayınca editörde proje ve dil, Chrome ve Brave'de site görünür.
 - Karne sonraki tur başlayana ya da gün dönene kadar durur, iş bitse de. 1 dakikadan kısa turun karnesi olmaz.
 - Karne ayrıca saklanmaz, Aktivite kayıtlarından hesaplanır. Programın kayıtlarını silersen süresi **Sayılmayan**'a geçer.
+
+### Program kilidi
+
+Odak sürerken dikkatini dağıtan programlar açılmaz. **Aktivite › Programlar**'da **Kilit** kutusunu işaretle; başta hiçbir program kilitli değildir.
+
+![Kilitli programın neden ve ne kadar açılacağını soran pencere](assets/screenshots/kilit.png)
+
+- Kilitli program öne gelince gizlenir ve küçük bir pencere **neden** ve **ne kadar** diye sorar. Sebep yazmadan açılmaz; `Esc` vazgeçer.
+- **Süre yazarsan** (`15dk`, `1 sa`) dolunca program yeniden gizlenir. **Boş bırakırsan** iş bitene kadar açık kalır. İki durumda da sonraki iş kilitli başlar.
+- Molada, "bitti mi?" sorusunda ve sıradaki turu beklerken kilit açıktır. Turu duraklatınca sürer.
+- **Program kapatılmaz, yalnızca gizlenir:** kaydetmediğin iş durur. Bir an görünüp kaybolabilir. Kilit bitince kendiliğinden geri gelmez, Dock'tan açarsın.
+- **Başla**'ya basınca açık duran kilitli programlar da gizlenir. Yarım kalan tur varken Algodit'i açınca da böyledir.
+- Odak sürerken listeye kilit eklenir, listeden kilit kaldırılmaz.
+- Kaç programın kilitli, hangisinin ne kadar açık olduğu Odak sekmesinin altında yazar. Algodit'ten çıkınca kilit de izinler de biter.
+- Finder ve Algodit kilitlenmez. Kilit macOS'tan izin istemez.
 
 ### Bugün ve bütün işler
 
@@ -228,13 +243,13 @@ Parola ve kurtarma kodu:
 
 ### Aktivite
 
-**Aktivite** sekmesi, seçtiğin programlarda ne kadar süre geçtiğini gösterir. Bugünle açılır; **Önceki** ve **Sonraki** başka güne, **Son 7 gün** bugün dahil haftanın toplamına geçer. Başta hiçbir program seçili değildir: **Programlar** düğmesiyle süresi sayılacakları işaretle.
+**Aktivite** sekmesi, seçtiğin programlarda ne kadar süre geçtiğini gösterir. Bugünle açılır; **Önceki** ve **Sonraki** başka güne, **Son 7 gün** bugün dahil haftanın toplamına geçer. Başta hiçbir program seçili değildir: **Programlar** düğmesine basıp süresi sayılacakların **Süre** kutusunu işaretle. Yandaki **Kilit** kutusu [Program kilidi](#program-kilidi) içindir.
 
 - Yalnızca öndeki program sayılır. 5 saniyede bir bakılır, bu yüzden birkaç saniyelik geçişler gözden kaçabilir.
 - 5 dakika tuşa ya da fareye dokunmazsan süre durur ve son dokunuşuna geri alınır. Video izlerken de böyledir. Bilgisayar uyurken süre işlemez.
 - Algodit açık olduğu sürece sayar, penceresi kapalıyken de.
-- Takibi durdurmak için programın işaretini kaldır. Eski kayıtları durur.
-- Kayıtları silmek için listede programa tıkla, sonra **Kayıtları sil**'e bas. Programın bütün günlerdeki kayıtları silinir ve geri getirilemez. Takibi kapalıysa adı da silinir.
+- Takibi durdurmak için programın **Süre** işaretini kaldır. Eski kayıtları durur.
+- Kayıtları silmek için listede programa tıkla, sonra **Kayıtları sil**'e bas. Programın bütün günlerdeki kayıtları silinir ve geri getirilemez. Süresi sayılmıyor ve kilitli değilse adı ve kilit sebepleri de silinir.
 - Aktivite puan kazandırmaz; puan yalnızca odak süresinden gelir.
 
 **Editörlerde proje ve dil:** öndeki editörün pencere başlığından okunur, programa tıklayınca görünür. macOS bunun için **Erişilebilirlik** izni ister; ilk editörü seçince sorar. İzin vermezsen yalnızca süre sayılır.
@@ -253,7 +268,7 @@ Parola ve kurtarma kodu:
 - Kapalı tarayıcı için izin sorulamaz. Tarayıcıyı biraz kullan, sonra Aktivite sekmesinde çıkan **İzin ver**'e bas. Yeni paketten sonra izin düşerse de aynısını yap.
 - Geri almak için Sistem Ayarları → Gizlilik ve Güvenlik → Otomasyon'da Algodit'in altındaki tarayıcıyı kapat.
 
-**Ne kaydedilir:** seçtiğin programın adı, kimliği ve hangi saatler arasında önde olduğu; editörlerde bir de proje klasörünün ve dilin adı, Chrome ve Brave'de site adı. Odak turlarının hangi saatler arasında sürdüğü de yazılır. Seçmediğin programların adı hiçbir yere yazılmaz. Yazdıkların ve ekran görüntüsü alınmaz, editör dışındaki programların pencere başlığı okunmaz. Bu kayıtlar veritabanında ve yedekte **şifresiz** durur.
+**Ne kaydedilir:** seçtiğin programın adı, kimliği ve hangi saatler arasında önde olduğu; editörlerde bir de proje klasörünün ve dilin adı, Chrome ve Brave'de site adı. Odak turlarının hangi saatler arasında sürdüğü, kilitli programı ne zaman, neden ve ne kadar açtığın da yazılır. Seçmediğin programların adı hiçbir yere yazılmaz. Yazdıkların ve ekran görüntüsü alınmaz, editör dışındaki programların pencere başlığı okunmaz. Bu kayıtlar veritabanında ve yedekte **şifresiz** durur.
 
 ### Yedek
 
@@ -337,7 +352,7 @@ themes/        Tema dosyaları: ham renkler ve görevleri.
 Yeni tema için `themes/` altına bir JSON eklenir ve `crates/app/src/theme/mod.rs` içindeki `FILES` listesine yazılır; Ayarlar'da kendiliğinden görünür. Dosyadaki `style`, kenarların ve başlık çubuğunun biçimini seçer; bu çizimler `crates/app/src/components/` içindedir.
 
 ```bash
-cargo test --workspace          # sayaç, mola, puan, görev, gün, tekrar, tarla, karne, şifreleme, aktivite, editör başlığı, site adı, metin ayıklama, not biçimleri ve pencere yeri
+cargo test --workspace          # sayaç, mola, puan, görev, gün, tekrar, tarla, karne, program kilidi, şifreleme, aktivite, editör başlığı, site adı, metin ayıklama, not biçimleri ve pencere yeri
 cargo clippy --workspace
 ```
 
@@ -360,6 +375,7 @@ GPUI_KIT_DRIVER=stdin cargo run -p algodit --features driver < akis.txt
 - [x] **Tarla:** her gün bir başak, geçmiş günler durur
 - [x] **Odak karnesi:** tur boyunca hangi programda ne kadar süre geçtiği
 - [x] **Pencereler:** iş, fikir ve proje kendi penceresinde; büyür, küçülür, birkaçı birlikte durur
+- [x] **Program kilidi:** odakta seçilen programlar sebepsiz açılmaz
 
 Temalar:
 
@@ -368,7 +384,6 @@ Temalar:
 
 Sırada:
 
-- [ ] **Program kilidi:** odakta seçilen programlar sebepsiz açılmaz
 - [ ] **Tarayıcı eklentisi:** odakta site kilidi
 - [ ] **Sayfa ve görsel kaydetme:** eklentiden işe ve projeye
 - [ ] **Hızlı notlar:** öndeki programla ve projeyle ilişkili

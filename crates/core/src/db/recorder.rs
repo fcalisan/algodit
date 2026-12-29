@@ -94,6 +94,19 @@ pub enum Change {
         name: String,
         enabled: bool,
     },
+    /// Program odak sürerken kilitli mi?
+    SetLocked {
+        bundle_id: String,
+        name: String,
+        locked: bool,
+    },
+    /// Kilitli program sebep yazılarak açıldı. `planned` boşsa iş bitene kadardır.
+    Unlock {
+        app_id: i64,
+        task_id: i64,
+        reason: String,
+        planned: Option<Duration>,
+    },
     /// Programın bütün sürelerini siler.
     DeleteActivity(i64),
 }
@@ -253,6 +266,17 @@ impl Recorder {
                 name,
                 enabled,
             } => activity::set_tracked(pool, bundle_id, name, *enabled).await,
+            Change::SetLocked {
+                bundle_id,
+                name,
+                locked,
+            } => activity::set_locked(pool, bundle_id, name, *locked).await,
+            Change::Unlock {
+                app_id,
+                task_id,
+                reason,
+                planned,
+            } => activity::unlock(pool, *app_id, *task_id, reason, *planned).await,
             Change::DeleteActivity(app) => activity::delete(pool, *app).await,
             Change::SaveSession { .. }
             | Change::FinishSession { .. }

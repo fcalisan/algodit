@@ -103,7 +103,9 @@ impl Shell {
             Phase::Idle => "Sayaç boşta".to_owned(),
         };
         let points = scoring::points(focus.planned(), rate);
-        vec![first.into(), format!("Bu tur {points} puan").into()]
+        let mut cells = vec![first.into(), format!("Bu tur {points} puan").into()];
+        cells.extend(lock_status(model));
+        cells
     }
 
     /// Mayın Tarlası gövdesi: üstte göstergeler, altta dakika alanı.
@@ -324,4 +326,23 @@ impl Shell {
             )
             .into_any_element()
     }
+}
+
+/// Süren izinler, yoksa kaç programın kilitli olduğu.
+fn lock_status(model: &Model) -> Option<SharedString> {
+    let locked = model.locked_apps().count();
+    if locked == 0 || !model.is_lock_on() {
+        return None;
+    }
+    let open: Vec<_> = model
+        .permits()
+        .map(|(app, left)| match left {
+            Some(_) => format!("{} {}", app.name, format_estimate(left)),
+            None => format!("{} iş bitene kadar", app.name),
+        })
+        .collect();
+    Some(match open.is_empty() {
+        true => format!("{locked} program kilitli").into(),
+        false => format!("Açık: {}", open.join(", ")).into(),
+    })
 }
