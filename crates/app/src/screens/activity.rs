@@ -161,6 +161,10 @@ impl Shell {
                     },
                 )),
             )
+            .child(
+                button("aktivite-siteler", "Siteler")
+                    .on_click(cx.listener(|this, _, window, cx| this.open_sites(window, cx))),
+            )
     }
 
     fn app_times(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {

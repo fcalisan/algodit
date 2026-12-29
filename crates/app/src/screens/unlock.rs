@@ -7,7 +7,7 @@ use gpui_kit::{
     div, px,
 };
 
-use algodit_core::task::parse_estimate;
+use algodit_core::lock::{Missing, read_request};
 
 use super::{CloseOverlay, CloseWindow, ShowDetail, on_main_keys};
 use crate::{
@@ -72,18 +72,20 @@ impl Unlock {
     }
 
     fn unlock(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let reason = self.reason.read(cx).value().trim().to_owned();
-        let length = parse_estimate(&self.length.read(cx).value());
-        let (problem, input) = match length {
-            _ if reason.is_empty() => ("Önce neden açtığını yaz.", &self.reason),
-            None => ("Süre anlaşılmadı. Örnek: 15dk, 1 sa.", &self.length),
-            Some(length) => {
+        let request = read_request(&self.reason.read(cx).value(), &self.length.read(cx).value());
+        let missing = match request {
+            Ok((reason, length)) => {
                 return self
                     .model
                     .update(cx, |model, cx| model.unlock(reason, length, cx));
             }
+            Err(missing) => missing,
         };
-        self.problem = Some(problem);
+        let input = match missing {
+            Missing::Reason => &self.reason,
+            Missing::Length => &self.length,
+        };
+        self.problem = Some(missing.message());
         input.update(cx, |input, cx| input.focus(window, cx));
         cx.notify();
     }

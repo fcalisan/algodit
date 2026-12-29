@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Algodit",
+  "description": "Odak sürerken kilitli siteleri kapalı tutar.",
+  "version": "1.0",
+  "version_name": "BUILD",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxB5CkOUpQrABkkKBWcGesl6xRDQqJAYUZ6EMTVcCDRjRVT3W8XwbbQ6KovE5fcXEuilVA9OnsAoULgO2btbGazEyYX71HwHv05DxqT+wkEFaiEM6k/s25y2zTG26QQvxnUhtiQpwXQUMet/NoxIVW6BaMzORG8PbHMl8qVct76D0qwa2+dukkazpWHIg2bB12k2kZPl0I02whe+QXL13UeYKUVxbLik2Rg3PTCpuAVax5mZf4ZR6PxA4+0EFZwXxinYjNKR7lWScXsfdw93WLmbeccl6k7mMGtwUDciP8013UGPMkcupJICAqvSufUQg7qijEGyVgW4jIn4St/oabQIDAQAB",
+  "minimum_chrome_version": "120",
+  "permissions": ["nativeMessaging", "declarativeNetRequest", "tabs"],
+  "incognito": "split",
+  "background": { "service_worker": "background.js" }
+}

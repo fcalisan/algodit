@@ -14,6 +14,7 @@ mod records;
 mod report;
 mod search;
 mod settings;
+mod sites;
 mod today;
 mod unlock;
 mod vault;

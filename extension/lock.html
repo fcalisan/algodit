@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Kilitli</title>
+    <link rel="stylesheet" href="lock.css" />
+    <script type="module" src="lock.js"></script>
+  </head>
+  <body hidden>
+    <main>
+      <h1>Site kilidi</h1>
+      <form autocomplete="off">
+        <p id="site"></p>
+        <label>Neden açıyorsun? <input id="reason" autofocus /></label>
+        <label>Ne kadar? <input id="length" placeholder="15dk" /></label>
+        <p id="note" role="status"></p>
+        <footer>
+          <button type="button" id="close">Sekmeyi kapat</button>
+          <button id="open">Aç</button>
+        </footer>
+      </form>
+    </main>
+  </body>
+</html>

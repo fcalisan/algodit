@@ -130,6 +130,8 @@ pub struct Skin {
     pub roles: Roles,
     /// Kategori renkleri; adları `TAG_NAMES` ile aynı sıradadır.
     pub tags: [Rgba; TAG_NAMES.len()],
+    /// Aynı renkler ve yazı tipi, tarayıcıdaki kilit sayfası için.
+    pub page: serde_json::Value,
 }
 
 /// Etiket renklerinin ekran okuyucudaki adları.
@@ -175,6 +177,13 @@ impl Skin {
             .into_iter()
             .map(|(role, name)| (role, color(name)))
             .collect();
+        let mut values = roles.clone();
+        values.extend([
+            ("font".to_owned(), file.font.family.as_ref().into()),
+            ("strong".to_owned(), file.font.strong.as_ref().into()),
+            ("size".to_owned(), format!("{}px", file.font.size).into()),
+        ]);
+        let page = serde_json::json!({ "style": file.style, "values": values });
         roles.insert("style".to_owned(), file.style.into());
         let tags: Vec<_> = file.tags.into_iter().map(color).collect();
         Ok(Self {
@@ -184,6 +193,7 @@ impl Skin {
             shape: file.shape,
             roles: serde_json::from_value(roles.into())?,
             tags: serde_json::from_value(tags.into())?,
+            page,
         })
     }
 

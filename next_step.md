@@ -1,8 +1,22 @@
-# Sıradaki adım: Aşama 13 (Program kilidi)
+# Sıradaki adım: Aşama 14 (Tarayıcı eklentisi ve site kilidi)
 
-**Buradan başla:** Aşama 13'ün [3 kararını](#aşama-13-3-karar) Fatih 29 Aralık'ta verdi, üçü de önerilen. Kod bitti, arka planda denendi ve GitHub'a gönderildi. Sırada Fatih'in [paket denemesi](#adım-4-kapanış) var.
+**Buradan başla:** Aşama 14'ün kodu, README'si ve denemeleri bitti; commit, gönderme ve paket Fatih'in iznini bekliyor ([Kapanış](#aşama-14-kapanış)).
 
-**Durum (29 Aralık 2026):** Aşama 1-12 paketli ve GitHub'da (`876233a`), hepsinin paketini Fatih denedi ve onayladı. Depo herkese açık: `github.com/fcalisan/algodit`. Göndermeden önce sorulur. Önceki aşamaların kararları ve adımları: Aşama 7 `git show bc11890:next_step.md`, Aşama 8 `git show ada37a1:next_step.md`, Aşama 10 `git show b5b0f49:next_step.md`, Aşama 11 `git show d02ae0b:next_step.md`, Aşama 12 `git show 876233a:next_step.md`.
+**Durum (29 Aralık 2026):** Aşama 1-13 paketli ve GitHub'da (`7dc0486`). 1-12'nin paketini Fatih denedi ve onayladı, [13'ün paket denemesi bekliyor](#bekleyen-aşama-13-paket-denemesi). Depo herkese açık: `github.com/fcalisan/algodit`. Göndermeden önce sorulur. Önceki aşamaların kararları ve adımları: Aşama 7 `git show bc11890:next_step.md`, Aşama 8 `git show ada37a1:next_step.md`, Aşama 10 `git show b5b0f49:next_step.md`, Aşama 11 `git show d02ae0b:next_step.md`, Aşama 12 `git show 876233a:next_step.md`, Aşama 13 `git show 7dc0486:next_step.md`.
+
+## Bekleyen: Aşama 13 paket denemesi
+
+Fatih 29 Aralık'ta "sonra yapacağız" dedi. Paket hazır, `0010` gerçek veritabanına ilk açılışta uygulanır.
+
+1. **Aktivite › Programlar**'da bir programı kilitle, bir iş başlat, Dock'tan o programa tıkla: gizlenmeli, soru gelmeli, yazdıkların kutuya gitmeli.
+2. `Esc`: klavye önceki programa dönmeli.
+3. Sebep ve `1dk` yaz: program öne gelmeli, 1 dakika sonra gizlenip yeniden sormalı.
+4. Program tam ekranken ve kapalıyken Spotlight'tan açarak 1. adımı tekrarla.
+5. 10 dakika başka programda çalıştıktan sonra bir daha dene.
+
+Onaylayınca `a13_gercek2` deneme veritabanının silinmesi sorulur.
+
+**Aşama 13'te plana ek olanlar:** odak sürerken listeden kilit kaldırılamaz, yalnızca eklenir. Finder ve Algodit kilitlenmez. Kilitli program kapatılıp yarım saniyede yeniden açılırsa arkada açılsa da soru gelir; zararsız, düzeltilmedi.
 
 **Aşama 12'de plandan farklı ya da plana ek olanlar**
 - Ortak bir `Overlay` görünümü yapılmadı. İş, fikir ve proje `ItemWindow`'dur (`screens/item/`), ana penceredeki kısa pencereler `Shell`'in `Overlay`'inde kaldı. Ortak olanlar: `SearchBox`, `window_frame::confirm_delete`, `screens/notes.rs`, `on_main_keys`.
@@ -92,114 +106,71 @@ Her aşama çalışan bir programla ve paketle biter. Sıradaki aşamanın ayrı
 | Açılan pencereler büyüyüp küçülsün; sekme gibi ya da birden çok pencere | 12 |
 | Hızlı not; o anki programla ya da projeyle ilişkili | 16 |
 
-## Aşama 13: 3 karar
+## Aşama 14: 3 karar
 
 | Soru | Karar | Artısı | Eksisi |
 |---|---|---|---|
-| Süre yazılan izin sonraki işe geçer mi? | Geçmez, her iş kilitli başlar | Tek kural; Fatih'in "sonraki iş başlayınca kendiliğinden yeniden kilitlensin" sözüne uyar | İşin sonunda alınan 30 dakikalık izin yarıda biter |
-| Kilit ne zaman açık? | Molada, "bitti mi?" sorusunda ve tur beklerken | Mola gerçekten moladır | Mola bitince **Devam** demeden oyalanılabilir |
-| Duraklatınca ne olur? | Kilit sürer | Duraklatmak, sebep yazmadan geçmenin yolu olmaz | Gerçekten ara verince **Bitir** ya da izin gerekir |
+| Sebep nerede sorulsun? | Kilitli sayfanın içinde | Yazı yanlış pencereye gidemez; arkada açılan sekme önüne pencere çıkarmaz | Algodit'in görünüşü eklentide bir daha çizilir |
+| `youtube.com` kilitliyken `music.youtube.com`? | Açık: yalnızca yazılan ad kilitlenir | Müzik çalarken kilide takılmaz | Kapatılacak her alt ad ayrıca yazılır |
+| Firefox? | Chrome ailesi bitince, ayrı iş | Aşama kısa kalır | O zamana kadar Firefox'ta site kilidi yok |
 
-Birinci sorunun önerisi eskiden tersiydi (yazılan süre geçerlidir). Fatih'in cümlesi yeniden okununca değişti.
+İkinci sorunun önerisi alt adların da kilitlenmesiydi, Fatih öbürünü seçti. `www.` ayrı ad sayılmaz: `youtube.com` yazınca `www.youtube.com` da kilitlidir, yoksa kilit işe yaramazdı.
 
 **Sorulmadan böyle yapılacaklar**
-- Kilitli program öne gelince Algodit onu **gizler**, kapatmaz: kaydedilmemiş iş durur. Ardından küçük bir pencere sorar: **Neden açıyorsun?** ve **Ne kadar?** Sebep yazılmadan izin çıkmaz, süre boş bırakılabilir.
-- Süre boşsa izin o iş bitene kadar sürer: aynı işin sonraki turlarında ve iş bırakılıp yeniden başlatılınca da geçerlidir. Süre yazılırsa dolunca program yeniden gizlenir.
-- `Esc` vazgeçer: program gizli kalır, klavye önceki programa döner.
-- **Başla**'ya basınca açık duran kilitli programlar da gizlenir, yoksa editörün yanında görünmeye devam ederlerdi. Kilit bitince kendiliğinden geri açılmazlar.
-- Liste **Aktivite › Programlar**'dadır: her programın yanında **Süre** ve **Kilit** olmak üzere iki kutu. Tek liste vardır, bütün işlerde geçerlidir. Başta hiçbir program kilitli değildir, Algodit listede yoktur.
-- Sebep, süre ve saat veritabanına yazılır; Aşama 17 (İstatistikler) kullanır. Yedekte de şifresiz durur, README söyler.
-- Program kapanıp açılınca izinler unutulur, yeniden sorulur.
-- Odak sürerken listeden kilit kaldırılamaz, yalnızca eklenir; yoksa kutu, sebep yazmadan geçmenin yolu olurdu. (Kod yazılırken eklendi.)
-- Finder kilitlenmez: masaüstünü de o gösterir. (Kod yazılırken eklendi.)
+- Kurallar Aşama 13 ile aynı: kilit turda ve duraklatınca sürer, molada açıktır; süre boşsa izin iş bitene kadardır; sonraki iş kilitli başlar; odak sürerken listeden site çıkarılamaz.
+- Liste **Aktivite**'de, **Programlar**'ın yanındaki **Siteler** düğmesindedir. Site elle yazılır, adres yapıştırılırsa yalnızca site adı alınır. Başta boştur.
+- **Başla**'ya basınca açık duran kilitli sekmeler de kilit sayfasına döner, izin çıkınca eski adresine gider. Yarım doldurulmuş form kaybolabilir; README söyler.
+- Tarayıcılar: Chrome, Brave, Arc, Dia, Opera Air. Safari kapsam dışıdır. Eklentisiz tarayıcı Program kilidiyle bütünüyle kilitlenebilir.
+- Eklenti mağazaya konmaz: Algodit klasöre yazar, Fatih her tarayıcıda bir kez **Paketlenmemiş öğe yükle** der. Geliştirici kipi açık kalmalıdır.
+- Algodit'e yalnızca sorulan sitenin adı gider, adres gitmez. Eklenti internete bağlanmaz.
 
-## Aşama 13 için ölçülenler
+## Aşama 14 için ölçülenler
 
-macOS 27.2'de, penceresi ekran dışında duran küçük bir deneme programıyla:
+Chrome for Testing 156'da, görünmez pencereyle, geçici profil ve yerel sitelerle. Fatih'in tarayıcılarına dokunulmadı.
 
-- **Gizleme çalışıyor ve izin istemiyor.** `NSRunningApplication.hide()` programı 13 ms'de gizledi, `unhide()` 14 ms'de geri getirdi. Öndeki program değişmedi.
-- **İkisi de başarılı olduğu hâlde `false` döndürüyor.** Dönen değere bakılmaz, `isHidden` sorulur.
-- **Öne gelen program yakalanıyor:** haber geldikten 60-72 ms sonra program gizliydi.
-- **Gizlenince önceki program kendiliğinden öne gelmiyor**, başka bir program geliyor. Önceki programı `activate()` 12 ms'de getirdi; bu yüzden kilitli olmayan son program akılda tutulur ve gizledikten sonra öne getirilir.
-- **Sebep penceresi klavyeyi alabiliyor:** `NSPanel` (`nonactivatingPanel`) açıkken önceki program önde kaldı, kapanınca da önde kaldı.
-- **İzin çıkınca program açılabiliyor:** `unhide()` ve `activate()` 8-9 ms'de öne getirdi.
-- **Açılmakta olan program gizlenemiyor**, açıldığı haberi gelince gizleniyor; kod iki haberi de dinler.
-- **Denenmedi:** aynı çağrılar Algodit uzun süre arkadayken (0,5 saniyede olmazsa `open -b` ile açılır), tam ekran programı gizlemek ve sebep penceresinin gerçek kullanımda klavyeyi alması. Üçünü Fatih pakette dener.
-- **Gizli programa tıklayınca** macOS önce "gösterildi" der. Program o anda gizlendiği için "öne geldi" haberi hiç gelmeyebilir; bu yüzden soru iki haberden de sorulur. Sebep penceresi, önceki program öne geldikten sonra açılır (en çok 0,5 saniye beklenir).
+- **Bağlantı çalışıyor** (`native messaging`): tarayıcı açıldıktan 0,7-1,9 saniye sonra kuruldu. 35 saniye sessizlikten sonra da açıktı ve 21 ms'de yanıt verdi. Algodit kapanıp açılınca 1,7 saniyede yeniden kuruldu.
+- **Kilit 22 ms'de geldi:** açık ve yeni sekmeler kilit sayfasına döndü. Kendini internetsiz de açabilen site (`service worker`) ve geri tuşu kilidi aşamadı. Kilitliyken siteye yalnızca simge isteği (`favicon.ico`) gitti.
+- **Site izni istemeden oluyor:** `nativeMessaging`, `declarativeNetRequest` ve `tabs` yetti; "bütün sitelerdeki verileri oku" izni gerekmiyor.
+- **Eklenti kendini yenileyebiliyor** (151 ms), ama yalnızca geliştirici kipi açıkken. Kip kapalıyken yenilenen eklenti geri gelmedi.
+- Eklentinin kimliği `manifest.json`'daki açık anahtarla sabitlenir; tarayıcı köprüyü yalnızca o kimlik için çalıştırır.
+- Arc ve Dia'nın köprü tarifini hangi klasörde aradığı belgelerinde yazmıyor.
 
-Koddan okunanlar:
+## Aşama 14: nasıl çalışıyor
 
-- Öndeki programa bugün 5 saniyede bir bakılıyor (`LOOK_EVERY`); kilit için yavaştır, macOS'un haberi dinlenir.
-- Kilit yalnızca `Phase::Focus` ve `Phase::Paused`'dadır. Evreyi değiştiren her yol `update_ticker`'dan geçer.
-- `⌃⌥F` penceresi (`Capture`) Algodit'i öne getirmeden klavyeyi alıyor; sebep penceresi aynısını kullanır.
-- Süre kutusu `parse_estimate` ile okunur: `15dk`, `1 sa`.
-- `tracked_apps` satırı takip kapalıyken silinebiliyor (`db::activity::delete`); kilitli programın satırı kalmalıdır.
+- `extension/` programa gömülüdür. **Kur** onu `~/Library/Application Support/Algodit/eklenti/` içine, köprüyü `Algodit/kopru` olarak, tarifi her tarayıcının `NativeMessagingHosts` klasörüne yazar. Algodit her açılışta kurulu eklentiyi ve köprüyü yeniler.
+- **Köprü Algodit'in kopyasıdır** (`platform/extension/bridge.rs`): tarayıcı onu `chrome-extension://…` ile çalıştırır, o da `Algodit/tarayici.sock` üzerinden açık olan Algodit'e bağlanır. Algodit kapalıyken saniyede bir yeniden dener ve bütün siteleri açık bildirir.
+- `model/sites.rs` kapalı siteleri ve temayı tarayıcılara gönderir, yalnızca değişince. İzinler `core/lock.rs` içinde programlarla ortaktır.
+- `0011_siteler.sql`: `sites` tablosu; `unlocks` ya programa ya siteye bağlıdır.
 
-**Süre:** 25-40 dakika Claude çalışması; ilk tahmindir, Adım 1'den sonra kesinleşir.
+**Denemelerin bulduğu ve düzeltilenler**
+- **Köprü `Desktop` altından çalışamıyor:** köprü daha dosyası açılırken 90 saniye bekledi; macOS'un tarayıcıya klasör izni sorması böyle görünür. Paket de `Desktop` altında olduğu için köprü `Application Support` içine kopyalanıyor.
+- `DATABASE_URL` ile ilk açılışta `Algodit` klasörü olmadığı için soket açılmıyordu.
+- Kilit sayfaları birbirinin mesajını alıyordu; eklenti yenilenince kilitli sekmeler kapanıyordu.
+- Türkçe harfli site (`müzik.com`) tarayıcıda `xn--…` olduğu için izin alamıyordu.
 
-| Adım | Sonunda ne çalışır | Süre |
-|---|---|---|
-| 1. Kalan denemeler | Öne gelen program yakalanır, izinle geri açılır | 5-8 dk |
-| 2. Kural ve liste | Kilitli programlar seçilir, kural testlidir | 7-12 dk |
-| 3. Kilit | Program gizlenir, sebep penceresi açılır | 8-12 dk |
-| 4. Kapanış | README, ekran görüntüleri, paket | 5-8 dk |
+**Görünmez Chrome for Testing 156 ve gerçek köprüyle denendi:** iş başlayınca kilit 23 ms; yalnızca ad ve `www.`; sebepsiz ve yanlış süre; 1 dakikalık izin duraklatılmışken 60,9 saniyede doldu; süresiz izin; sonraki iş kilitli; "bitti mi?" sorusunda açık; Algodit çökünce 54 ms'de açıldı, yeniden açılınca kilitlendi; eklenti yenilenmesi; gizli pencere; siteyi listeden çıkarıp yeniden eklemek; **Sekmeyi kapat**; üç tema. `0011` gerçek verinin kopyasında denendi, 22 tablonun satırları aynı kaldı.
 
-## Adım 1: Kalan denemeler (bitti)
+**Denenmedi:** gerçek Chrome, Brave, Arc, Dia ve Opera Air; Finder'dan sürükleyerek kurma; tarayıcının kapanan sekmeleri kendisinin geri yüklemesi; saatlerce açık kalan bağlantı; `Desktop` altındaki paketin kendini `Algodit/kopru` olarak kopyalaması (imzalı kopyanın çalıştığı ayrıca denendi).
 
-Sonuçlar [ölçülenlerde](#aşama-13-için-ölçülenler). Deneme programı iki kez Fatih'e haber verilmeden öne geldi; bundan sonra **başlamadan önce sorulur**.
+## Aşama 14: Kapanış
 
-## Adım 2: Kural ve liste (bitti)
+1. Fatih'e sorulur: commit ve GitHub'a gönderme, [paketleme](#paketleme-her-yeni-pakette), `a14_*` deneme veritabanlarının silinmesi (`a14_gercek` gerçek verinin kopyasıdır).
+   Paketlerken gerçek veritabanı hâlâ 9'daysa `0010` ve `0011` taze yedeğin kopyasında birlikte denenir.
+2. **Fatih'in denemesi**, önce Chrome'da: **Ayarlar › Tarayıcı eklentisi › Kur**, açılan klasörü `chrome://extensions` sayfasına sürükle. Ayarlar'da **Bağlı: Google Chrome** yazmalı. macOS Masaüstü izni sorarsa Algodit için izin ver.
+3. **Aktivite › Siteler**'e bir site yaz, bir iş başlat: açık sekme kilit sayfasına dönmeli. Sebep ve `1dk` yazınca açılmalı, 1 dakika sonra yeniden kilitlenmeli.
+4. Aynısı Brave, Arc, Dia ve Opera Air'de. **Bağlı** yazmayan tarayıcı köprüyü başka klasörde arıyordur: `platform/extension/setup.rs` içindeki `BROWSERS`.
+5. Odak sürerken kilit sayfası açıkken tarayıcıyı kapatıp aç: kilit sayfası yine sebep sormalı, boş kalmamalı.
+6. Aşama 13'ün [bekleyen paket denemesi](#bekleyen-aşama-13-paket-denemesi) de bu pakette yapılabilir.
 
-- `crates/core/src/lock.rs`: kilitli programlar, izinler ve evreden "gizlensin mi?" sonucunu veren saf hesap. Testleri: süresi dolan izin, süresiz izin, yeni iş, mola, duraklatma.
-- `0010_kilit.sql`: `tracked_apps`'a `locked` sütunu; `unlocks` tablosu (program, iş, sebep, başlangıç, süre).
-- **Aktivite › Programlar** penceresine ikinci kutu.
+## Aşama 14'te yapılmayacaklar
 
-## Adım 3: Kilit (bitti)
-
-- `platform/locker.rs`: öne gelen programı dinleme, gizleme, geri açma. `model/lock.rs`: evreye, listeye ve izinlere göre kilidi kurma.
-- **Sürücüde** yalnızca kimliği `com.algodit.deneme.` ile başlayan programa dokunulur ve hiçbir şey öne getirilmez; soru, gizli deneme programı gösterilerek denenir. Önceki programa dönüş sürücüde denenemez.
-- `screens/unlock.rs`: sebep ve süre penceresi. Aşama 14 aynısını siteler için kullanacak, bu yüzden "program" yerine bir ad ve kimlik alır.
-- Odak sekmesinde süren izinler görünür: program adı ve kalan süre.
-
-**Tuzaklar**
-- `tracked_apps.enabled` başta `true`: yalnızca kilit seçilince `false` yazılmalı, yoksa süre sayımı kendiliğinden başlar. Her kutu yalnızca kendi sütununu değiştirir.
-- Kilit, takibi açık programlara bakan sayaca bağlanmaz; o yalnızca **Süre** seçiliyken çalışır.
-- Tura her girişte uygulanır: **Başla**, moladan dönüş, **Devam et**, **Molayı atla**.
-- İznin süresi kendi saatini ister: `update_ticker` duraklatınca durur, kilit ise sürer.
-- **Gerçek programlar denemede gizlenmesin:** deneme veritabanında yalnızca deneme programı kilitlenir.
-- Aynı program art arda öne gelirse ikinci pencere açılmaz, açık olan öne gelir.
-- Pencere açıkken tur biterse ya da mola başlarsa pencere kapanır.
-- Süresi dolan izin programı arkadayken de gizler; öndeyse yeniden sorulur.
-- Gizlenmeyen program sonsuz döngüye sokmaz: bir kez denenir, sonra yalnızca sorulur.
-
-## Adım 4: Kapanış
-
-1. README, ekran görüntüsü, fmt, clippy ve testler: bitti.
-2. `0010`, Aşama 12 öncesi yedeğin kopyasında (`a13_gercek`) programın kendisiyle denendi: eski satırların hepsi aynı. Bitti.
-3. Commit ve [paketleme](#paketleme-her-yeni-pakette): Fatih 29 Aralık'ta onayladı.
-4. Fatih pakette dener:
-   - Bir programı kilitle, **Başla**, Dock'tan o programa tıkla: gizlenmeli, soru gelmeli, yazdıkların kutuya gitmeli.
-   - `Esc`: klavye önceki programa dönmeli.
-   - Sebep ve `1dk` yaz: program öne gelmeli, 1 dakika sonra gizlenmeli.
-   - Bir de şunlar: programı kapatıp Spotlight'tan aç; program tam ekranken dene; 10 dakika başka programda çalıştıktan sonra dene.
-
-**Tamam sayılır:** odakta kilitli programa tıklayınca program gizlenir ve sebep sorulur; `Esc` ile gizli kalır; `15dk` yazınca açılır, süre dolunca yeniden gizlenir; süresiz izin iş bitene kadar sürer; sonraki iş kilitli başlar; seçilmeyen programlara hiç dokunulmaz.
-
-## Aşama 13'te yapılmayacaklar
-
-- Siteler (Aşama 14), projeye ya da işe göre ayrı liste, programı kapatmak, açılmasını önceden engellemek, saatli kilit, süre dolmadan uyarı.
+- Safari, mağazaya yükleme, sitenin tek bölümünü kilitlemek (`youtube.com/shorts`), yalnızca izin verilen sitelerin açıldığı liste, sayfa ve görsel kaydetme (Aşama 15).
 
 ---
 
 ## Sonraki aşamalar: bilinenler ve sorulacaklar
 
 Sorular o aşamaya gelince sorulur, şimdi yanıt gerekmez.
-
-**14. Tarayıcı eklentisi ve site kilidi.**
-- **İlk iş bağlantı denemesi:** Chrome'un belgelediği yol `native messaging`'dir, önce o denenir. Süre bu denemeden sonra yazılır.
-- Site kilidi yalnızca eklentinin kurulu olduğu tarayıcıda çalışır. Gizli pencerede çalışması için tarayıcıda ayrıca izin verilir.
-- Bu Mac'te Chrome, Brave, Arc, Dia, Opera Air ve Safari var. Öneri: önce Chrome ve Brave, sonra Arc, Dia ve Opera Air denenir. Safari ayrı bir eklenti türü ister, kapsam dışı. Eklentisiz tarayıcı Aşama 13 ile bütünüyle kilitlenebilir.
-- **Firefox bu Mac'te kurulu değil** ve eklentinin Mozilla'ya yüklenip imzalatılmasını ister. Sorulacak: isteniyor mu? Öneri: Chrome ailesi bitince.
 
 **15. Sayfa ve görsel kaydetme.** Algodit'te "plan" diye bir şey yok ve projenin notu yok. Sorulacak: "plan" ne demek? Öneri: iş ve fikir seçilir, proje seçilirse o projeye bağlı yeni bir fikir oluşur ve görsel onun notuna girer.
 
@@ -228,6 +199,7 @@ Sorular o aşamaya gelince sorulur, şimdi yanıt gerekmez.
 - **Gerçek veritabanı:** yeni migration varsa yedeğin kopyasında programın kendisiyle denenir, tablo özetleri karşılaştırılır, Fatih'e haber verilir. Program o sırada kendi Aktivite kaydını yazar: `activity_spans`'ta deneme saatinde başlayan yeni satır beklenir, eski satırlar aynı kalmalıdır.
 - **Deneme** yalnızca geçici veritabanı ve geçici `HOME` ile yapılır. Fatih'in gerçek pencere başlıkları ve adresleri ekrana ya da dosyaya yazdırılmaz.
 - Sürücüde `⌘C`, `⌘X`, `⌘V`, **Kopyala** düğmesi ve `foreground on` kullanılmaz: Fatih'in panosuna ve ekranına dokunur.
-- **Yayımlanan migration değiştirilmez** (0001-0009). Hepsi gerçek veridedir; 0010 yeni paketle uygulanır. `sqlx` sağlama toplamına bakar ve program açılmaz. Düzeltme yeni dosyayla yapılır.
+- **Yayımlanan migration değiştirilmez** (0001-0009). Hepsi gerçek veridedir; 0010 ve 0011 ilk açılışta uygulanır; 0010 GitHub'dadır, o da değişmez. `sqlx` sağlama toplamına bakar ve program açılmaz. Düzeltme yeni dosyayla yapılır.
+- **Tarayıcı denemesi** Playwright'ın Chromium'uyla, görünmez, geçici `HOME` ve profille, `--use-mock-keychain` ile yapılır. Tarayıcının çalıştırdığı dosya `Desktop` altında olmaz, yoksa Fatih'in ekranına izin sorusu çıkar.
 - Commit, push, silme ve imza kimliği için önce sorulur. Commit mesajı Türkçe, Claude satırı yok.
 - Test yalnızca saf hesaplara yazılır. Ekran kodu ham renk kullanmaz (`theme::Roles`).

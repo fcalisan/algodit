@@ -1,11 +1,12 @@
-//! Ayarlar: günlük hedef, mola oranı, puan oranı, ritimler ve tema.
+//! Ayarlar: günlük hedef, mola oranı, puan oranı, ritimler, tarayıcı eklentisi
+//! ve tema.
 
 use std::{env, path::Path};
 
 use algodit_core::{db::board::Edit, settings::Settings};
 use gpui_kit::{
     AppContext as _, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Window,
+    ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _, Window,
     component::input::InputState, div, prelude::FluentBuilder as _, px,
 };
 
@@ -16,6 +17,7 @@ use crate::{
         title_bar::small_close,
     },
     model::{Backup, Model},
+    platform::is_driven,
     screens::Shell,
     theme::{self, ActiveSkin as _, TAG_NAMES},
 };
@@ -32,6 +34,9 @@ pub(super) struct SettingsForm {
     /// Kutularda gösterilen kayıtlı ayarlar.
     shown: Option<Settings>,
     message: Option<SharedString>,
+    /// Eklenti yazıldı: tarayıcıda yapılacaklar gösterilir.
+    steps: bool,
+    scroll: ScrollHandle,
 }
 
 impl SettingsForm {
@@ -48,6 +53,8 @@ impl SettingsForm {
             color: 0,
             shown: None,
             message: None,
+            steps: false,
+            scroll: ScrollHandle::new(),
         }
     }
 
@@ -115,6 +122,7 @@ impl Shell {
             .flex_1()
             .min_h_0()
             .overflow_y_scroll()
+            .track_scroll(&self.settings.scroll)
             .flex()
             .items_start()
             .gap(gap)
@@ -122,6 +130,7 @@ impl Shell {
                 column()
                     .child(self.score_group(cx))
                     .child(self.category_group(cx))
+                    .child(self.extension_group(cx))
                     .when_some(self.settings.message.clone(), |this, message| {
                         this.child(message)
                     })
@@ -260,6 +269,64 @@ impl Shell {
                 ),
             )
             .children(result)
+    }
+
+    fn extension_group(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let roles = cx.skin().roles;
+        let model = self.model.read(cx);
+        let browsers = model.browsers().into_iter().map(|(name, is_current)| {
+            div().child(match is_current {
+                true => format!("Bağlı: {name}"),
+                false => format!("Bağlı: {name}, eklentisi eski. Tarayıcıda yenile."),
+            })
+        });
+        let problem = model.browser_problem();
+        let problem = problem.map(|problem| div().text_color(roles.danger).child(problem));
+        let steps = self.settings.steps.then(|| {
+            div()
+                .child("1. Tarayıcıda chrome://extensions sayfasını aç.")
+                .child("2. Geliştirici modunu aç, açık bırak.")
+                .child("3. Finder'da açılan eklenti klasörünü o sayfaya sürükle.")
+        });
+        group("Tarayıcı eklentisi", cx)
+            .child("Kilitli siteleri odakta kapalı tutar.")
+            .children(browsers)
+            .children(problem)
+            .children(steps)
+            .child(
+                div().flex().justify_end().child(
+                    button("eklenti-kur", "Kur")
+                        .on_click(cx.listener(|this, _, _, cx| this.install_extension(cx))),
+                ),
+            )
+    }
+
+    fn install_extension(&mut self, cx: &mut Context<Self>) {
+        let installing = self
+            .model
+            .update(cx, |model, cx| model.install_extension(cx));
+        cx.spawn(async move |this, cx| {
+            let installed = installing.await;
+            this.update(cx, |this, cx| {
+                match installed {
+                    Ok(folder) => {
+                        this.settings.steps = true;
+                        // Adımlar pencerenin altında kalmasın.
+                        this.settings.scroll.scroll_to_bottom();
+                        // Betikle sürülürken Finder öne gelmesin.
+                        if !is_driven() {
+                            cx.reveal_path(&folder);
+                        }
+                    }
+                    Err(error) => {
+                        this.settings.message = Some(format!("Eklenti yazılamadı: {error}").into());
+                    }
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
     }
 
     /// Seçilen tema hemen uygulanır; yazılmakta olan kutulara dokunulmaz.

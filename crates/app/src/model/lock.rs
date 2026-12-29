@@ -1,5 +1,5 @@
-//! Program kilidi: odak sürerken kilitli programlar kapalıdır, açmak için
-//! sebep yazılır.
+//! Kilit: odak sürerken kilitli programlar ve siteler kapalıdır, açmak için
+//! sebep yazılır. Siteler `sites` içindedir.
 
 use std::{
     collections::HashSet,
@@ -8,7 +8,7 @@ use std::{
 
 use algodit_core::{
     db::{activity::TrackedApp, recorder::Change},
-    lock::{self, Permits},
+    lock::{self, Permits, Target},
 };
 use gpui_kit::{AsyncApp, Context, EventEmitter, Task};
 use smol::channel::unbounded;
@@ -32,7 +32,7 @@ impl EventEmitter<AskReason> for Model {}
 
 #[derive(Default)]
 pub struct Lock {
-    permits: Permits,
+    pub(super) permits: Permits,
     /// Sebebi sorulan program.
     asked: Option<i64>,
     /// Kilit sürerken doludur.
@@ -66,11 +66,19 @@ impl Model {
         self.data.apps.iter().filter(|app| app.locked)
     }
 
-    /// Süren izinler: program ve kalan süre. Süresi boşsa iş bitene kadardır.
-    pub fn permits(&self) -> impl Iterator<Item = (&TrackedApp, Option<Duration>)> {
+    /// Süren izinler: ad ve kalan süre. Süresi boşsa iş bitene kadardır.
+    pub fn permits(&self) -> impl Iterator<Item = (&str, Option<Duration>)> {
         let now = SystemTime::now();
-        self.locked_apps()
-            .filter_map(move |app| Some((app, self.lock.permits.left(app.id, now)?)))
+        let apps = self.locked_apps();
+        let apps = apps.map(|app| (Target::App(app.id), app.name.as_str()));
+        let sites = self.data.sites.iter();
+        let sites = sites.map(|site| (Target::Site(site.id), site.name.as_str()));
+        apps.chain(sites)
+            .filter_map(move |(target, name)| Some((name, self.lock.permits.left(target, now)?)))
+    }
+
+    fn is_closed(&self, app: &TrackedApp, now: SystemTime) -> bool {
+        self.lock.permits.left(Target::App(app.id), now).is_none()
     }
 
     /// Sebebi sorulan program.
@@ -93,15 +101,15 @@ impl Model {
     /// Kilidi sayacın evresine, listeye ve izinlere uydurur.
     pub(super) fn update_lock(&mut self, cx: &mut Context<Self>) {
         let now = SystemTime::now();
-        let is_on = self.is_lock_on() && self.locked_apps().next().is_some();
+        self.tell_browsers(cx);
+        let is_empty = self.locked_apps().next().is_none() && self.data.sites.is_empty();
+        let is_on = self.is_lock_on() && !is_empty;
         if !is_on {
             self.lock.guarding = None;
             self.lock.counting = None;
             return self.stop_asking(cx);
         }
-        let closed = self
-            .locked_apps()
-            .filter(|app| self.lock.permits.left(app.id, now).is_none());
+        let closed = self.locked_apps().filter(|app| self.is_closed(app, now));
         let (ids, closed): (HashSet<_>, HashSet<_>) =
             closed.map(|app| (app.id, app.bundle_id.clone())).unzip();
         if self.lock.asked.is_some_and(|asked| !ids.contains(&asked)) {
@@ -168,7 +176,7 @@ impl Model {
         let now = SystemTime::now();
         self.locked_apps()
             .find(|app| app.bundle_id == bundle_id)
-            .filter(|app| self.lock.permits.left(app.id, now).is_none())
+            .filter(|app| self.is_closed(app, now))
     }
 
     /// Önceki programı öne getirir; hangisi olduğunu döndürür.
@@ -196,23 +204,30 @@ impl Model {
         }
     }
 
-    /// Sorulan programı açar. `length` boşsa izin iş bitene kadardır.
-    pub fn unlock(&mut self, reason: String, length: Option<Duration>, cx: &mut Context<Self>) {
-        let app = self.asked_app();
-        let app = app.map(|app| (app.id, app.bundle_id.clone()));
-        let (Some((app_id, bundle_id)), Some(active)) = (app, &self.active) else {
-            return self.stop_asking(cx);
+    /// Süren işe izin verir ve sebebini kaydeder.
+    pub(super) fn permit(&mut self, target: Target, reason: String, length: Option<Duration>) {
+        let Some(task_id) = self.active.as_ref().map(|active| active.task_id) else {
+            return;
         };
-        let task_id = active.task_id;
         self.change(Change::Unlock {
-            app_id,
+            target,
             task_id,
             reason,
             planned: length,
         });
         self.lock
             .permits
-            .allow(task_id, app_id, length, SystemTime::now());
+            .allow(task_id, target, length, SystemTime::now());
+    }
+
+    /// Sorulan programı açar. `length` boşsa izin iş bitene kadardır.
+    pub fn unlock(&mut self, reason: String, length: Option<Duration>, cx: &mut Context<Self>) {
+        let app = self.asked_app();
+        let app = app.map(|app| (app.id, app.bundle_id.clone()));
+        let Some((app_id, bundle_id)) = app else {
+            return;
+        };
+        self.permit(Target::App(app_id), reason, length);
         self.update_lock(cx);
         locker::show(&bundle_id);
         cx.spawn(async move |_, cx| {

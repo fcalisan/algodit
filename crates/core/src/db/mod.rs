@@ -7,6 +7,7 @@ pub mod farm;
 pub mod fields;
 pub mod focus;
 pub mod ideas;
+pub mod locks;
 pub mod projects;
 pub mod recorder;
 pub mod repeats;

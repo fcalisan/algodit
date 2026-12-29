@@ -1,11 +1,11 @@
-//! Takip edilen ve kilitlenen programlar, aralıkları ve alınan izinler.
+//! Takip edilen ve kilitlenen programlar, aralıkları.
 
 use std::time::Duration;
 
 use jiff::{ZonedDateTime, civil::Date};
 use sqlx::{FromRow, PgPool};
 
-use super::{Error, run, secs};
+use super::{Error, run};
 use crate::activity::Span;
 
 #[derive(Clone, Debug, FromRow)]
@@ -84,24 +84,6 @@ pub async fn set_locked(
         bundle_id,
         name,
         locked
-    )
-}
-
-/// Kilitli programın neden ve ne kadar açıldığı. `planned` boşsa iş bitene kadardır.
-pub async fn unlock(
-    pool: &PgPool,
-    app: i64,
-    task: i64,
-    reason: &str,
-    planned: Option<Duration>,
-) -> Result<(), Error> {
-    run!(
-        pool,
-        "INSERT INTO unlocks (app_id, task_id, reason, planned_secs) VALUES ($1, $2, $3, $4)",
-        app,
-        task,
-        reason,
-        planned.map(secs)
     )
 }
 

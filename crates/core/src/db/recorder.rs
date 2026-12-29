@@ -12,13 +12,14 @@ use super::{
     challenges::{self, DayChallenge},
     farm, focus,
     ideas::{self, IdeaRow, OpenIdea},
+    locks::{self, LockedSite},
     projects::{self, CategoryRow, ProjectRow},
     search::{self, Found, Search},
     settings,
     tasks::{self, RhythmRow, TaskRow},
     vault::{self, SealedRecord},
 };
-use crate::{farm::Farm, report::Run, settings::Settings, task::Draft, vault::Locks};
+use crate::{farm::Farm, lock::Target, report::Run, settings::Settings, task::Draft, vault::Locks};
 
 /// Penceresi açık olan iş, fikir ya da proje. Ayrıntı yalnızca bunlar için okunur.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -100,9 +101,14 @@ pub enum Change {
         name: String,
         locked: bool,
     },
-    /// Kilitli program sebep yazılarak açıldı. `planned` boşsa iş bitene kadardır.
+    /// Site odak sürerken kilitli mi?
+    SetSite {
+        name: String,
+        locked: bool,
+    },
+    /// Kilitli olan sebep yazılarak açıldı. `planned` boşsa iş bitene kadardır.
     Unlock {
-        app_id: i64,
+        target: Target,
         task_id: i64,
         reason: String,
         planned: Option<Duration>,
@@ -135,6 +141,8 @@ pub struct Snapshot {
     pub vault: Option<Locks>,
     /// Süresi sayılan ya da eskiden sayılmış programlar.
     pub apps: Vec<TrackedApp>,
+    /// Odak sürerken kilitli siteler, ada göre.
+    pub sites: Vec<LockedSite>,
 }
 
 /// Yalnızca ekranda olduğu için okunanlar.
@@ -206,6 +214,7 @@ impl Snapshot {
             points: focus::points_today(pool).await?,
             vault: vault::locks(pool).await?,
             apps: activity::apps(pool).await?,
+            sites: locks::sites(pool).await?,
             settings,
             challenges,
         })
@@ -271,12 +280,13 @@ impl Recorder {
                 name,
                 locked,
             } => activity::set_locked(pool, bundle_id, name, *locked).await,
+            Change::SetSite { name, locked } => locks::set_site(pool, name, *locked).await,
             Change::Unlock {
-                app_id,
+                target,
                 task_id,
                 reason,
                 planned,
-            } => activity::unlock(pool, *app_id, *task_id, reason, *planned).await,
+            } => locks::unlock(pool, *target, *task_id, reason, *planned).await,
             Change::DeleteActivity(app) => activity::delete(pool, *app).await,
             Change::SaveSession { .. }
             | Change::FinishSession { .. }

@@ -33,7 +33,7 @@
 ## Ne yapar
 
 1. **İş eklersin.** `Rapor yaz 40dk` yazınca süreyi kendisi ayıklar. Ritim de yazabilirsin: `Rapor yaz 60dk 25-5`.
-2. **Odaklanırsın.** Her kare bir dakikadır, geçen dakika açılır. Seçtiğin programlar bu sırada [kilitlidir](#program-kilidi).
+2. **Odaklanırsın.** Her kare bir dakikadır, geçen dakika açılır. Seçtiğin [programlar](#program-kilidi) ve [siteler](#site-kilidi) bu sırada kilitlidir.
 3. **Süre dolunca sorar:** iş bitti mi? Bitmediyse ek süre yazarsın.
 4. **Mola verirsin.** Molayı uzatabilir, kısaltabilir ya da atlayabilirsin. Molada [Odak karnesi](#odak-karnesi) turun hangi programlarda geçtiğini gösterir.
 5. **Puan toplarsın.** Bir odak dakikası bir puandır. Günlük hedef bir başaktır, puan geldikçe taneleri dolar. Geçmiş günlerin başakları [Tarla](#tarla)'da durur.
@@ -76,6 +76,28 @@ Odak sürerken dikkatini dağıtan programlar açılmaz. **Aktivite › Programl
 - Odak sürerken listeye kilit eklenir, listeden kilit kaldırılmaz.
 - Kaç programın kilitli, hangisinin ne kadar açık olduğu Odak sekmesinin altında yazar. Algodit'ten çıkınca kilit de izinler de biter.
 - Finder ve Algodit kilitlenmez. Kilit macOS'tan izin istemez.
+
+### Site kilidi
+
+Odak sürerken seçtiğin siteler tarayıcıda açılmaz. Program kilidiyle aynı kurallarla çalışır; sebep ve süre, sitenin yerine gelen sayfada sorulur.
+
+![youtube.com yerine açılan kilit sayfası: neden ve ne kadar](assets/screenshots/site-kilidi.png)
+
+**Kurulum**, her tarayıcıda bir kez:
+
+1. **Ayarlar › Tarayıcı eklentisi**'nde **Kur**'a bas. Finder'da `eklenti` klasörü seçili açılır.
+2. Tarayıcıda `chrome://extensions` sayfasını aç, **Geliştirici modu**'nu aç ve açık bırak.
+3. `eklenti` klasörünü o sayfaya sürükle. Ayarlar'da **Bağlı** ve tarayıcının adı yazmalı.
+4. **Aktivite › Siteler**'e kilitlenecek siteyi yaz: `youtube.com`. Adresi yapıştırsan da olur.
+
+- **Yalnızca yazdığın ad kilitlenir:** `youtube.com` kilitliyken `music.youtube.com` açıktır, istersen onu da yazarsın. `www.` ayrı ad sayılmaz.
+- **Başla**'ya basınca açık duran kilitli sekmeler de kilit sayfasına döner. Yarım doldurduğun form kaybolabilir.
+- Kilit açılınca sekme eski adresine döner; arkadaki sekmeler sen onlara geçince döner.
+- Site başka bir sayfanın içine gömülüyse (blogdaki YouTube videosu) kilitlenmez.
+- Algodit kapanınca bütün siteler açılır. Yeni paket gelince eklenti kendini yeniler.
+- **Tarayıcılar:** Chrome, Brave, Arc, Dia ve Opera Air için kurulur. Şimdiye kadar yalnızca Chrome'un deneme sürümünde denendi. Safari ve Firefox desteklenmez; onları Program kilidiyle bütünüyle kilitleyebilirsin.
+- **Gizli pencerede** çalışması için eklentinin **Ayrıntılar** sayfasında gizli moda izin ver.
+- **Eklentinin gördüğü:** tarayıcı "tarama geçmişini okuma" izni gösterir, çünkü eklenti kilitli siteyi bulmak için sekmelerin adresine bakar. Algodit'e yalnızca izin istediğin sitenin adı, sebebin ve süren gider. Eklenti internete bağlanmaz.
 
 ### Bugün ve bütün işler
 
@@ -243,7 +265,7 @@ Parola ve kurtarma kodu:
 
 ### Aktivite
 
-**Aktivite** sekmesi, seçtiğin programlarda ne kadar süre geçtiğini gösterir. Bugünle açılır; **Önceki** ve **Sonraki** başka güne, **Son 7 gün** bugün dahil haftanın toplamına geçer. Başta hiçbir program seçili değildir: **Programlar** düğmesine basıp süresi sayılacakların **Süre** kutusunu işaretle. Yandaki **Kilit** kutusu [Program kilidi](#program-kilidi) içindir.
+**Aktivite** sekmesi, seçtiğin programlarda ne kadar süre geçtiğini gösterir. Bugünle açılır; **Önceki** ve **Sonraki** başka güne, **Son 7 gün** bugün dahil haftanın toplamına geçer. Başta hiçbir program seçili değildir: **Programlar** düğmesine basıp süresi sayılacakların **Süre** kutusunu işaretle. Yandaki **Kilit** kutusu [Program kilidi](#program-kilidi), **Siteler** düğmesi [Site kilidi](#site-kilidi) içindir.
 
 - Yalnızca öndeki program sayılır. 5 saniyede bir bakılır, bu yüzden birkaç saniyelik geçişler gözden kaçabilir.
 - 5 dakika tuşa ya da fareye dokunmazsan süre durur ve son dokunuşuna geri alınır. Video izlerken de böyledir. Bilgisayar uyurken süre işlemez.
@@ -268,7 +290,7 @@ Parola ve kurtarma kodu:
 - Kapalı tarayıcı için izin sorulamaz. Tarayıcıyı biraz kullan, sonra Aktivite sekmesinde çıkan **İzin ver**'e bas. Yeni paketten sonra izin düşerse de aynısını yap.
 - Geri almak için Sistem Ayarları → Gizlilik ve Güvenlik → Otomasyon'da Algodit'in altındaki tarayıcıyı kapat.
 
-**Ne kaydedilir:** seçtiğin programın adı, kimliği ve hangi saatler arasında önde olduğu; editörlerde bir de proje klasörünün ve dilin adı, Chrome ve Brave'de site adı. Odak turlarının hangi saatler arasında sürdüğü, kilitli programı ne zaman, neden ve ne kadar açtığın da yazılır. Seçmediğin programların adı hiçbir yere yazılmaz. Yazdıkların ve ekran görüntüsü alınmaz, editör dışındaki programların pencere başlığı okunmaz. Bu kayıtlar veritabanında ve yedekte **şifresiz** durur.
+**Ne kaydedilir:** seçtiğin programın adı, kimliği ve hangi saatler arasında önde olduğu; editörlerde bir de proje klasörünün ve dilin adı, Chrome ve Brave'de site adı. Odak turlarının hangi saatler arasında sürdüğü, kilitli siteler, kilitli programı ya da siteyi ne zaman, neden ve ne kadar açtığın da yazılır. Seçmediğin programların adı hiçbir yere yazılmaz. Yazdıkların ve ekran görüntüsü alınmaz, editör dışındaki programların pencere başlığı okunmaz. Bu kayıtlar veritabanında ve yedekte **şifresiz** durur.
 
 ### Yedek
 
@@ -345,14 +367,15 @@ Bildirimler için programı bu paketten aç; izin ilk **Başla**'da istenir. `ca
 ```
 crates/core    İş kuralları ve veritabanı. Arayüzü bilmez.
 crates/editor  Not editörü. Dışarıdan alındı, farkları src/lib.rs başında yazar.
-crates/app     Pencere, ekranlar, menü çubuğu.
+crates/app     Pencere, ekranlar, menü çubuğu, tarayıcı köprüsü.
+extension/     Tarayıcı eklentisi. Programa gömülür, Kur düğmesiyle yazılır.
 themes/        Tema dosyaları: ham renkler ve görevleri.
 ```
 
 Yeni tema için `themes/` altına bir JSON eklenir ve `crates/app/src/theme/mod.rs` içindeki `FILES` listesine yazılır; Ayarlar'da kendiliğinden görünür. Dosyadaki `style`, kenarların ve başlık çubuğunun biçimini seçer; bu çizimler `crates/app/src/components/` içindedir.
 
 ```bash
-cargo test --workspace          # sayaç, mola, puan, görev, gün, tekrar, tarla, karne, program kilidi, şifreleme, aktivite, editör başlığı, site adı, metin ayıklama, not biçimleri ve pencere yeri
+cargo test --workspace          # sayaç, mola, puan, görev, gün, tekrar, tarla, karne, program ve site kilidi, şifreleme, aktivite, editör başlığı, site adı, metin ayıklama, not biçimleri ve pencere yeri
 cargo clippy --workspace
 ```
 
@@ -376,6 +399,7 @@ GPUI_KIT_DRIVER=stdin cargo run -p algodit --features driver < akis.txt
 - [x] **Odak karnesi:** tur boyunca hangi programda ne kadar süre geçtiği
 - [x] **Pencereler:** iş, fikir ve proje kendi penceresinde; büyür, küçülür, birkaçı birlikte durur
 - [x] **Program kilidi:** odakta seçilen programlar sebepsiz açılmaz
+- [x] **Site kilidi:** tarayıcı eklentisiyle, odakta seçilen siteler sebepsiz açılmaz
 
 Temalar:
 
@@ -384,7 +408,6 @@ Temalar:
 
 Sırada:
 
-- [ ] **Tarayıcı eklentisi:** odakta site kilidi
 - [ ] **Sayfa ve görsel kaydetme:** eklentiden işe ve projeye
 - [ ] **Hızlı notlar:** öndeki programla ve projeyle ilişkili
 - [ ] **İstatistikler:** haftalık ve aylık odak

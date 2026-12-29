@@ -9,6 +9,7 @@ mod board;
 mod guard;
 mod lock;
 mod records;
+mod sites;
 mod vault;
 
 use std::time::{Duration, Instant, SystemTime};
@@ -39,6 +40,7 @@ use crate::{
 use activity::Activity;
 use guard::Guard;
 use lock::Lock;
+use sites::Sites;
 
 pub use activity::Period;
 pub use backup::Backup;
@@ -98,6 +100,7 @@ pub struct Model {
     pub vault: Vault,
     guard: Guard,
     lock: Lock,
+    sites: Sites,
     /// `⌃⌥F` kurulamadıysa nedeni.
     pub hotkey_problem: Option<SharedString>,
     /// Son yedek. Program açıldığından beri alınmadıysa boştur.
@@ -137,6 +140,7 @@ impl Model {
             vault: Vault::default(),
             guard: Guard::default(),
             lock: Lock::default(),
+            sites: Sites::default(),
             hotkey_problem: None,
             backup: None,
             activity: Activity::default(),
@@ -225,6 +229,8 @@ impl Model {
         if let Some(unfinished) = unfinished {
             self.restore(unfinished, cx);
         }
+        self.update_lock(cx);
+        self.listen_browsers(cx);
         cx.notify();
     }
 
@@ -369,6 +375,7 @@ impl Model {
 
     pub fn save_settings(&mut self, settings: Settings, cx: &mut Context<Self>) {
         theme::apply(&settings.theme, cx);
+        self.tell_browsers(cx);
         self.data.settings = settings.clone();
         self.change(Change::SaveSettings(settings));
         cx.notify();

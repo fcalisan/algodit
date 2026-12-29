@@ -11,6 +11,7 @@ use gpui_kit::{App, AppContext as _, Entity, Global, Menu, MenuItem};
 use crate::{
     model::{AskReason, Model},
     platform::{
+        extension::bridge,
         hotkey::Hotkey,
         is_driven,
         tray::Tray,
@@ -35,6 +36,9 @@ fn reopen_window(cx: &mut App) {
 }
 
 fn main() {
+    if bridge::is_called() {
+        return bridge::run();
+    }
     let app = gpui_kit::application();
     // Dock simgesine tıklanınca.
     app.on_reopen(reopen_window);

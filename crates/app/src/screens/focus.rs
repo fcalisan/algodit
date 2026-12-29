@@ -330,19 +330,21 @@ impl Shell {
 
 /// Süren izinler, yoksa kaç programın kilitli olduğu.
 fn lock_status(model: &Model) -> Option<SharedString> {
-    let locked = model.locked_apps().count();
-    if locked == 0 || !model.is_lock_on() {
+    let (apps, sites) = (model.locked_apps().count(), model.locked_sites().len());
+    if apps + sites == 0 || !model.is_lock_on() {
         return None;
     }
     let open: Vec<_> = model
         .permits()
-        .map(|(app, left)| match left {
-            Some(_) => format!("{} {}", app.name, format_estimate(left)),
-            None => format!("{} iş bitene kadar", app.name),
+        .map(|(name, left)| match left {
+            Some(_) => format!("{name} {}", format_estimate(left)),
+            None => format!("{name} iş bitene kadar"),
         })
         .collect();
     Some(match open.is_empty() {
-        true => format!("{locked} program kilitli").into(),
+        true if sites == 0 => format!("{apps} program kilitli").into(),
+        true if apps == 0 => format!("{sites} site kilitli").into(),
+        true => format!("{apps} program, {sites} site kilitli").into(),
         false => format!("Açık: {}", open.join(", ")).into(),
     })
 }

@@ -18,7 +18,7 @@ pub struct App {
 mod imp {
     use std::time::Duration;
 
-    use objc2_app_kit::{NSApplicationActivationPolicy, NSWorkspace};
+    use objc2_app_kit::{NSApplicationActivationPolicy, NSRunningApplication, NSWorkspace};
     use objc2_core_graphics::{CGEventSource, CGEventSourceStateID, CGEventType};
 
     use super::{App, Front};
@@ -49,6 +49,12 @@ mod imp {
             .collect()
     }
 
+    /// Sürecin programının adı.
+    pub fn name(pid: i32) -> Option<String> {
+        let app = NSRunningApplication::runningApplicationWithProcessIdentifier(pid)?;
+        Some(app.localizedName()?.to_string())
+    }
+
     /// Son tuştan ya da fare hareketinden beri geçen süre.
     pub fn idle() -> Duration {
         let secs = CGEventSource::seconds_since_last_event_type(
@@ -73,9 +79,13 @@ mod imp {
         Vec::new()
     }
 
+    pub fn name(_: i32) -> Option<String> {
+        None
+    }
+
     pub fn idle() -> Duration {
         Duration::ZERO
     }
 }
 
-pub use imp::{front, idle, running};
+pub use imp::{front, idle, name, running};
