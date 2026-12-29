@@ -457,7 +457,7 @@ fn part_name(part: &Part) -> Option<SharedString> {
 }
 
 /// Tam dakikalar yazılır; başlamış ilk dakika da görünür.
-fn spent(time: Duration) -> String {
+pub(super) fn spent(time: Duration) -> String {
     let minutes = time.as_secs() / 60;
     if minutes == 0 && !time.is_zero() {
         return "1 dk'dan az".into();

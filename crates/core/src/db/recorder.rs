@@ -10,7 +10,7 @@ use super::{
     activity::{self, TrackedApp},
     board::{Board, Detail, Edit},
     challenges::{self, DayChallenge},
-    focus,
+    farm, focus,
     ideas::{self, IdeaRow, OpenIdea},
     projects::{self, CategoryRow, ProjectRow},
     search::{self, Found, Search},
@@ -18,7 +18,7 @@ use super::{
     tasks::{self, RhythmRow, TaskRow},
     vault::{self, SealedRecord},
 };
-use crate::{settings::Settings, task::Draft, vault::Locks};
+use crate::{farm::Farm, settings::Settings, task::Draft, vault::Locks};
 
 /// Penceresi açık olan iş ya da fikir. Ayrıntısı yalnızca bunun için okunur.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -44,6 +44,8 @@ pub enum Change {
     Show(Option<Shown>),
     /// Bütün işler listesi okunsun mu? Bu da yalnızca okumayı seçer.
     ShowAll(bool),
+    /// Tarla okunsun mu?
+    ShowFarm(bool),
     /// Bu da değişiklik değildir: neyin aranacağını seçer.
     Search(Option<Search>),
 
@@ -90,6 +92,8 @@ pub struct Snapshot {
     pub tasks: Vec<TaskRow>,
     /// Bütün işler, `day::Place` sırasıyla. Yalnızca listesi açıkken okunur.
     pub all: Option<Vec<TaskRow>>,
+    /// Bütün günlerin başakları. Yalnızca Tarla açıkken okunur.
+    pub farm: Option<Farm>,
     pub rhythms: Vec<RhythmRow>,
     pub settings: Settings,
     pub points: i32,
@@ -108,15 +112,20 @@ pub struct Snapshot {
     pub apps: Vec<TrackedApp>,
 }
 
+/// Yalnızca ekranda olduğu için okunanlar.
+#[derive(Clone, Debug, Default)]
+pub struct Extra {
+    shown: Option<Shown>,
+    search: Option<Search>,
+    all: bool,
+    farm: bool,
+}
+
 impl Snapshot {
     /// Günün görevlerini de kurar ve denetler; bonus aynı okumada puana girer.
-    pub async fn load(
-        pool: &PgPool,
-        shown: Option<Shown>,
-        search: Option<&Search>,
-        all: bool,
-    ) -> Result<Self, Error> {
+    pub async fn load(pool: &PgPool, extra: &Extra) -> Result<Self, Error> {
         let settings = settings::load(pool).await?;
+        farm::keep_goal(pool, settings.daily_goal).await?;
         let challenges = challenges::today(pool, &settings).await?;
         let (projects, open) = projects::all(pool).await?;
         let open = projects.iter().find(|project| Some(project.id) == open);
@@ -125,15 +134,15 @@ impl Snapshot {
                 Some(project) => Some(Board::load(pool, project.clone()).await?),
                 None => None,
             },
-            detail: match shown {
+            detail: match extra.shown {
                 Some(Shown::Task(id)) => Detail::load(pool, id).await?,
                 _ => None,
             },
-            idea: match shown {
+            idea: match extra.shown {
                 Some(Shown::Idea(id)) => ideas::open(pool, id).await?,
                 _ => None,
             },
-            found: match search {
+            found: match &extra.search {
                 Some(search) => Some(search::find(pool, search).await?),
                 None => None,
             },
@@ -141,8 +150,12 @@ impl Snapshot {
             projects,
             categories: projects::categories(pool).await?,
             tasks: tasks::today(pool).await?,
-            all: match all {
+            all: match extra.all {
                 true => Some(tasks::all(pool).await?),
+                false => None,
+            },
+            farm: match extra.farm {
+                true => Some(farm::load(pool, settings.daily_goal).await?),
                 false => None,
             },
             rhythms: tasks::rhythms(pool).await?,
@@ -159,9 +172,7 @@ pub struct Recorder {
     pool: PgPool,
     /// Son başlayan oturum. Mola da bu oturuma yazılır.
     session: Option<i64>,
-    shown: Option<Shown>,
-    search: Option<Search>,
-    all: bool,
+    extra: Extra,
 }
 
 impl Recorder {
@@ -169,9 +180,7 @@ impl Recorder {
         Self {
             pool,
             session,
-            shown: None,
-            search: None,
-            all: false,
+            extra: Extra::default(),
         }
     }
 
@@ -184,15 +193,19 @@ impl Recorder {
             Change::ExtendTask { task_id, extra } => tasks::extend(pool, *task_id, *extra).await,
             Change::Edit(edit) => edit.apply(pool).await,
             Change::Show(shown) => {
-                self.shown = *shown;
+                self.extra.shown = *shown;
                 Ok(())
             }
             Change::ShowAll(all) => {
-                self.all = *all;
+                self.extra.all = *all;
+                Ok(())
+            }
+            Change::ShowFarm(farm) => {
+                self.extra.farm = *farm;
                 Ok(())
             }
             Change::Search(search) => {
-                self.search = search.clone();
+                self.extra.search = search.clone();
                 Ok(())
             }
             Change::StartSession { task_id, planned } => {
@@ -227,7 +240,7 @@ impl Recorder {
     }
 
     pub async fn snapshot(&self) -> Result<Snapshot, Error> {
-        Snapshot::load(&self.pool, self.shown, self.search.as_ref(), self.all).await
+        Snapshot::load(&self.pool, &self.extra).await
     }
 }
 

@@ -20,7 +20,7 @@ pub(crate) const DAYS: [&str; 7] = [
 
 /// `28 Aralık Pazartesi`. Geçmiş gün ve başka yıl için yıl da yazılır.
 pub fn format_day(day: Date, today: Date) -> String {
-    let month = MONTHS[day.month() as usize - 1];
+    let month = month_name(day);
     let weekday = DAYS[day.weekday().to_monday_zero_offset() as usize];
     if day.year() == today.year() && day >= today {
         format!("{} {month} {weekday}", day.day())
@@ -56,6 +56,11 @@ impl Place {
     }
 }
 
+/// `Aralık`
+pub fn month_name(day: Date) -> &'static str {
+    MONTHS[day.month() as usize - 1]
+}
+
 /// `Yarın, 30 Aralık Çarşamba`. Yıl yalnızca bu yıl değilse yazılır.
 pub fn format_place(place: Place, today: Date) -> String {
     let day = match place {
@@ -81,7 +86,7 @@ pub fn format_place(place: Place, today: Date) -> String {
 
 /// `28 Aralık`: yakın bir gün, dar yerde.
 pub fn format_short_day(day: Date) -> String {
-    format!("{} {}", day.day(), MONTHS[day.month() as usize - 1])
+    format!("{} {}", day.day(), month_name(day))
 }
 
 /// Yazılanı güne çevirir. Yılı yazılmayan gün bugünden önceyse gelecek yıldadır.

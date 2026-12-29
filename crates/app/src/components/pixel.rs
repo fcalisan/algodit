@@ -1,6 +1,8 @@
 //! Piksel çizimler: logo ve günlük hedefin başağı.
 //! Desenlerde her karakter bir pikseldir.
 
+use std::sync::LazyLock;
+
 use algodit_core::scoring::GRAINS;
 use gpui_kit::{Bounds, IntoElement, Pixels, Rgba, Styled, Window, canvas, fill, point, px, size};
 
@@ -60,6 +62,35 @@ pub fn logo(side: f32, stem: Rgba, leaf: Rgba, roles: &Roles) -> impl IntoElemen
     .flex_none()
 }
 
+/// Başağın bir pikselinin rengi.
+#[derive(Clone, Copy, PartialEq)]
+enum Shade {
+    Stem,
+    Full,
+    Lit,
+    Empty,
+    EmptyEdge,
+}
+
+/// Başağın tek renkli bir dikdörtgeni.
+struct Patch {
+    at: Cell,
+    size: (usize, usize),
+    shade: Shade,
+}
+
+/// Her dolulukta başak, `ear_index` sırasıyla. Tarla ekranda yüzden çok başak
+/// çizer; desen her karede yeniden hesaplanmaz.
+static EARS: LazyLock<Vec<Vec<Patch>>> = LazyLock::new(|| {
+    (0..=GRAINS)
+        .flat_map(|full| [false, true].map(|growing| patches(&ear_shades(full, growing))))
+        .collect()
+});
+
+fn ear_index(full: u32, growing: bool) -> usize {
+    full.min(GRAINS) as usize * 2 + usize::from(growing)
+}
+
 /// Günlük hedef başağı: dolu taneler altın, boşlar soluk. `growing` ise
 /// sıradaki tane yarı dolu görünür.
 pub fn wheat(full: u32, growing: bool, roles: &Roles) -> impl IntoElement + use<> {
@@ -68,30 +99,76 @@ pub fn wheat(full: u32, growing: bool, roles: &Roles) -> impl IntoElement + use<
         |_, _, _| (),
         move |bounds, _, window, _| {
             let grid = Grid::fit(bounds, WHEAT_SIZE);
-            for cell in stem_cells() {
-                grid.paint(cell, roles.growth, window);
-            }
-            for index in 0..GRAINS {
-                let cells = grain_cells(index as usize);
-                let has = |x: usize, y: usize| cells.contains(&(x, y));
-                for &(x, y) in &cells {
-                    let lit = !has(x, y - 1) && !has(x - 1, y);
-                    let inner = has(x + 1, y) && has(x - 1, y) && has(x, y + 1) && has(x, y - 1);
-                    let color = if index < full {
-                        if lit { roles.focus_light } else { roles.focus }
-                    } else if index == full && growing && (x + y) % 2 == 0 {
-                        roles.focus
-                    } else if inner {
-                        roles.empty
-                    } else {
-                        roles.empty_edge
+            // Parçalar üst üste binmez. Tek katmanda çizilirler; yoksa her birinin
+            // çizim sırası ayrı aranır ve Tarla'da kaydırma takılır.
+            window.paint_layer(|window| {
+                for patch in &EARS[ear_index(full, growing)] {
+                    let color = match patch.shade {
+                        Shade::Stem => roles.growth,
+                        Shade::Full => roles.focus,
+                        Shade::Lit => roles.focus_light,
+                        Shade::Empty => roles.empty,
+                        Shade::EmptyEdge => roles.empty_edge,
                     };
-                    grid.paint((x, y), color, window);
+                    grid.paint_area(patch.at, patch.size, color, window);
                 }
-            }
+            });
         },
     )
     .size_full()
+}
+
+type Shades = [[Option<Shade>; WHEAT_SIZE.0]; WHEAT_SIZE.1];
+
+fn ear_shades(full: u32, growing: bool) -> Shades {
+    let mut shades: Shades = [[None; WHEAT_SIZE.0]; WHEAT_SIZE.1];
+    for (x, y) in stem_cells() {
+        shades[y][x] = Some(Shade::Stem);
+    }
+    for index in 0..GRAINS {
+        let cells = grain_cells(index as usize);
+        let has = |x: usize, y: usize| cells.contains(&(x, y));
+        for &(x, y) in &cells {
+            let lit = !has(x, y - 1) && !has(x - 1, y);
+            let inner = has(x + 1, y) && has(x - 1, y) && has(x, y + 1) && has(x, y - 1);
+            shades[y][x] = Some(if index < full {
+                if lit { Shade::Lit } else { Shade::Full }
+            } else if index == full && growing && (x + y) % 2 == 0 {
+                Shade::Full
+            } else if inner {
+                Shade::Empty
+            } else {
+                Shade::EmptyEdge
+            });
+        }
+    }
+    shades
+}
+
+/// Aynı renkli komşu pikselleri birleştirir: önce sağa, sonra aşağı uzar.
+fn patches(shades: &Shades) -> Vec<Patch> {
+    let mut left = *shades;
+    let mut patches = Vec::new();
+    for y in 0..WHEAT_SIZE.1 {
+        for x in 0..WHEAT_SIZE.0 {
+            let Some(shade) = left[y][x] else { continue };
+            let same = |cell: &&Option<Shade>| **cell == Some(shade);
+            let width = left[y][x..].iter().take_while(same).count();
+            let height = left[y..]
+                .iter()
+                .take_while(|row| row[x..x + width].iter().all(|cell| *cell == Some(shade)))
+                .count();
+            for row in &mut left[y..y + height] {
+                row[x..x + width].fill(None);
+            }
+            patches.push(Patch {
+                at: (x, y),
+                size: (width, height),
+                shade,
+            });
+        }
+    }
+    patches
 }
 
 /// `X`'leri tek renkle, piksel piksel çizer.
@@ -179,9 +256,19 @@ impl Grid {
         }
     }
 
-    fn paint(&self, (x, y): Cell, color: Rgba, window: &mut Window) {
+    fn paint(&self, cell: Cell, color: Rgba, window: &mut Window) {
+        self.paint_area(cell, (1, 1), color, window);
+    }
+
+    fn paint_area(
+        &self,
+        (x, y): Cell,
+        (columns, rows): (usize, usize),
+        color: Rgba,
+        window: &mut Window,
+    ) {
         let offset = point(px(x as f32 * self.cell), px(y as f32 * self.cell));
-        let square = size(px(self.cell), px(self.cell));
-        window.paint_quad(fill(Bounds::new(self.origin + offset, square), color));
+        let area = size(px(columns as f32 * self.cell), px(rows as f32 * self.cell));
+        window.paint_quad(fill(Bounds::new(self.origin + offset, area), color));
     }
 }

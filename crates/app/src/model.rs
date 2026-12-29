@@ -18,7 +18,7 @@ use algodit_core::{
         self,
         board::Edit,
         focus::Unfinished,
-        recorder::{Change, Recorder, Snapshot, is_connection_error},
+        recorder::{Change, Extra, Recorder, Snapshot, is_connection_error},
         vault::SealedRecord,
     },
     focus::{Event, Focus, Phase},
@@ -313,6 +313,11 @@ impl Model {
     /// Bütün işler listesi açıldı ya da kapandı.
     pub fn show_all(&mut self, all: bool) {
         self.change(Change::ShowAll(all));
+    }
+
+    /// Tarlayı okutur ya da okumayı bırakır.
+    pub fn show_farm(&mut self, shown: bool) {
+        self.change(Change::ShowFarm(shown));
     }
 
     pub fn add_task(&mut self, draft: Draft) {
@@ -674,7 +679,7 @@ async fn open_database() -> Result<(db::Pool, Snapshot, Option<Unfinished>), Str
     let open = async {
         let pool = db::connect(&url).await?;
         let unfinished = db::focus::unfinished(&pool).await?;
-        let snapshot = Snapshot::load(&pool, None, None, false).await?;
+        let snapshot = Snapshot::load(&pool, &Extra::default()).await?;
         Ok((pool, snapshot, unfinished))
     };
     open.await.map_err(|error: db::Error| error.to_string())

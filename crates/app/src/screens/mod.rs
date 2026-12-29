@@ -5,6 +5,7 @@ mod board;
 mod capture;
 mod connection;
 mod detail;
+mod farm;
 mod focus;
 mod ideas;
 mod note_images;
@@ -32,8 +33,8 @@ use crate::{
     model::{Connection, Model, today},
     platform::window::{in_main_window, open_capture_window},
     screens::{
-        activity::ActivityState, board::BoardState, ideas::IdeasState, overlay::Overlay,
-        records::RecordsState, settings::SettingsForm, vault::VaultForm,
+        activity::ActivityState, board::BoardState, farm::FarmState, ideas::IdeasState,
+        overlay::Overlay, records::RecordsState, settings::SettingsForm, vault::VaultForm,
     },
 };
 
@@ -52,6 +53,7 @@ actions!(
         ShowIdeas,
         ShowVault,
         ShowActivity,
+        ShowFarm,
         ShowSettings,
         ShowDetail,
         OpenSearch,
@@ -67,6 +69,7 @@ pub enum Screen {
     Ideas,
     Vault,
     Activity,
+    Farm,
     Settings,
 }
 
@@ -88,6 +91,7 @@ pub struct Shell {
     vault: VaultForm,
     records: RecordsState,
     activity: ActivityState,
+    farm: FarmState,
     overlay: Option<Overlay>,
     overlay_focus: FocusHandle,
     extra_minutes: Entity<InputState>,
@@ -109,7 +113,8 @@ pub fn bind_keys(cx: &mut App) {
         KeyBinding::new("cmd-4", ShowIdeas, None),
         KeyBinding::new("cmd-5", ShowVault, None),
         KeyBinding::new("cmd-6", ShowActivity, None),
-        KeyBinding::new("cmd-7", ShowSettings, None),
+        KeyBinding::new("cmd-7", ShowFarm, None),
+        KeyBinding::new("cmd-8", ShowSettings, None),
         KeyBinding::new("cmd-i", ShowDetail, None),
         KeyBinding::new("cmd-o", OpenSearch, None),
         KeyBinding::new("escape", CloseOverlay, None),
@@ -127,6 +132,7 @@ pub fn bind_keys(cx: &mut App) {
     cx.on_action(|_: &ShowIdeas, cx| show_screen(Screen::Ideas, cx));
     cx.on_action(|_: &ShowVault, cx| show_screen(Screen::Vault, cx));
     cx.on_action(|_: &ShowActivity, cx| show_screen(Screen::Activity, cx));
+    cx.on_action(|_: &ShowFarm, cx| show_screen(Screen::Farm, cx));
     cx.on_action(|_: &ShowSettings, cx| show_screen(Screen::Settings, cx));
     // Odak silinen bir düğmede kalmış olsa da Escape en üstteki pencereyi kapatır.
     cx.on_action(|_: &CloseOverlay, cx| {
@@ -252,6 +258,7 @@ impl Shell {
             vault,
             records,
             activity: ActivityState::default(),
+            farm: FarmState::new(cx.focus_handle()),
             overlay: None,
             overlay_focus: cx.focus_handle(),
             extra_minutes,
@@ -345,12 +352,17 @@ impl Shell {
         }
     }
 
-    /// Aktivitenin süreleri yalnızca sekmesi açıkken okunur.
+    /// Aktivitenin süreleri ve Tarla yalnızca sekmesi açıkken okunur.
     fn turn_to(&mut self, screen: Screen, cx: &mut Context<Self>) {
         if (self.screen == Screen::Activity) != (screen == Screen::Activity) {
             let shown = screen == Screen::Activity;
             self.model
                 .update(cx, |model, cx| model.show_activity(shown, cx));
+        }
+        if (self.screen == Screen::Farm) != (screen == Screen::Farm) {
+            let shown = screen == Screen::Farm;
+            self.model.update(cx, |model, _| model.show_farm(shown));
+            self.farm.reset();
         }
         self.screen = screen;
         self.added = None;
@@ -370,6 +382,7 @@ impl Shell {
             Screen::Board => window.focus(&self.board.focus, cx),
             Screen::Ideas => window.focus(&self.ideas.focus, cx),
             Screen::Vault => self.focus_vault(window, cx),
+            Screen::Farm => window.focus(&self.farm.focus, cx),
             _ => {}
         }
     }
@@ -394,6 +407,7 @@ impl Shell {
             ("sekme-fikirler", "Fikirler", Screen::Ideas),
             ("sekme-kasa", "Kasa", Screen::Vault),
             ("sekme-aktivite", "Aktivite", Screen::Activity),
+            ("sekme-tarla", "Tarla", Screen::Farm),
             ("sekme-ayarlar", "Ayarlar", Screen::Settings),
         ]
         .into_iter()
@@ -417,6 +431,7 @@ impl Shell {
             Screen::Ideas => self.ideas_status(cx),
             Screen::Vault => self.vault_status(cx),
             Screen::Activity => self.activity_status(cx),
+            Screen::Farm => self.farm_status(cx),
             _ => self.today_status(cx),
         };
         cells.push(format_day(today(), today()).into());
@@ -437,6 +452,7 @@ impl Render for Shell {
             Screen::Ideas => self.ideas_screen(cx).into_any_element(),
             Screen::Vault => self.vault_screen(cx),
             Screen::Activity => self.activity_screen(cx).into_any_element(),
+            Screen::Farm => self.farm_screen(cx).into_any_element(),
             Screen::Settings => self.settings_screen(cx).into_any_element(),
         };
         let tabs = self.tabs(cx);

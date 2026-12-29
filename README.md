@@ -36,7 +36,7 @@
 2. **Odaklanırsın.** Her kare bir dakikadır, geçen dakika açılır.
 3. **Süre dolunca sorar:** iş bitti mi? Bitmediyse ek süre yazarsın.
 4. **Mola verirsin.** Molayı uzatabilir, kısaltabilir ya da atlayabilirsin.
-5. **Puan toplarsın.** Bir odak dakikası bir puandır. Günlük hedef bir başaktır, puan geldikçe taneleri dolar.
+5. **Puan toplarsın.** Bir odak dakikası bir puandır. Günlük hedef bir başaktır, puan geldikçe taneleri dolar. Geçmiş günlerin başakları [Tarla](#tarla)'da durur.
 
 Süre ile ritim ayrıdır, istediğin gibi birleşir:
 
@@ -100,6 +100,18 @@ Her gün başağın altında üç küçük görev durur. Koşulu dolan görev ke
 - Görevler o gün program ilk açıldığında seçilir, gün içinde değişmez. Program açık kaldıysa gece yarısı yenilenir.
 - Kazanılan bonus geri alınmaz: işi yeniden açsan ya da silsen de kalır.
 - Alt işler sayılmaz.
+
+### Tarla
+
+**Tarla** sekmesi her günün başağını yan yana gösterir. Her ay bir sıradır, bu ay en üsttedir; aşağı kaydırınca programı ilk açtığın aya kadar iner.
+
+![Tarla: her ay bir sıra, her gün bir başak](assets/screenshots/tarla.png)
+
+- Bir güne tıklayınca puanı, o günün hedefi, odak süresi ve tamamlanan görevleri altta yazar. `←` `→` günü, `↑` `↓` ayı değiştirir.
+- **Geçmiş değişmez:** her gün kendi hedefiyle saklanır. Hedefini değiştirince yalnızca bugünün başağı yeniden ölçülür. İşi silsen de o günün puanı durur.
+- Puansız gün boş topraktır. Yalnızca bugünün başağı baştan görünür.
+- Gece yarısını aşan tur, başladığı günün başağını doldurur.
+- O gün hangi işleri bitirdiğin **Bugün › Tümü**'ndedir.
 
 ### Projeler ve board
 
@@ -251,7 +263,7 @@ Klasik Mac, 1990'ların System 7'sine benzer: sekmeler menü çubuğudur, Board'
 
 | Tuş | Ne yapar |
 |---|---|
-| `⌘1` `⌘2` `⌘3` `⌘4` `⌘5` `⌘6` `⌘7` | Bugün, Board, Odak, Fikirler, Kasa, Aktivite, Ayarlar |
+| `⌘1` `⌘2` `⌘3` `⌘4` `⌘5` `⌘6` `⌘7` `⌘8` | Bugün, Board, Odak, Fikirler, Kasa, Aktivite, Tarla, Ayarlar |
 | `⌃⌥F` | Her programdayken hızlı fikir |
 | `⌘O` | Ara |
 | `⌘N` | Yeni iş; Fikirler'de yeni fikir, Kasa'da yeni giriş |
@@ -298,7 +310,7 @@ themes/        Tema dosyaları: ham renkler ve görevleri.
 Yeni tema için `themes/` altına bir JSON eklenir ve `crates/app/src/theme/mod.rs` içindeki `FILES` listesine yazılır; Ayarlar'da kendiliğinden görünür. Dosyadaki `style`, kenarların ve başlık çubuğunun biçimini seçer; bu çizimler `crates/app/src/components/` içindedir.
 
 ```bash
-cargo test --workspace          # sayaç, mola, puan, görev, gün, tekrar, şifreleme, aktivite, editör başlığı, site adı, metin ayıklama ve not biçimleri
+cargo test --workspace          # sayaç, mola, puan, görev, gün, tekrar, tarla, şifreleme, aktivite, editör başlığı, site adı, metin ayıklama ve not biçimleri
 cargo clippy --workspace
 ```
 
@@ -318,6 +330,7 @@ GPUI_KIT_DRIVER=stdin cargo run -p algodit --features driver < akis.txt
 - [x] **Aktivite takibi:** seçilen programların süresi, editörde proje ve dil, tarayıcıda site
 - [x] **Tekrar eden işler:** her gün, hafta içi, haftanın ya da ayın günü
 - [x] **Bütün işler:** gecikmiş, bugün, gelecek ve geçmiş, gün gün
+- [x] **Tarla:** her gün bir başak, geçmiş günler durur
 
 Temalar:
 
@@ -326,7 +339,6 @@ Temalar:
 
 Sırada:
 
-- [ ] **Tarla:** her gün bir başak, geçmiş günler durur
 - [ ] **Odak karnesi:** tur boyunca hangi programda ne kadar süre geçtiği
 - [ ] **Pencereler:** açılan işler ve fikirler büyür, küçülür, birkaçı birlikte durur
 - [ ] **Program kilidi:** odakta seçilen programlar sebepsiz açılmaz
