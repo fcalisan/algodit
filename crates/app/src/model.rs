@@ -303,11 +303,16 @@ impl Model {
     /// Süresi de ritmi de yazılmamış iş ilk ritimle çalışır.
     pub fn parse(&self, line: &str) -> Option<Draft> {
         let names = self.data.rhythms.iter().map(|r| r.name.as_str());
-        let mut draft = task::parse_quick_add(line, names.clone())?;
+        let mut draft = task::parse_quick_add(line, names.clone(), today())?;
         if draft.estimate.is_none() && draft.rhythm.is_none() {
             draft.rhythm = names.into_iter().next().map(str::to_owned);
         }
         Some(draft)
+    }
+
+    /// Bütün işler listesi açıldı ya da kapandı.
+    pub fn show_all(&mut self, all: bool) {
+        self.change(Change::ShowAll(all));
     }
 
     pub fn add_task(&mut self, draft: Draft) {
@@ -669,7 +674,7 @@ async fn open_database() -> Result<(db::Pool, Snapshot, Option<Unfinished>), Str
     let open = async {
         let pool = db::connect(&url).await?;
         let unfinished = db::focus::unfinished(&pool).await?;
-        let snapshot = Snapshot::load(&pool, None, None).await?;
+        let snapshot = Snapshot::load(&pool, None, None, false).await?;
         Ok((pool, snapshot, unfinished))
     };
     open.await.map_err(|error: db::Error| error.to_string())

@@ -187,8 +187,8 @@ impl IdeaEdit {
     }
 }
 
-/// İş, projenin ilk sütununa; proje yoksa bugüne eklenir. Tekrar eden iş
-/// kuralının ilk gününe gider.
+/// İş, projenin ilk sütununa; proje yoksa bugüne eklenir. Günü yazılan iş
+/// o güne, tekrar eden iş kuralının ilk gününe gider.
 async fn to_task(
     pool: &PgPool,
     idea: i64,
@@ -196,6 +196,7 @@ async fn to_task(
     project: Option<i64>,
 ) -> Result<(), Error> {
     let (week, month, first) = repeats::columns(draft.repeat);
+    let day = first.clone().or(draft.day.map(|day| day.to_string()));
     let mut tx = pool.begin().await?;
     run!(
         &mut *tx,
@@ -204,7 +205,7 @@ async fn to_task(
                             repeat_days, repeat_month_day, repeat_day)
          SELECT $2, i.body_md, $3, $3, (SELECT id FROM rhythms WHERE name = $4),
                 (SELECT coalesce(max(position), 0) + 1 FROM tasks),
-                coalesce($8::date, CASE WHEN c.id IS NULL THEN current_date END),
+                coalesce($9::date, CASE WHEN c.id IS NULL THEN current_date END),
                 c.project_id, c.id, $6, $7, $8::date
          FROM ideas i
          LEFT JOIN (SELECT id, project_id FROM board_columns WHERE project_id = $5
@@ -218,6 +219,7 @@ async fn to_task(
         week,
         month,
         first,
+        day,
     )?;
     run!(&mut *tx, "DELETE FROM ideas WHERE id = $1", idea)?;
     tx.commit().await

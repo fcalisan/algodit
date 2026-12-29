@@ -77,6 +77,11 @@ pub struct Shell {
     selected: Option<i64>,
     list_focus: FocusHandle,
     list_scroll: ScrollHandle,
+    /// Bugün ekranı bütün işleri mi gösteriyor?
+    all_days: bool,
+    /// İleri bir güne eklenen iş. Bugün'de görünmediği için, başka bir şey
+    /// yapılana kadar durum çubuğu söyler.
+    added: Option<SharedString>,
     quick_add: Entity<InputState>,
     board: BoardState,
     ideas: IdeasState,
@@ -196,7 +201,10 @@ impl Shell {
                 match event {
                     InputEvent::PressEnter { .. } => this.add_task(window, cx),
                     // Durum çubuğu yazılanın nasıl anlaşıldığını gösterir.
-                    InputEvent::Change => cx.notify(),
+                    InputEvent::Change => {
+                        this.added = None;
+                        cx.notify();
+                    }
                     _ => {}
                 }
             }),
@@ -236,6 +244,8 @@ impl Shell {
             selected: None,
             list_focus: cx.focus_handle(),
             list_scroll: ScrollHandle::new(),
+            all_days: false,
+            added: None,
             quick_add,
             board: BoardState::new(add_card, cx.focus_handle()),
             ideas: IdeasState::new(add_idea, cx.focus_handle()),
@@ -305,14 +315,10 @@ impl Shell {
         let model = self.model.read(cx);
         self.board.sync(model.board());
         self.ideas.sync(&model.data.ideas);
-        let gone = |id| {
-            !model
-                .data
-                .tasks
-                .iter()
-                .any(|task| task.id == id && !task.done)
-        };
-        if self.selected.is_none_or(gone) {
+        if self
+            .selected
+            .is_none_or(|id| !self.open_tasks(cx).contains(&id))
+        {
             self.select_next_open(cx);
         }
         self.settings.sync(&self.model, window, cx);
@@ -324,10 +330,8 @@ impl Shell {
 
     /// Sıradaki açık işi seçer; biten işler listede yukarıda kalır.
     fn select_next_open(&mut self, cx: &App) {
-        let tasks = &self.model.read(cx).data.tasks;
-        let next = tasks.iter().position(|task| !task.done);
-        self.selected = next.map(|index| tasks[index].id);
-        if let Some(index) = next {
+        self.selected = self.open_tasks(cx).first().copied();
+        if let Some(index) = self.selected.and_then(|id| self.line_of(id, cx)) {
             self.list_scroll.scroll_to_top_of_item(index);
         }
     }
@@ -335,8 +339,8 @@ impl Shell {
     /// İşi seçer ve listede görünür yapar.
     fn select(&mut self, id: i64, cx: &App) {
         self.selected = Some(id);
-        let tasks = &self.model.read(cx).data.tasks;
-        if let Some(index) = tasks.iter().position(|task| task.id == id) {
+        self.added = None;
+        if let Some(index) = self.line_of(id, cx) {
             self.list_scroll.scroll_to_item(index);
         }
     }
@@ -349,6 +353,7 @@ impl Shell {
                 .update(cx, |model, cx| model.show_activity(shown, cx));
         }
         self.screen = screen;
+        self.added = None;
     }
 
     fn show(&mut self, screen: Screen, window: &mut Window, cx: &mut Context<Self>) {

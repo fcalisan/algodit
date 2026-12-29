@@ -74,8 +74,9 @@ impl Model {
     pub fn task(&self, id: i64) -> Option<&TaskRow> {
         let cards = self.board().map_or(&[][..], |board| &board.cards);
         let detail = self.detail(id).map(|detail| &detail.task);
-        let mut all = self.data.tasks.iter().chain(cards).chain(detail);
-        all.find(|task| task.id == id)
+        let all = self.data.all.iter().flatten();
+        let mut read = self.data.tasks.iter().chain(all).chain(cards).chain(detail);
+        read.find(|task| task.id == id)
     }
 
     pub fn edit(&mut self, edit: Edit) {

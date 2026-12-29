@@ -42,6 +42,8 @@ pub enum Change {
     Edit(Edit),
     /// Değişiklik değildir, neyin ayrıntısının okunacağını seçer.
     Show(Option<Shown>),
+    /// Bütün işler listesi okunsun mu? Bu da yalnızca okumayı seçer.
+    ShowAll(bool),
     /// Bu da değişiklik değildir: neyin aranacağını seçer.
     Search(Option<Search>),
 
@@ -86,6 +88,8 @@ pub enum Change {
 #[derive(Clone, Debug, Default)]
 pub struct Snapshot {
     pub tasks: Vec<TaskRow>,
+    /// Bütün işler, `day::Place` sırasıyla. Yalnızca listesi açıkken okunur.
+    pub all: Option<Vec<TaskRow>>,
     pub rhythms: Vec<RhythmRow>,
     pub settings: Settings,
     pub points: i32,
@@ -110,6 +114,7 @@ impl Snapshot {
         pool: &PgPool,
         shown: Option<Shown>,
         search: Option<&Search>,
+        all: bool,
     ) -> Result<Self, Error> {
         let settings = settings::load(pool).await?;
         let challenges = challenges::today(pool, &settings).await?;
@@ -136,6 +141,10 @@ impl Snapshot {
             projects,
             categories: projects::categories(pool).await?,
             tasks: tasks::today(pool).await?,
+            all: match all {
+                true => Some(tasks::all(pool).await?),
+                false => None,
+            },
             rhythms: tasks::rhythms(pool).await?,
             points: focus::points_today(pool).await?,
             vault: vault::locks(pool).await?,
@@ -152,6 +161,7 @@ pub struct Recorder {
     session: Option<i64>,
     shown: Option<Shown>,
     search: Option<Search>,
+    all: bool,
 }
 
 impl Recorder {
@@ -161,6 +171,7 @@ impl Recorder {
             session,
             shown: None,
             search: None,
+            all: false,
         }
     }
 
@@ -174,6 +185,10 @@ impl Recorder {
             Change::Edit(edit) => edit.apply(pool).await,
             Change::Show(shown) => {
                 self.shown = *shown;
+                Ok(())
+            }
+            Change::ShowAll(all) => {
+                self.all = *all;
                 Ok(())
             }
             Change::Search(search) => {
@@ -212,7 +227,7 @@ impl Recorder {
     }
 
     pub async fn snapshot(&self) -> Result<Snapshot, Error> {
-        Snapshot::load(&self.pool, self.shown, self.search.as_ref()).await
+        Snapshot::load(&self.pool, self.shown, self.search.as_ref(), self.all).await
     }
 }
 

@@ -46,8 +46,26 @@ Süre ile ritim ayrıdır, istediğin gibi birleşir:
 | `Rapor yaz 60dk 25-5` | 25 çalış, 5 dinlen, 25 çalış, 5 dinlen, 10 çalış |
 | `Kitap oku` | Süresiz: sen bitirene kadar 25-5 turları |
 | `Haftalık rapor 40dk her cuma` | 40 dakika, her cuma yeniden gelir |
+| `Sunum provası 40dk yarın` | 40 dakika, yarının işi. `cuma`, `5 Ocak` ve `5 Ocak 2027` de olur |
 
 Pencereyi kapatınca sayaç menü çubuğunda sürer. Program kapanırsa oturum duraklatılmış olarak geri gelir, en çok 15 saniye kaybolur. Bilgisayar uyurken odak süresi ilerlemez, mola ilerler.
+
+### Bugün ve bütün işler
+
+**Bugün** sekmesinde, ekleme satırının yanındaki **Bugün | Tümü** düğmesi listeyi değiştirir. **Tümü**, projeli projesiz bütün işleri gün gün gösterir:
+
+1. **Gecikmiş:** günü geçmiş, bitmemiş işler. Hangi günden kaldığı satırda yazar.
+2. **Bugün**
+3. **Gelecek:** yarın ve sonrası, en yakın gün üstte.
+4. **Günü yok:** projede duran, gün verilmemiş işler.
+5. **Geçmiş:** bitirdiklerin, bittiği güne göre, en yenisi üstte. Son 200 iş görünür; daha eskisini `⌘O` bulur.
+
+![Bütün işler listesi: gecikmiş, bugün ve gelecek günler](assets/screenshots/tumu.png)
+
+- Satırlar iki listede aynı çalışır: başlat, bitir, geri aç, çift tıklayıp detayını gör.
+- İleri tarihli işi başlatırsan bugünün işi olur.
+- İleri bir güne iş ekleyince durum çubuğu hangi güne gittiğini söyler.
+- Hızlı eklemede gün, satırın sonunda ve adıyla yazılır. `5.1` orada gün sayılmaz, yoksa `Sürüm 1.2` gibi başlıklar bozulurdu; iş detayındaki **Gün** kutusu onu anlar.
 
 ### Tekrar eden işler
 
@@ -62,7 +80,7 @@ Tekrarı satırın sonuna yaz ya da iş detayındaki **Tekrar** kutusuna gir. Ku
 
 - **İşi bitirince sıradaki oluşur.** Notu, alt işleri, süresi, ritmi, kategorisi, projesi ve özel alanları aynı gelir; alt işler ve nottaki yapılacaklar işaretsiz başlar. Projedeki iş ilk sütuna düşer.
 - **Kaçırdığın günler birikmez.** Bitirene kadar tek iş durur, sıradaki bugünden sonraki ilk uygun gündür.
-- İlk günü bugün olmayan iş, günü gelince Bugün'de görünür. Yazarken durum çubuğu ilk günü söyler; o zamana kadar iş `⌘O` ile bulunur, projedeyse Board'da da görünür.
+- İlk günü bugün olmayan iş, günü gelince Bugün'de görünür; o zamana kadar **Tümü**'nde durur.
 - Çalışırken eklediğin ek süre sonrakine geçmez; sonraki, işin ilk süresiyle başlar.
 - Biten işi yeniden açarsan sıradaki silinir. Sıradakinde çalıştıysan ya da başlığını, notunu, alt işlerini değiştirdiysen kalır.
 - Tekrar eden işi silmek tekrarı da bitirir, bu yüzden önce sorulur.
@@ -95,7 +113,7 @@ Her gün başağın altında üç küçük görev durur. Koşulu dolan görev ke
 
 İşe çift tıkla. Notlar, alt işler, proje, sütun, kategori, süre, ritim, gün, tekrar ve projenin özel alanları buradadır. Yazdıkların kendiliğinden kaydedilir.
 
-- Güne `yarın`, `cuma`, `5.1` ya da `5 Ocak 2027` yazabilirsin. İleri tarihli iş, günü gelince Bugün'de görünür.
+- Güne `yarın`, `cuma`, `5.1` ya da `5 Ocak 2027` yazabilirsin. İleri tarihli iş, günü gelince Bugün'de görünür; o zamana kadar **Tümü**'nde durur.
 - Alt işler tek seviyedir, Bugün listesine girmez ve kendi başına tekrar etmez.
 - Kategoriler bütün projelerde ortaktır, **Ayarlar**'da eklenir.
 
@@ -299,6 +317,7 @@ GPUI_KIT_DRIVER=stdin cargo run -p algodit --features driver < akis.txt
 - [x] **Kasa:** şifreli gizli alan, tek tıkla yedek
 - [x] **Aktivite takibi:** seçilen programların süresi, editörde proje ve dil, tarayıcıda site
 - [x] **Tekrar eden işler:** her gün, hafta içi, haftanın ya da ayın günü
+- [x] **Bütün işler:** gecikmiş, bugün, gelecek ve geçmiş, gün gün
 
 Temalar:
 
@@ -307,7 +326,6 @@ Temalar:
 
 Sırada:
 
-- [ ] **Yaklaşan günler:** yarın ve sonrası Bugün ekranında
 - [ ] **Tarla:** her gün bir başak, geçmiş günler durur
 - [ ] **Odak karnesi:** tur boyunca hangi programda ne kadar süre geçtiği
 - [ ] **Pencereler:** açılan işler ve fikirler büyür, küçülür, birkaçı birlikte durur

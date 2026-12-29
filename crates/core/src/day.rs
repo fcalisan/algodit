@@ -1,5 +1,7 @@
 //! Günlerin yazılıp okunması: `yarın`, `cuma`, `5.1`, `5 Ocak 2027`.
 
+use std::cmp::Reverse;
+
 use jiff::{ToSpan as _, civil::Date};
 
 const MONTHS: [&str; 12] = [
@@ -24,6 +26,56 @@ pub fn format_day(day: Date, today: Date) -> String {
         format!("{} {month} {weekday}", day.day())
     } else {
         format!("{} {month} {} {weekday}", day.day(), day.year())
+    }
+}
+
+/// İşin bütün işler listesindeki yeri. Sıra listenin sırasıdır: önce yapılacaklar,
+/// sonra en yenisi üstte geçmiş.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Place {
+    /// Günü geçmiş ama bitmemiş.
+    Late,
+    Today,
+    Ahead(Date),
+    /// Projede duran, günü verilmemiş iş.
+    NoDay,
+    Past(Reverse<Date>),
+}
+
+impl Place {
+    /// Biten iş bittiği günde, açık iş planlandığı günde durur.
+    pub fn of(finished: Option<Date>, planned: Option<Date>, today: Date) -> Self {
+        match (finished, planned) {
+            (Some(day), _) if day < today => Self::Past(Reverse(day)),
+            (Some(_), _) => Self::Today,
+            (None, None) => Self::NoDay,
+            (None, Some(day)) if day < today => Self::Late,
+            (None, Some(day)) if day > today => Self::Ahead(day),
+            (None, Some(_)) => Self::Today,
+        }
+    }
+}
+
+/// `Yarın, 30 Aralık Çarşamba`. Yıl yalnızca bu yıl değilse yazılır.
+pub fn format_place(place: Place, today: Date) -> String {
+    let day = match place {
+        Place::Late => return "Gecikmiş".into(),
+        Place::NoDay => return "Günü yok".into(),
+        Place::Today => today,
+        Place::Ahead(day) | Place::Past(Reverse(day)) => day,
+    };
+    let near = match place {
+        Place::Today => "Bugün, ",
+        _ if today.tomorrow().ok() == Some(day) => "Yarın, ",
+        _ if today.yesterday().ok() == Some(day) => "Dün, ",
+        _ => "",
+    };
+    let weekday = DAYS[day.weekday().to_monday_zero_offset() as usize];
+    let short = format_short_day(day);
+    if day.year() == today.year() {
+        format!("{near}{short} {weekday}")
+    } else {
+        format!("{near}{short} {} {weekday}", day.year())
     }
 }
 
@@ -74,6 +126,18 @@ pub fn parse_day(text: &str, today: Date) -> Option<Date> {
         .find(|date| *date >= today)
 }
 
+/// Hızlı ekleme satırının sonundaki gün: `yarın`, `cuma`, `5 Ocak`. Rakam varsa
+/// ay adıyla yazılmalıdır, `Sürüm 1.2 cuma` gibi başlıklar bozulmasın.
+pub fn parse_day_word(text: &str, today: Date) -> Option<Date> {
+    let has_digit = text.contains(|c: char| c.is_ascii_digit());
+    let has_month = lower(text)
+        .split_whitespace()
+        .any(|word| index_of(&MONTHS, word).is_some());
+    (has_month || !has_digit)
+        .then(|| parse_day(text, today))
+        .flatten()
+}
+
 fn index_of(names: &[&str], word: &str) -> Option<usize> {
     names.iter().position(|name| lower(name) == word)
 }
@@ -115,5 +179,34 @@ mod tests {
             let text = format_day(day, TODAY);
             assert_eq!(parse_day(&text, TODAY), Some(day), "{text}");
         }
+    }
+
+    #[test]
+    fn isler_yerine_dizilir() {
+        let (yesterday, tomorrow) = (date(2026, 12, 27), date(2026, 12, 29));
+        let of = |finished, planned| Place::of(finished, planned, TODAY);
+        let order = [
+            of(None, Some(yesterday)),
+            of(None, Some(TODAY)),
+            of(None, Some(tomorrow)),
+            of(None, Some(date(2027, 1, 1))),
+            of(None, None),
+            of(Some(yesterday), Some(tomorrow)),
+            of(Some(date(2026, 12, 1)), None),
+        ];
+        assert!(order.is_sorted_by(|a, b| a < b), "{order:?}");
+        assert_eq!(of(Some(TODAY), Some(yesterday)), Place::Today);
+        assert_eq!(
+            order.map(|place| format_place(place, TODAY)),
+            [
+                "Gecikmiş",
+                "Bugün, 28 Aralık Pazartesi",
+                "Yarın, 29 Aralık Salı",
+                "1 Ocak 2027 Cuma",
+                "Günü yok",
+                "Dün, 27 Aralık Pazar",
+                "1 Aralık Salı",
+            ]
+        );
     }
 }

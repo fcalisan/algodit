@@ -2,10 +2,17 @@
 
 use std::time::Duration;
 
-use crate::repeat::{Repeat, parse_repeat};
+use jiff::civil::Date;
+
+use crate::{
+    day::parse_day_word,
+    repeat::{Repeat, parse_repeat},
+};
 
 /// Tekrar en çok bu kadar kelimedir: `her` ve virgülsüz yazılan yedi gün, bir `ve`.
 const REPEAT_WORDS: usize = 9;
+/// `5 Ocak 2027 Salı`.
+const DAY_WORDS: usize = 4;
 
 /// Hızlı ekleme satırından çıkan taslak.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -15,20 +22,24 @@ pub struct Draft {
     /// Ritmin adı, örneğin "25-5". Yoksa iş kesintisizdir.
     pub rhythm: Option<String>,
     pub repeat: Option<Repeat>,
+    /// Tekrar eden işte boştur, ilk günü kuralı belirler.
+    pub day: Option<Date>,
 }
 
-/// `Rapor yaz 1 sa 30dk 25-5 her cuma` gibi bir satırı ayırır.
+/// `Rapor yaz 1 sa 30dk 25-5 her cuma` ya da `Rapor yaz yarın` gibi bir satırı ayırır.
 ///
-/// Süre, ritim ve tekrar yalnızca satırın sonunda aranır; başlığın ortasındaki
+/// Süre, ritim, tekrar ve gün yalnızca satırın sonunda aranır; başlığın ortasındaki
 /// sayılara dokunulmaz. `rhythms`, tanınan ritim adlarıdır.
 pub fn parse_quick_add<'a>(
     line: &str,
     rhythms: impl IntoIterator<Item = &'a str> + Clone,
+    today: Date,
 ) -> Option<Draft> {
     let mut words: Vec<&str> = line.split_whitespace().collect();
     let mut minutes = 0.0;
     let mut rhythm = None;
     let mut repeat = None;
+    let mut day = None;
 
     // Başlık için en az bir kelime kalır.
     while words.len() > 1 {
@@ -45,9 +56,17 @@ pub fn parse_quick_add<'a>(
             minutes += value;
             words.truncate(words.len() - 2);
         } else if repeat.is_none()
-            && let Some((start, found)) = last_repeat(&words)
+            && day.is_none()
+            && let Some((start, found)) = longest_tail(&words, REPEAT_WORDS, parse_repeat)
         {
             repeat = Some(found);
+            words.truncate(start);
+        } else if repeat.is_none()
+            && day.is_none()
+            && let Some((start, found)) =
+                longest_tail(&words, DAY_WORDS, |text| parse_day_word(text, today))
+        {
+            day = Some(found);
             words.truncate(start);
         } else {
             break;
@@ -63,6 +82,7 @@ pub fn parse_quick_add<'a>(
             estimate: None,
             rhythm: None,
             repeat: None,
+            day: None,
         });
     }
     (!title.is_empty()).then(|| Draft {
@@ -70,14 +90,19 @@ pub fn parse_quick_add<'a>(
         estimate: (seconds >= 1.0).then(|| Duration::from_secs(seconds as u64)),
         rhythm,
         repeat,
+        day,
     })
 }
 
-/// Satırın sonundaki tekrar ve başladığı kelime. En uzunu aranır, yoksa
-/// `her hafta içi`nin `her`i başlıkta kalırdı.
-fn last_repeat(words: &[&str]) -> Option<(usize, Repeat)> {
-    let first = words.len().saturating_sub(REPEAT_WORDS).max(1);
-    (first..words.len()).find_map(|start| Some((start, parse_repeat(&words[start..].join(" "))?)))
+/// Satırın sonunda `parse`'ın anladığı parça ve başladığı kelime. En uzunu
+/// aranır, yoksa `her hafta içi`nin `her`i başlıkta kalırdı.
+fn longest_tail<T>(
+    words: &[&str],
+    most: usize,
+    parse: impl Fn(&str) -> Option<T>,
+) -> Option<(usize, T)> {
+    let first = words.len().saturating_sub(most).max(1);
+    (first..words.len()).find_map(|start| Some((start, parse(&words[start..].join(" "))?)))
 }
 
 /// Yalnızca süre yazılan kutu: `40`, `40dk`, `1 sa 30 dk`. Boş kutu ve
@@ -91,8 +116,11 @@ pub fn parse_estimate(text: &str) -> Option<Option<Duration>> {
         return parse_estimate(&format!("{text}dk"));
     }
     // Hızlı ekleme başlıksız satırı ayırmaz; başlık yerine `?` konur.
-    let draft = parse_quick_add(&format!("? {text}"), [])?;
-    let is_time = draft.title == "?" && draft.repeat.is_none() && draft.estimate.is_some();
+    let draft = parse_quick_add(&format!("? {text}"), [], Date::ZERO)?;
+    let is_time = draft.title == "?"
+        && draft.repeat.is_none()
+        && draft.day.is_none()
+        && draft.estimate.is_some();
     is_time.then_some(draft.estimate)
 }
 
@@ -137,9 +165,13 @@ pub fn format_clock(left: Duration) -> String {
 mod tests {
     use super::*;
     use crate::repeat::format_repeat;
+    use jiff::civil::date;
+
+    /// Salı.
+    const TODAY: Date = date(2026, 12, 29);
 
     fn draft(line: &str) -> (String, Option<u64>, Option<String>) {
-        let draft = parse_quick_add(line, ["25-5", "45-15"]).unwrap();
+        let draft = parse_quick_add(line, ["25-5", "45-15"], TODAY).unwrap();
         let minutes = draft.estimate.map(|d| d.as_secs() / 60);
         (draft.title, minutes, draft.rhythm)
     }
@@ -161,7 +193,7 @@ mod tests {
     #[test]
     fn tekrar_ayiklanir() {
         let parse = |line| {
-            let draft = parse_quick_add(line, ["25-5"]).unwrap();
+            let draft = parse_quick_add(line, ["25-5"], TODAY).unwrap();
             let minutes = draft.estimate.map(|d| d.as_secs() / 60);
             (draft.title, minutes, draft.repeat.map(format_repeat))
         };
@@ -185,14 +217,49 @@ mod tests {
             parse("Kira her ayın 5'i"),
             row("Kira", None, "her ayın 5'i")
         );
-        for title in [
-            "Her gün",
-            "Her gün yürü",
-            "Balkon hafta sonu",
-            "Toplantı cuma",
-        ] {
+        for title in ["Her gün", "Her gün yürü", "Balkon hafta sonu"] {
             assert_eq!(parse(title), row(title, None, ""));
         }
+    }
+
+    #[test]
+    fn gun_ayiklanir() {
+        let parse = |line| {
+            let draft = parse_quick_add(line, ["25-5"], TODAY).unwrap();
+            let minutes = draft.estimate.map(|d| d.as_secs() / 60);
+            (draft.title, minutes, draft.day)
+        };
+        let row = |title: &str, minutes, day| (title.to_owned(), minutes, day);
+        for line in ["Rapor yaz 40dk yarın", "Rapor yaz Yarın 40 dk"] {
+            assert_eq!(
+                parse(line),
+                row("Rapor yaz", Some(40), Some(date(2026, 12, 30)))
+            );
+        }
+        let friday = Some(date(2027, 1, 1));
+        assert_eq!(parse("Toplantı cuma"), row("Toplantı", None, friday));
+        assert_eq!(parse("Rapor yaz 1 Ocak"), row("Rapor yaz", None, friday));
+        assert_eq!(parse("Rapor 1 Ocak 2027"), row("Rapor", None, friday));
+        assert_eq!(parse("Rapor 1 Ocak 2027 Cuma"), row("Rapor", None, friday));
+        assert_eq!(parse("Rapor bugün"), row("Rapor", None, Some(TODAY)));
+        for title in [
+            "Cuma",
+            "Yarın ara",
+            "Sürüm 1.2",
+            "Kitap 5/1",
+            "Planla Ocak",
+            "Sayfa 3 5",
+        ] {
+            assert_eq!(parse(title), row(title, None, None));
+        }
+        for (line, title) in [
+            ("Sürüm 1.2 cuma", "Sürüm 1.2"),
+            ("Sayfa 3 5 cuma", "Sayfa 3 5"),
+        ] {
+            assert_eq!(parse(line), row(title, None, friday));
+        }
+        let weekly = parse_quick_add("Rapor her cuma", [], TODAY).unwrap();
+        assert_eq!((weekly.title.as_str(), weekly.day), ("Rapor", None));
     }
 
     #[test]
@@ -204,7 +271,7 @@ mod tests {
         );
         assert_eq!(draft("40dk"), ("40dk".into(), None, None));
         assert_eq!(draft("Skor 3-1").0, "Skor 3-1");
-        assert_eq!(parse_quick_add("   ", ["25-5"]), None);
+        assert_eq!(parse_quick_add("   ", ["25-5"], TODAY), None);
     }
 
     #[test]
@@ -214,7 +281,15 @@ mod tests {
         assert_eq!(minutes("1 sa 30 dk"), Some(Some(90)));
         assert_eq!(minutes(""), Some(None));
         assert_eq!(minutes("süresiz"), Some(None));
-        for wrong in ["0", "kırk", "40 elma", "40dk rapor", "30sa", "40dk her gün"] {
+        for wrong in [
+            "0",
+            "kırk",
+            "40 elma",
+            "40dk rapor",
+            "30sa",
+            "40dk her gün",
+            "40dk yarın",
+        ] {
             assert_eq!(minutes(wrong), None, "{wrong}");
         }
     }

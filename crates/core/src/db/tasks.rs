@@ -2,11 +2,12 @@
 
 use std::time::Duration;
 
-use jiff::civil::Date;
+use jiff::{ZonedDateTime, civil::Date};
 use sqlx::{FromRow, PgPool};
 
 use super::{Error, duration, repeats, run, secs};
 use crate::{
+    day::Place,
     focus::{Plan, Rhythm},
     repeat::Repeat,
     task::Draft,
@@ -23,6 +24,7 @@ pub struct TaskRow {
     work_secs: Option<i32>,
     rest_secs: Option<i32>,
     pub done: bool,
+    finished_on: Option<String>,
     planned_for: Option<String>,
     repeat_days: Option<i16>,
     repeat_month_day: Option<i16>,
@@ -44,6 +46,7 @@ macro_rules! select_tasks {
                     coalesce(s.worked_secs, 0) AS worked_secs,
                     r.name AS rhythm, r.work_secs, r.rest_secs,
                     t.completed_at IS NOT NULL AS done,
+                    t.completed_at::date::text AS finished_on,
                     t.planned_for::text AS planned_for,
                     t.repeat_days, t.repeat_month_day,
                     t.project_id, p.name AS project, t.column_id, t.category_id,
@@ -82,6 +85,13 @@ impl TaskRow {
         self.planned_for.as_deref()?.parse().ok()
     }
 
+    /// Bütün işler listesinde hangi günün altında durduğu.
+    pub fn place(&self, today: Date) -> Place {
+        let finished = self.finished_on.as_deref();
+        let finished = finished.and_then(|day| day.parse().ok());
+        Place::of(finished, self.planned_for(), today)
+    }
+
     pub fn repeat(&self) -> Option<Repeat> {
         Repeat::from_parts(self.repeat_days, self.repeat_month_day)
     }
@@ -105,6 +115,8 @@ impl TaskRow {
 
 /// Board'da gösterilen biten iş sayısı; eskiler veritabanında durur.
 pub const RECENT_DONE: usize = 50;
+/// Bütün işler listesinde gösterilen biten iş sayısı.
+pub const PAST_DONE: usize = 200;
 
 #[derive(Clone, Debug, FromRow)]
 pub struct RhythmRow {
@@ -124,6 +136,25 @@ pub async fn today(pool: &PgPool) -> Result<Vec<TaskRow>, Error> {
     ))
     .fetch_all(pool)
     .await
+}
+
+/// Projeli projesiz bütün açık işler ve son bitenler, günlerine göre dizili.
+pub async fn all(pool: &PgPool) -> Result<Vec<TaskRow>, Error> {
+    let mut rows: Vec<TaskRow> = sqlx::query_as(select_tasks!(
+        "WHERE t.parent_id IS NULL
+           AND (t.completed_at IS NULL OR t.id IN (
+               SELECT id FROM tasks
+               WHERE parent_id IS NULL AND completed_at IS NOT NULL
+               ORDER BY completed_at DESC
+               LIMIT $1))
+         ORDER BY t.completed_at IS NULL, t.completed_at, t.position, t.id"
+    ))
+    .bind(PAST_DONE as i64)
+    .fetch_all(pool)
+    .await?;
+    let today = ZonedDateTime::now().date();
+    rows.sort_by_key(|row| row.place(today));
+    Ok(rows)
 }
 
 /// Projenin açık işleri ve son bitenleri.
@@ -168,9 +199,10 @@ pub async fn subtasks(pool: &PgPool, parent: i64) -> Result<Vec<Subtask>, Error>
 }
 
 /// Sütun verilirse iş o sütuna, verilmezse projesiz olarak bugüne eklenir.
-/// Tekrar eden iş kuralının ilk gününe gider.
+/// Günü yazılan iş o güne, tekrar eden iş kuralının ilk gününe gider.
 pub async fn add(pool: &PgPool, draft: &Draft, column: Option<i64>) -> Result<(), Error> {
     let (week, month, first) = repeats::columns(draft.repeat);
+    let day = first.clone().or(draft.day.map(|day| day.to_string()));
     run!(
         pool,
         "INSERT INTO tasks (title, estimate_secs, first_estimate_secs, rhythm_id, position,
@@ -178,7 +210,7 @@ pub async fn add(pool: &PgPool, draft: &Draft, column: Option<i64>) -> Result<()
                             repeat_days, repeat_month_day, repeat_day)
          VALUES ($1, $2, $2, (SELECT id FROM rhythms WHERE name = $3),
                  (SELECT coalesce(max(position), 0) + 1 FROM tasks),
-                 coalesce($7::date, CASE WHEN $4 IS NULL THEN current_date END), $4,
+                 coalesce($8::date, CASE WHEN $4 IS NULL THEN current_date END), $4,
                  (SELECT project_id FROM board_columns WHERE id = $4),
                  $5, $6, $7::date)",
         &draft.title,
@@ -188,6 +220,7 @@ pub async fn add(pool: &PgPool, draft: &Draft, column: Option<i64>) -> Result<()
         week,
         month,
         first,
+        day,
     )
 }
 

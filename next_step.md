@@ -1,8 +1,15 @@
-# Sıradaki adım: Aşama 8'i paketlemek
+# Sıradaki adım: Aşama 9'u paketlemek
 
-**Buradan başla:** [Paketleme](#paketleme-her-yeni-pakette). Sonra Aşama 9'un ayrıntılı planı bu dosyaya yazılır. Fatih [aşama sırasını](#aşamalar) ve [Aşama 8'in 4 kararını](#aşama-8-4-karar) 29 Aralık 2026'da onayladı.
+**Buradan başla:** [Paketleme](#paketleme-her-yeni-pakette). Sonra Aşama 10'un (Tarla) ayrıntılı planı bu dosyaya yazılır. Fatih [aşama sırasını](#aşamalar) ve [Aşama 8'in 4 kararını](#aşama-8-4-karar) 29 Aralık 2026'da onayladı.
 
-**Durum (29 Aralık 2026):** Aşama 1-7 bitti ve paketli (`da500db`). Aşama 8'in kodu, README'si ve denemesi bitti; paketi yok. Depo herkese açık: `github.com/fcalisan/algodit`. Göndermeden önce sorulur. Aşama 7'den öğrenilenler: `git show bc11890:next_step.md`.
+**Durum (29 Aralık 2026):** Aşama 1-8 bitti ve paketli (`2768002`). Aşama 9'un kodu, README'si ve denemesi bitti; paketi yok. Depo herkese açık: `github.com/fcalisan/algodit`. Göndermeden önce sorulur. Aşama 7'den öğrenilenler: `git show bc11890:next_step.md`.
+
+**Aşama 9: Bütün işler**
+- Fatih Aşama 8 paketinde `Rapor yaz her cuma` yazdı, işi bulamadı ve "geçmiş, bugün ve gelecek olarak tüm listeyi" istedi. Bu yüzden aşama yalnızca yaklaşan günler değil, bütün işlerdir.
+- Bugün sekmesinde **Bugün | Tümü** düğmesi. Sıra `day::Place`'te: gecikmiş, bugün, ileri günler, günü yok, geçmiş. Program her açılışta Bugün ile başlar.
+- Bütün işler yalnızca o liste açıkken okunur (`Change::ShowAll`), biten işlerin son 200'ü gelir (`PAST_DONE`).
+- Hızlı ekleme günü adıyla anlar (`yarın`, `cuma`, `5 Ocak`); `5.1` orada gün değildir, `Sürüm 1.2` başlığı bozulmasın.
+- Yeni migration yok.
 
 **Aşama 8'de plandan farklı ya da plana ek olanlar**
 - **Tekrar** bir yazı kutusudur, gün düğmeleri yoktur: **Gün** ve **Süre** kutuları gibi `her salı ve cuma` yazılır.
@@ -20,7 +27,7 @@ Her aşama çalışan bir programla ve paketle biter. Sıradaki aşamanın ayrı
 | Aşama | Sonunda ne çalışır | Kimden |
 |---|---|---|
 | **8. Tekrar eden işler** | `Haftalık rapor 40dk her cuma` günü gelince Bugün'e kendisi düşer | Claude 1 |
-| **9. Yaklaşan günler** | Bugün'ün altında yarın ve sonrası; `Rapor yaz 40dk yarın` günü anlar | Claude 2 |
+| **9. Bütün işler** | Gecikmiş, bugün, gelecek ve geçmiş tek listede; `Rapor yaz 40dk yarın` günü anlar | Claude 2, Fatih |
 | **10. Tarla** | Her gün bir başak, geçmiş günler kaybolmaz | Claude 3 |
 | **11. Odak karnesi** | Tur bitince sürenin hangi programlarda geçtiği | Claude 4 |
 | **12. Pencereler** | Açılan iş, fikir ve proje büyür, küçülür, birkaçı birlikte açık durur | Fatih |
@@ -131,8 +138,6 @@ Her adım ayrı commit olur, README aynı commit'te güncellenir.
 
 Sorular o aşamaya gelince sorulur, şimdi yanıt gerekmez.
 
-**9. Yaklaşan günler.** İleri tarihli projesiz iş hiçbir listede görünmüyor, yalnızca `⌘O` buluyor. Gün okuyan kod hazır (`day.rs`).
-
 **10. Tarla.** Puanlar zaten saklanıyor, yalnızca bugünün toplamı okunuyor. Günlük hedefin geçmişi saklanmıyor: eski günler şimdiki hedefle ölçülür, yenileri kendi hedefiyle saklanır.
 
 **11. Odak karnesi.** `focus_sessions` ile `activity_spans` birleştirilir. Duraklatılan aralıklar saklanmıyor, önce onlar yazılmalı. Yalnızca Aktivite'de seçilen programları görür.
@@ -177,6 +182,6 @@ Sorular o aşamaya gelince sorulur, şimdi yanıt gerekmez.
 - **Gerçek veritabanı:** yeni migration varsa yedeğin kopyasında programın kendisiyle denenir, tablo özetleri karşılaştırılır, Fatih'e haber verilir.
 - **Deneme** yalnızca geçici veritabanı ve geçici `HOME` ile yapılır. Fatih'in gerçek pencere başlıkları ve adresleri ekrana ya da dosyaya yazdırılmaz.
 - Sürücüde `⌘C`, `⌘X`, `⌘V`, **Kopyala** düğmesi ve `foreground on` kullanılmaz: Fatih'in panosuna ve ekranına dokunur.
-- **Uygulanan migration değiştirilmez** (0001-0007; 0007 gerçek veriye Aşama 8 paketi ilk açılınca uygulanır). `sqlx` sağlama toplamına bakar ve program açılmaz. Düzeltme yeni dosyayla yapılır.
+- **Uygulanan migration değiştirilmez** (0001-0007; hepsi gerçek veride). `sqlx` sağlama toplamına bakar ve program açılmaz. Düzeltme yeni dosyayla yapılır.
 - Commit, push, silme ve imza kimliği için önce sorulur. Commit mesajı Türkçe, Claude satırı yok.
 - Test yalnızca saf hesaplara yazılır. Ekran kodu ham renk kullanmaz (`theme::Roles`).
