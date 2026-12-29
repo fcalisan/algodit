@@ -285,6 +285,21 @@ Temalar:
 - [x] **Klasik Mac:** Chicago yazısı, menü çubuğu, çizgili başlık, beyaz ve leylak
 - [x] **Fosfor terminal:** koyu zemin, altın ve zümrüt, eş aralıklı yazı
 
+Sırada:
+
+- [ ] **Tekrar eden işler:** her gün, hafta içi, haftanın ya da ayın günü
+- [ ] **Yaklaşan günler:** yarın ve sonrası Bugün ekranında
+- [ ] **Tarla:** her gün bir başak, geçmiş günler durur
+- [ ] **Odak karnesi:** tur boyunca hangi programda ne kadar süre geçtiği
+- [ ] **Pencereler:** açılan işler ve fikirler büyür, küçülür, birkaçı birlikte durur
+- [ ] **Program kilidi:** odakta seçilen programlar sebepsiz açılmaz
+- [ ] **Tarayıcı eklentisi:** odakta site kilidi
+- [ ] **Sayfa ve görsel kaydetme:** eklentiden işe ve projeye
+- [ ] **Hızlı notlar:** öndeki programla ve projeyle ilişkili
+- [ ] **İstatistikler:** haftalık ve aylık odak
+- [ ] **Odak sesleri:** yağmur, lofi, klasik
+- [ ] **Müzik bağlantıları:** YouTube ve SoundCloud
+
 ## Lisans
 
 [MIT](LICENSE). Not editörü [gpui-editor-ui](https://github.com/mattrbdr/gpui-editor-ui) kaynağından uyarlandı, o da [MIT](crates/editor/LICENSE) lisanslıdır. Arimo yazı tipi [SIL Open Font License](assets/fonts/Arimo-OFL.txt) ile dağıtılır.
