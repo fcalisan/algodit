@@ -42,6 +42,8 @@ pub(super) enum Kind {
     Apps,
     /// Kilitli siteler.
     Sites,
+    /// Müzik bağlantıları.
+    Links,
     /// Programda geçen sürenin ayrıntısı.
     AppTime(i64),
     /// Aynısı, son tur için.
@@ -51,7 +53,8 @@ pub(super) enum Kind {
 
 pub(super) struct Overlay {
     pub(super) kind: Kind,
-    /// Yeni projenin adı, kasa kaydının başlığı ya da kilitlenecek site.
+    /// Yeni projenin adı, kasa kaydının başlığı, kilitlenecek site ya da müzik
+    /// bağlantısı.
     pub(super) name: Option<Entity<InputState>>,
     pub(super) body: Option<Entity<EditorView>>,
     pub(super) problem: Option<SharedString>,
@@ -265,6 +268,7 @@ impl Shell {
             Kind::DeleteSecret(id) => self.delete_record_window(id, cx)?,
             Kind::Apps => self.apps_window(cx),
             Kind::Sites => self.sites_window(cx)?,
+            Kind::Links => self.links_window(cx)?,
             Kind::AppTime(id) => self.app_time_window(id, false, cx)?,
             Kind::ReportApp(id) => self.app_time_window(id, true, cx)?,
             Kind::DeleteActivity(id) => self.delete_activity_window(id, cx)?,

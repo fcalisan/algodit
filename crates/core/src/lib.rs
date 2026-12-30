@@ -11,6 +11,7 @@ pub mod farm;
 pub mod fields;
 pub mod focus;
 pub mod images;
+pub mod link;
 pub mod lock;
 pub mod note;
 pub mod page;

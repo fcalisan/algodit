@@ -9,8 +9,10 @@ mod focus;
 mod ideas;
 mod image_place;
 mod item;
+mod links;
 mod notes;
 mod overlay;
+mod player;
 mod records;
 mod report;
 mod search;
@@ -48,6 +50,7 @@ use crate::{
 pub use capture::Capture;
 pub use image_place::ImagePlace;
 pub use item::ItemWindow;
+pub use player::Player;
 pub use unlock::Unlock;
 
 actions!(

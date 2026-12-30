@@ -13,13 +13,19 @@ use gpui_kit::{
 use crate::{
     model::{Model, NewImage, Place},
     platform::{is_driven, noted_app::NotedApp},
-    screens::{Capture, ImagePlace, ItemWindow, Shell, Unlock},
+    screens::{Capture, ImagePlace, ItemWindow, Player, Shell, Unlock},
 };
+#[cfg(target_os = "macos")]
+use {objc2::rc::Retained, objc2_app_kit::NSView};
 
 const SIZE: (f32, f32) = (900., 600.);
 const CAPTURE_SIZE: (f32, f32) = (560., 380.);
 const UNLOCK_SIZE: (f32, f32) = (520., 236.);
 const IMAGE_SIZE: (f32, f32) = (560., 400.);
+/// YouTube oynatıcının en az 480×270 olmasını önerir; gerisi başlık ve alt satır.
+const PLAYER_SIZE: (f32, f32) = (504., 366.);
+/// Oynatıcının ekranın kenarına uzaklığı.
+const PLAYER_GAP: f32 = 20.;
 /// Yeni pencere öncekinin bu kadar sağında ve altında açılır.
 const STEP: f32 = 28.;
 
@@ -249,6 +255,42 @@ pub fn open_image_window(model: &Entity<Model>, cx: &mut App) {
     });
 }
 
+/// Müzik bağlantısının oynatıcısını ekranın sağ alt köşesinde açar. Klavyeyi
+/// çalışılan pencereden almaz.
+pub fn open_player_window(model: &Entity<Model>, cx: &mut App) {
+    let display = display_under_mouse().and_then(|id| cx.find_display(id));
+    let display = display.or_else(|| cx.primary_display());
+    let wanted = size(px(PLAYER_SIZE.0), px(PLAYER_SIZE.1));
+    let screen = display.as_ref().map(|display| display.visible_bounds());
+    let bounds = screen.map_or(Bounds::new(point(px(0.), px(0.)), wanted), |screen| {
+        let corner = screen.bottom_right() - point(px(PLAYER_GAP), px(PLAYER_GAP));
+        Bounds::new(corner - point(wanted.width, wanted.height), wanted)
+    });
+    let options = WindowOptions {
+        window_bounds: Some(WindowBounds::Windowed(bounds)),
+        window_min_size: Some(wanted),
+        display_id: display.map(|display| display.id()),
+        titlebar: None,
+        app_owns_titlebar_drag: true,
+        focus: false,
+        ..Default::default()
+    };
+    let opened = model.clone();
+    let opening = gpui_kit::open_window(options, cx, move |window, cx| {
+        square_corners(window, false);
+        window.resize(bounds.size);
+        cx.new(|cx| Player::new(opened, window, cx))
+    });
+    let model = model.clone();
+    cx.spawn(async move |cx| {
+        if let Err(error) = opening.await {
+            eprintln!("oynatıcı açılamadı: {error}");
+            cx.update(|cx| model.update(cx, |model, cx| model.player_closed(cx)));
+        }
+    })
+    .detach();
+}
+
 /// Görseli, penceresi açık olan nota ekler; açık değilse `false` döner.
 pub fn add_to_open_note(image: &NewImage, cx: &mut App) -> bool {
     let shown = match image.place {
@@ -348,20 +390,27 @@ pub fn in_main_window(
     });
 }
 
+/// Pencerenin içeriğini çizen macOS görünümü.
+#[cfg(target_os = "macos")]
+pub fn native_view(window: &Window) -> Option<Retained<NSView>> {
+    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+
+    let handle = HasWindowHandle::window_handle(window).ok()?;
+    let RawWindowHandle::AppKit(handle) = handle.as_raw() else {
+        return None;
+    };
+    // SAFETY: Görünüm bu pencereye aittir, pencere açık ve ana iş parçacığındayız.
+    unsafe { Retained::retain(handle.ns_view.cast().as_ptr()) }
+}
+
 /// `panel`, programı öne getirmeyen penceredir.
 #[cfg(target_os = "macos")]
 fn square_corners(window: &Window, panel: bool) {
-    use objc2_app_kit::{NSView, NSWindowStyleMask};
-    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    use objc2_app_kit::NSWindowStyleMask;
 
-    let Ok(handle) = HasWindowHandle::window_handle(window) else {
+    let Some(view) = native_view(window) else {
         return;
     };
-    let RawWindowHandle::AppKit(handle) = handle.as_raw() else {
-        return;
-    };
-    // SAFETY: Görünüm bu pencereye aittir, pencere açık ve ana iş parçacığındayız.
-    let view: &NSView = unsafe { handle.ns_view.cast().as_ref() };
     if let Some(native) = view.window() {
         native.setStyleMask(if panel {
             NSWindowStyleMask::Borderless | NSWindowStyleMask::NonactivatingPanel
@@ -371,7 +420,7 @@ fn square_corners(window: &Window, panel: bool) {
                 | NSWindowStyleMask::Miniaturizable
         });
         // Biçim değişince klavye odağı düşer; geri ver.
-        native.makeFirstResponder(Some(view));
+        native.makeFirstResponder(Some(&view));
     }
 }
 

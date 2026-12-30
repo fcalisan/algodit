@@ -1,8 +1,8 @@
-# Sıradaki adım: Aşama 18 (Odak sesleri)
+# Sıradaki adım: Aşama 19 (Müzik bağlantıları)
 
-**Buradan başla:** Aşama 18 yazıldı, commit edildi ve 30 Aralık'ta paketlendi. Fatih aynı gün pakette dinledi, tek sorun buldu: ses değiştirince yenisi yaklaşık 1 saniye geç geliyordu. [Düzeltildi](#aşama-18-geç-gelen-ses), commit edildi ve aynı gün yeniden paketlendi. Fatih yeni pakette onaylarsa GitHub'a göndermek için sorulur, sonra sıra 17'de. Aşama 16'yı Fatih 30 Aralık'ta pakette denedi ve onayladı. **Aşama 18, 17'nin önüne alındı:** aynı gün 8 tur (19 dakika), 4 biten iş, 1 proje ve 0 kategori vardı, istatistik boş görünürdü. Fatih önce sesleri seçti; 17, 18'den sonra gelir. [Planı](#aşama-18-plan) aşağıda.
+**Buradan başla:** Aşama 18 bitti: 30 Aralık'ta paketlendi, Fatih dinledi, [geç gelen ses](#aşama-18-geç-gelen-ses) düzeltildi, yeni paketi onayladı ("gayet güzel") ve GitHub'a gönderildi (`a1f6b39`). **Sıra 19'da:** Fatih 30 Aralık'ta 19'u 17'nin önüne aldı, çünkü istatistik için veri hâlâ 2 gün, 8 tur ve 19 dakikaydı. 17 veri birikince gelir; içeriği [Fatih'e sorulur](#sonraki-aşamalar-bilinenler-ve-sorulacaklar). Aşama 16'yı Fatih 30 Aralık'ta pakette denedi ve onayladı. **Aşama 18, 17'nin önüne alındı:** aynı gün 8 tur (19 dakika), 4 biten iş, 1 proje ve 0 kategori vardı, istatistik boş görünürdü. Fatih önce sesleri seçti; 17, 18'den sonra gelir. [Planı](#aşama-18-plan) aşağıda.
 
-**Durum (30 Aralık 2026):** Aşama 1-16 paketli ve GitHub'da (`c0fdac4`). 1-12'nin paketini Fatih denedi ve onayladı. 14'ün Chrome denemesinin beş adımı da çalıştı, [kalanlar](#aşama-14-kapanış) aşağıda. [13'ün paket denemesi bekliyor](#bekleyen-aşama-13-paket-denemesi). Depo herkese açık: `github.com/fcalisan/algodit`. Göndermeden önce sorulur. Önceki aşamaların kararları ve adımları: Aşama 7 `git show bc11890:next_step.md`, Aşama 8 `git show ada37a1:next_step.md`, Aşama 10 `git show b5b0f49:next_step.md`, Aşama 11 `git show d02ae0b:next_step.md`, Aşama 12 `git show 876233a:next_step.md`, Aşama 13 `git show 7dc0486:next_step.md`.
+**Durum (30 Aralık 2026):** Aşama 1-16 ve 18 paketli ve GitHub'da (`a1f6b39`). 1-12'nin paketini Fatih denedi ve onayladı. 14'ün Chrome denemesinin beş adımı da çalıştı, [kalanlar](#aşama-14-kapanış) aşağıda. [13'ün paket denemesi bekliyor](#bekleyen-aşama-13-paket-denemesi). Depo herkese açık: `github.com/fcalisan/algodit`. Göndermeden önce sorulur. Önceki aşamaların kararları ve adımları: Aşama 7 `git show bc11890:next_step.md`, Aşama 8 `git show ada37a1:next_step.md`, Aşama 10 `git show b5b0f49:next_step.md`, Aşama 11 `git show d02ae0b:next_step.md`, Aşama 12 `git show 876233a:next_step.md`, Aşama 13 `git show 7dc0486:next_step.md`.
 
 ## Bekleyen: Aşama 13 paket denemesi
 
@@ -87,9 +87,8 @@ Her aşama çalışan bir programla ve paketle biter. Sıradaki aşamanın ayrı
 - **12, 13'ten önce:** 13, 15 ve 16 yeni pencereler getirir. Aşama 12'den önce aynı anda tek pencere açılabiliyordu; önce o değişmese aynı kod iki kez yazılırdı.
 - **13, 14'ten önce:** program kilidi eklenti istemez. Sebep ve süre penceresi orada kurulur, 14 aynısını siteler için kullanır.
 - **14, 15'ten önce:** ikisi aynı eklentiyi ve aynı bağlantıyı kullanır, bağlantı bir kez kurulur.
-- **18, 17'den önce** (Fatih, 30 Aralık): istatistik için veri birikiyor.
+- **18 ve 19, 17'den önce** (Fatih, 30 Aralık): istatistik için veri birikiyor.
 - **17 sonlarda:** Tarla, karne ve kilit sebepleri ona veri biriktirir. Algodit 28 Aralık'ta başladı, erken yapılırsa boş görünür.
-- **19 en sonda:** `gpui-kit`'in yükseltilmesini ister ve çalışacağı kesin değildir.
 
 ## Fatih ne istemişti (29 Aralık)
 
@@ -107,6 +106,71 @@ Her aşama çalışan bir programla ve paketle biter. Sıradaki aşamanın ayrı
 | Açılan pencereler büyüyüp küçülsün; sekme gibi ya da birden çok pencere | 12 |
 | Hızlı not; o anki programla ya da projeyle ilişkili | 16 |
 
+## Aşama 19: plan
+
+Fatih'in istediği: "YouTube Music, YouTube, SoundCloud bağlantısı ekleyip içeride çalmak".
+
+**Deneme (30 Aralık): çalışıyor.** Geçici programla, ekran dışında ve susturulmuş olarak denendi. Anahtar ve hesap gerekmedi.
+
+| Ne denendi | Sonuç |
+|---|---|
+| YouTube, kimlik vermeden | Hata 153, beklendiği gibi |
+| YouTube videosu ve YouTube Music parçası, kimlikle | Çaldı, durdu, kaldığı yerden sürdü |
+| YouTube listesi, karışık liste (`RD…`), canlı yayın | Çaldı |
+| SoundCloud parçası ve albümü, düz adresle | Çaldı, durdu, sürdü |
+| Olmayan ya da kaldırılmış YouTube videosu | Hata 150; dışarıda çalınması yasak olanla aynı kod, ayırt edilemez |
+| Olmayan SoundCloud parçası | `ERROR` olayı geldi |
+| Oynatıcıyı GPUI penceresine koymak | Yerleşti, pencereyle büyüdü; başlık çubuğu tıklamayı, klavye odağı geri aldı |
+| Oynatıcının içindeki bağlantıya tıklamak | Yakalandı, sayfa değişmedi |
+
+Denenmedi: YouTube Music albümü (`OLAK5uy_…`), `on.soundcloud.com` kısa adresi, sesli başlangıç, reklam.
+
+**Bulunanlar**
+- Kimlik, sayfanın `baseURL`'idir: `https://com.algoriel.algodit`. YouTube, paket kimliğini bu biçimde ister (Required Minimum Functionality).
+- `gpui-kit` yükseltilmez, `gpui-webview` kullanılmaz: `WKWebView`, `objc2-web-kit` 0.3.2 ile pencerenin görünümüne eklenir. `objc2-core-foundation` özelliği açılmadan `initWithFrame` görünmez.
+- Pakete ek yetki gerekmez, program sandbox'ta değildir.
+- **YouTube kuralları** (Developer Policies, 30 Aralık'ta sayfadan okundu): kullanıcının baktığı ekranda görünmeyen oynatıcıyla çalmak, sesi görüntüden ayırmak ve reklamı engellemek yasaktır. Oynatıcı en az 200×200'dür, önerilen 480×270; üstüne hiçbir şey çizilmez; kendiliğinden başlaması için yarısından fazlası görünmelidir.
+
+**Sorulmadan böyle yapılacaklar**
+- Bağlantı, **Ses** listesinin başına, **Kapalı**'nın altına eklenir; sonda dursa her seferinde kaydırmak gerekirdi. Aynı anda biri çalar, düzey aynı kaydırıcıdandır.
+- Bağlantılar ayarlarda durur (`settings`, adı ve adresi). Migration yok.
+- Oynatıcı kendi penceresindedir. Pencere kapanınca ya da küçültülünce müzik durur.
+- Oynatıcının içinden açılan her bağlantı varsayılan tarayıcıya gider; site kilidi orada geçerlidir. Eklenen bağlantı, `youtube.com` kilitli olsa da çalar: onu Fatih kendisi eklemiştir.
+- Çalınamayan bağlantıda tek ileti ve **Tarayıcıda aç** düğmesi. Canlı yayında süre gösterilmez.
+- Çerez saklanmaz (`nonPersistentDataStore`). YouTube reklam gösterebilir.
+- Sayfaya yalnızca `[A-Za-z0-9_-]` kimlikler ve yüzde kodlu SoundCloud adresi yazılır; adresler `core`'da ayrılır ve testi yazılır.
+- README'deki "veriler bilgisayarından çıkmaz" sözü aynı işte düzeltilir.
+
+**Fatih'in kararı (30 Aralık):** oynatıcı sayacı izler. Odak başlayınca açılır ve çalar, duraklatmada ve molada durur.
+
+**Durum (30 Aralık):** 1-6. adımlar bitti, commit edildi ve paketlendi; paket denemesi Fatih'te, sonra GitHub'a gönderilir. Yedek: `yedek-2026-12-30-asama19-oncesi.dump` ve `…-resimler`. Programın kendi oynatıcı koduyla, susturularak denendi: 1,5-2,5 saniyede başlıyor, duruyor, sürüyor, bitince başa dönüyor ya da sonraki parçaya geçiyor, hata bildiriyor. Sayaçla ilişkisi ve üç tema sürücüde denendi. Testler (10+99+29), clippy ve fmt temiz. Migration yok.
+
+**Paket denemesi (Fatih)**
+1. **Odak › Bağlantılar**: bir YouTube Music adresi yapıştır, **Ekle**. Oynatıcı sağ altta açılmalı, 6 saniye çalıp durmalı, adı listeye yazılmalı.
+2. Bir iş başlat: müzik başlamalı. **Duraklat**, **Devam et**: durup sürmeli. Düzey kaydırıcısı oynatıcıyı da kısmalı.
+3. Oynatıcıyı küçült: müzik durmalı. Dock'tan geri getir: sürmeli.
+4. Oynatıcıya tıkla, sonra `⌘W`: yalnızca oynatıcı kapanmalı, müzik susmalı.
+5. Oynatıcının üstünü editörle ört, sonra tam ekran bir programda çalış: müzik sürmeli.
+6. `youtube.com` kilitliyken odakta yeni bir YouTube adresi ekle: eklenmemeli, eski bağlantı çalmalı.
+7. Bir SoundCloud bağlantısı ve YouTube Music'ten bir **albüm** ekle. Albüm adresi hiç denenemedi.
+
+**Plandan farklı ya da plana ek olanlar**
+- Bağlantılar `sound` ayarının içindedir (`links`), seçim adresin kendisidir. Böylece eski ayar kopyası onları ezemez.
+- Sayfa yüklenmeden söylenen **çal** kaybolur. Sayfa `loaded` der, program son isteneni yeniden söyler (`Page::catch_up`).
+- Kullanıcı oynatıcıyı elle durdurursa program onu yeniden başlatmaz; yalnızca evre değişince ya da küçültülen pencere geri gelince konuşur.
+- Ölçüldü: üstü örtülen oynatıcı YouTube'da da SoundCloud'da da kendiliğinden çalmayı sürdürür. Küçültmeyi sayfa her zaman bilmez, bu yüzden macOS'un pencere bildirimi dinlenir.
+- Fatih'in kararı: kilit sürerken kilitli sitenin yeni bağlantısı eklenmez, yoksa o site oynatıcıda izlenirdi. Önceden eklenen çalar.
+- Listede ok tuşuyla geçilen bağlantılar açılmaz; seçim çeyrek saniye durulunca açılır.
+- Boştayken düzeyi değiştirmek oynatıcı penceresi açmaz.
+
+**Adımlar**
+1. `core/link.rs`: adresten kaynak ve kimlik. Testler: üç sitenin adres biçimleri, liste, yabancı site, bozuk kimlik.
+2. `platform/player.rs`: `WKWebView`, sayfa, iletiler, bağlantı yakalama. Sürücüde sayfa hiç yüklenmez, ses çıkmaz.
+3. Oynatıcı penceresi ve `platform/window.rs`'te açılması; odağı çalmadan.
+4. `model/sound.rs`: seçim ses ya da bağlantı olur, evre ikisini de yönetir.
+5. Ses listesine ekleme ve silme.
+6. README, deneme, paket. Sürücünün görüntüsünde oynatıcı görünmez; gerçek ses ve görüntüyü Fatih pakette dener.
+
 ## Aşama 18: plan
 
 Fatih'in istediği: "Lofi, klasik ya da odağa yardımcı sesler; kodla üretilen ya da gömülü".
@@ -122,7 +186,7 @@ Fatih'in istediği: "Lofi, klasik ya da odağa yardımcı sesler; kodla üretile
 - **Klasik:** Open Goldberg Variations (Bach, Kimiko Ishizaka), CC0. 30 Aralık'ta `archive.org/details/OpenGoldbergVariations` kaydının lisans alanından doğrulandı. 80 dakikanın sakin yarım saati gömülür: Aria, 13, 15, 21, 25 ve Aria da capo. 14,3 MB; program 35 MB'den yaklaşık 50 MB'ye çıkar ve dosya herkese açık deponun geçmişinde kalıcı olur.
 - Migration yok: seçim ayarlarda durur.
 
-**Durum (30 Aralık):** 1-6. adımlar bitti, commit edildi ve paketlendi, **GitHub'a gönderilmedi**: Fatih önce pakette dinleyecek. Migration yok. Yedek: `yedek-2026-12-30-asama18-oncesi.dump` ve `…-resimler`. Testler (10+94+29), clippy ve fmt temiz. Sürücüde üç temada sessizce denendi; gerçek ses hiç çalınmadı, onu Fatih pakette dener.
+**Durum (30 Aralık):** 1-6. adımlar bitti, commit edildi, paketlendi ve GitHub'da. Migration yok. Yedek: `yedek-2026-12-30-asama18-oncesi.dump` ve `…-resimler`. Testler (10+94+29), clippy ve fmt temiz. Sürücüde üç temada sessizce denendi; gerçek ses hiç çalınmadı, onu Fatih pakette dener.
 
 **Paket denemesi (Fatih)**
 1. **Odak**'ta sayaç dururken **Yağmur**'u seç: birkaç saniye içinde ses gelmeli, 6 saniye sonra kısılıp susmalı.
@@ -360,11 +424,7 @@ Sorular o aşamaya gelince sorulur, şimdi yanıt gerekmez.
 
 **18. Odak sesleri.** Yağmur, gürültü ve lofi kodla üretilir: lisans gerekmez, program büyümez. Klasik için lisansı doğrulanan kayıt Open Goldberg Variations (Bach, CC0). Başka kayıt eklenirse her birinin lisansına ayrıca bakılır.
 
-**19. Müzik bağlantıları.**
-- `gpui-webview` 1.2.0, `gpui-kit` 1.2.0 ister; program `=1.1.0`'a sabitli. Yükseltmeden sonra üç temanın görüntüleri karşılaştırılır.
-- **İlk iş çalma denemesi:** YouTube, nereden açıldığını bildirmeyen oynatıcıya hata 153 veriyor. Mac'in tarayıcı bileşeninde çözümü denenmedi. Çalışmazsa bağlantı tarayıcıda açılır. Süre bu denemeden sonra yazılır.
-- Oynatıcı üstüne gelen her şeyi örter, bu yüzden kendi penceresinde durur (Aşama 12).
-- Bazı videolar dışarıda çalınmaya kapalıdır, reklam çıkabilir. Bu aşama internete bağlanır; README'deki "veriler bilgisayarından çıkmaz" sözüne bu ayrıntı eklenir.
+**19. Müzik bağlantıları.** [Planı ve denemenin sonucu](#aşama-19-plan) yukarıda.
 
 ## Paketleme (her yeni pakette)
 

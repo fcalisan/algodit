@@ -52,6 +52,7 @@ pub use backup::Backup;
 pub use board::TypedKey;
 pub use clips::{AskPlace, AskedImage, NewImage, Place};
 pub use lock::AskReason;
+pub use sound::OpenPlayer;
 pub use vault::{Vault, VaultView};
 
 /// Program aniden kapanırsa en çok bu kadar süre kaybolur.
@@ -298,8 +299,10 @@ impl Model {
         self.clear_copied();
     }
 
-    fn on_quit(&mut self, _: &mut Context<Self>) -> impl Future<Output = ()> + use<> {
+    fn on_quit(&mut self, cx: &mut Context<Self>) -> impl Future<Output = ()> + use<> {
         self.music.hush();
+        // Oynatıcının penceresi duyup durur.
+        cx.notify();
         self.flush_typed();
         self.vault = Vault::default();
         self.clear_copied();

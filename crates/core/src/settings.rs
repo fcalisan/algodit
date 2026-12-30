@@ -2,6 +2,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::link::Link;
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
@@ -19,10 +21,13 @@ pub struct Settings {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct SoundChoice {
-    /// Sesin kayıtlı adı. Boşsa ya da tanınmıyorsa ses kapalıdır.
+    /// Sesin kayıtlı adı ya da bağlantının adresi. Boşsa ya da tanınmıyorsa ses
+    /// kapalıdır.
     pub id: String,
     /// Yüzde olarak.
     pub volume: u32,
+    /// Eklenen müzik bağlantıları, eklenme sırasıyla.
+    pub links: Vec<Link>,
 }
 
 impl Default for SoundChoice {
@@ -30,6 +35,7 @@ impl Default for SoundChoice {
         Self {
             id: String::new(),
             volume: 70,
+            links: Vec::new(),
         }
     }
 }

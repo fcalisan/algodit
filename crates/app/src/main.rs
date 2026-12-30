@@ -9,7 +9,7 @@ mod theme;
 use gpui_kit::{App, AppContext as _, Entity, Global, Menu, MenuItem};
 
 use crate::{
-    model::{AskPlace, AskReason, Model, NewImage},
+    model::{AskPlace, AskReason, Model, NewImage, OpenPlayer},
     platform::{
         extension::bridge,
         hotkey::Hotkey,
@@ -17,7 +17,7 @@ use crate::{
         tray::Tray,
         window::{
             add_to_open_note, forget_item, is_main_window, open_image_window, open_main_window,
-            open_unlock_window,
+            open_player_window, open_unlock_window,
         },
     },
 };
@@ -73,6 +73,10 @@ fn main() {
         .detach();
         cx.subscribe(&model, |model, _: &AskReason, cx| {
             open_unlock_window(&model, cx);
+        })
+        .detach();
+        cx.subscribe(&model, |model, _: &OpenPlayer, cx| {
+            open_player_window(&model, cx);
         })
         .detach();
         cx.subscribe(&model, |model, _: &AskPlace, cx| {

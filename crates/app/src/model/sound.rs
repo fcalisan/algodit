@@ -1,4 +1,5 @@
 //! Odak sesi: sayacın evresini izler. Süre işlerken çalar, durunca kısılıp susar.
+//! Müzik bağlantısı aynı kurala uyar ama kendi penceresinde çalar.
 
 use std::{
     mem,
@@ -6,13 +7,22 @@ use std::{
 };
 
 use algodit_core::{
+    link::{Link, Track},
     settings::SoundChoice,
     sound::{self, Sound},
 };
-use gpui_kit::{AppContext as _, Context, SharedString, Task};
+use gpui_kit::{AppContext as _, Context, EventEmitter, SharedString, Task};
 
 use super::Model;
-use crate::platform::sound::{Player, file, prepare, ready};
+use crate::platform::{
+    player::Said,
+    sound::{Player, file, prepare, ready},
+};
+
+/// Müzik bağlantısının penceresi açılsın.
+pub struct OpenPlayer;
+
+impl EventEmitter<OpenPlayer> for Model {}
 
 const FADE: Duration = Duration::from_millis(800);
 /// Düzey değişince sıçrama duyulmasın.
@@ -39,11 +49,30 @@ pub struct Music {
     pausing: Option<Task<()>>,
     /// Örneği bitirir.
     sampling: Option<Task<()>>,
+    link: LinkState,
+}
+
+/// Seçilen bağlantının durumu. Oynatıcı penceresi bunu izler.
+#[derive(Default)]
+struct LinkState {
+    is_wanted: bool,
+    /// Oynatıcı çaldığını bildirdi.
+    is_playing: bool,
+    /// Kullanıcı oynatıcıda durdurdu.
+    is_paused: bool,
+    is_window_open: bool,
+    /// Pencere Dock'ta: görünmeyen oynatıcı çalmaz.
+    is_shrunk: bool,
+    /// Pencereyi kullanıcı kapattı: sonraki tura ya da seçime kadar açılmaz.
+    is_dismissed: bool,
+    /// Yeni seçildi: ok tuşuyla geçilen her bağlantı açılmasın.
+    settling: Option<Task<()>>,
 }
 
 impl Music {
     /// Program kapanıyor.
-    pub(super) fn hush(&self) {
+    pub(super) fn hush(&mut self) {
+        self.link.is_wanted = false;
         if let Some((_, player)) = &self.player {
             player.fade(0., TURN);
         }
@@ -60,6 +89,35 @@ impl Model {
         Sound::from_id(&self.music.choice.id)
     }
 
+    /// Seçilen müzik bağlantısı.
+    pub fn link(&self) -> Option<&Link> {
+        let choice = &self.music.choice;
+        choice.links.iter().find(|link| link.url == choice.id)
+    }
+
+    pub fn links(&self) -> &[Link] {
+        &self.music.choice.links
+    }
+
+    pub fn sound_id(&self) -> &str {
+        &self.music.choice.id
+    }
+
+    /// Oynatıcı şimdi çalmalı mı?
+    pub fn is_link_wanted(&self) -> bool {
+        self.music.link.is_wanted && !self.music.link.is_shrunk
+    }
+
+    /// Seçim durulana kadar sayfa açılmaz.
+    pub fn is_link_settling(&self) -> bool {
+        self.music.link.settling.is_some()
+    }
+
+    /// Oynatıcının düzeyi, 0 ile 100 arası.
+    pub fn link_level(&self) -> u32 {
+        (self.music.volume() * 100.).round() as u32
+    }
+
     /// Yüzde olarak.
     pub fn volume(&self) -> u32 {
         self.music.choice.volume
@@ -67,6 +125,20 @@ impl Model {
 
     /// Şu anda ne olduğu; ses susuyorsa boştur.
     pub fn sound_status(&self) -> Option<SharedString> {
+        if let Some(link) = self.link() {
+            let state = &self.music.link;
+            return match (&self.music.problem, state.is_wanted) {
+                (Some(problem), _) => Some(problem.clone()),
+                (None, true) if state.is_shrunk => Some("Oynatıcı küçültüldü".into()),
+                _ if state.is_playing => Some(format!("{} çalıyor", link.shown_name()).into()),
+                (None, true) if state.is_dismissed => Some("Oynatıcı kapatıldı".into()),
+                (None, true) if state.is_paused => {
+                    Some(format!("{} duraklatıldı", link.shown_name()).into())
+                }
+                (None, true) => Some(format!("{} açılıyor", link.shown_name()).into()),
+                (None, false) => None,
+            };
+        }
         let name = self.sound()?.name();
         if self.music.is_playing {
             return Some(format!("{name} çalıyor").into());
@@ -77,8 +149,19 @@ impl Model {
         self.music.problem.clone()
     }
 
-    pub fn pick_sound(&mut self, sound: Option<Sound>, cx: &mut Context<Self>) {
-        self.music.choice.id = sound.map(Sound::id).unwrap_or_default().to_owned();
+    /// Sesin adı ya da bağlantının adresi; boş yazı sesi kapatır.
+    pub fn pick_sound(&mut self, id: &str, cx: &mut Context<Self>) {
+        self.music.problem = None;
+        self.music.link.is_dismissed = false;
+        self.music.link.settling = None;
+        if self.music.choice.id != id {
+            self.music.choice.id = id.to_owned();
+            self.music.link.is_playing = false;
+            self.music.link.is_paused = false;
+            if self.link().is_some() {
+                self.settle_link(cx);
+            }
+        }
         let last = self.music.picked_at.replace(Instant::now());
         self.music.is_hurried = last.is_some_and(|last| last.elapsed() < SETTLE);
         self.sample(cx);
@@ -93,12 +176,108 @@ impl Model {
         {
             player.fade(self.music.volume(), TURN);
         }
-        self.sample(cx);
+        // Düzey değişti diye oynatıcının penceresi açılmaz.
+        if self.link().is_none() || self.music.link.is_window_open {
+            self.sample(cx);
+        }
+        cx.notify();
     }
 
     /// Kaydırıcı bırakıldı.
     pub fn keep_volume(&mut self, cx: &mut Context<Self>) {
         self.save_settings(self.data.settings.clone(), cx);
+    }
+
+    /// Bağlantıyı listeye ekler ve seçer. Kilitli sitenin yenisi eklenmez,
+    /// yoksa kilitli site burada izlenirdi.
+    pub fn add_link(&mut self, track: &Track, cx: &mut Context<Self>) -> Result<(), &'static str> {
+        let url = track.url();
+        if !self.links().iter().any(|link| link.url == url) {
+            if self.closed_sites().any(|site| track.is_on(site)) {
+                return Err("Bu site şu anda kilitli. Yeni bağlantıyı molada ekle.");
+            }
+            self.music.choice.links.push(Link {
+                url: url.clone(),
+                ..Link::default()
+            });
+        }
+        self.pick_sound(&url, cx);
+        Ok(())
+    }
+
+    pub fn remove_link(&mut self, url: &str, cx: &mut Context<Self>) {
+        self.music.choice.links.retain(|link| link.url != url);
+        if self.music.choice.id == url {
+            return self.pick_sound("", cx);
+        }
+        self.save_settings(self.data.settings.clone(), cx);
+    }
+
+    pub fn on_player_said(&mut self, said: Said, cx: &mut Context<Self>) {
+        match said {
+            Said::Playing(title) => {
+                self.music.link.is_playing = true;
+                self.music.link.is_paused = false;
+                self.music.problem = None;
+                self.name_link(&title, cx);
+                if self.music.sampling.is_none() {
+                    self.end_sample_later(cx);
+                }
+            }
+            Said::Paused => {
+                self.music.link.is_playing = false;
+                self.music.link.is_paused = true;
+            }
+            Said::Failed => self.link_failed("Bağlantı burada çalmıyor, tarayıcıda dene"),
+            Said::Offline => self.link_failed("Oynatıcı açılamadı, internete bak"),
+            Said::Loaded | Said::Seen | Said::Open(_) => {}
+        }
+        cx.notify();
+    }
+
+    fn link_failed(&mut self, problem: &'static str) {
+        self.music.link.is_playing = false;
+        self.music.problem = Some(problem.into());
+    }
+
+    /// Adsız bağlantı, çalan ilk parçanın adını alır.
+    fn name_link(&mut self, title: &str, cx: &mut Context<Self>) {
+        let choice = &mut self.music.choice;
+        let link = choice.links.iter_mut().find(|link| link.url == choice.id);
+        let Some(link) = link.filter(|link| link.name.is_empty() && !title.is_empty()) else {
+            return;
+        };
+        let is_list = link.track().is_some_and(|track| track.is_list());
+        link.name = match is_list {
+            true => format!("{title} (liste)"),
+            false => title.to_owned(),
+        };
+        self.save_settings(self.data.settings.clone(), cx);
+    }
+
+    /// Oynatıcının penceresi Dock'a küçültüldü ya da geri geldi.
+    pub fn player_shrunk(&mut self, is_shrunk: bool, cx: &mut Context<Self>) {
+        let link = &mut self.music.link;
+        if link.is_shrunk != is_shrunk {
+            link.is_shrunk = is_shrunk;
+            link.is_paused = false;
+            cx.notify();
+        }
+    }
+
+    /// Oynatıcının penceresi kapandı ya da açılamadı.
+    pub fn player_closed(&mut self, cx: &mut Context<Self>) {
+        self.music.link.is_window_open = false;
+        self.music.link.is_shrunk = false;
+        if self.link().is_none() {
+            // Başka ses seçildiği için kapandı, o ses sürer.
+            return;
+        }
+        self.music.link.is_playing = false;
+        self.music.link.is_dismissed = true;
+        self.music.is_sampling = false;
+        self.update_sound(cx);
+        cx.notify();
     }
 
     fn is_sound_time(&self) -> bool {
@@ -111,7 +290,7 @@ impl Model {
         self.music.is_sampling = !self.is_sound_time();
         let was_playing = self.music.is_playing;
         self.update_sound(cx);
-        if was_playing && self.music.is_playing {
+        if (was_playing && self.music.is_playing) || self.music.link.is_playing {
             self.end_sample_later(cx);
         }
         cx.notify();
@@ -134,6 +313,12 @@ impl Model {
         if music.loading.as_ref().map(|(kind, _)| *kind) != sound {
             music.loading = None;
         }
+        if self.link().is_some() {
+            return self.update_link(cx);
+        }
+        let music = &mut self.music;
+        music.link.is_wanted = false;
+        music.link.is_playing = false;
         let Some(sound) = sound else {
             music.is_sampling = false;
             music.problem = None;
@@ -152,6 +337,44 @@ impl Model {
             Some(_) if !is_wanted && self.music.is_playing => self.stop_sound(cx),
             _ => {}
         }
+    }
+
+    fn settle_link(&mut self, cx: &mut Context<Self>) {
+        self.music.link.settling = Some(cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(SETTLE).await;
+            this.update(cx, |this, cx| {
+                this.music.link.settling = None;
+                this.sample(cx);
+            })
+            .ok();
+        }));
+    }
+
+    /// Bağlantıyı pencere çalar: burada yalnızca çalması gerekip gerekmediği
+    /// bilinir ve gerekiyorsa pencere istenir.
+    fn update_link(&mut self, cx: &mut Context<Self>) {
+        let is_sound_time = self.is_sound_time();
+        let music = &mut self.music;
+        if music.link.settling.is_some() {
+            music.link.is_wanted = false;
+            return cx.notify();
+        }
+        if is_sound_time {
+            music.is_sampling = false;
+            music.sampling = None;
+        }
+        let link = &mut music.link;
+        let is_wanted = is_sound_time || music.is_sampling;
+        if is_wanted && !link.is_wanted {
+            link.is_dismissed = false;
+            link.is_paused = false;
+        }
+        link.is_wanted = is_wanted;
+        if is_wanted && !link.is_window_open && !link.is_dismissed {
+            link.is_window_open = true;
+            cx.emit(OpenPlayer);
+        }
+        cx.notify();
     }
 
     /// Sesleri seçilmeden önce sırayla üretir; seçilen ses beklemeden başlar.

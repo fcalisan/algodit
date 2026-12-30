@@ -197,15 +197,19 @@ impl Model {
         Ok(())
     }
 
-    /// Kapalı siteler ya da tema değiştiyse bağlı tarayıcılara bildirir.
-    pub(super) fn tell_browsers(&mut self, cx: &mut Context<Self>) {
+    /// Şu anda girilemeyen siteler: kilit sürüyor ve izinleri yok.
+    pub(super) fn closed_sites(&self) -> impl Iterator<Item = &str> {
         let now = SystemTime::now();
         let is_on = self.is_lock_on();
-        let closed =
-            self.data.sites.iter().filter(|site| {
-                is_on && self.lock.permits.left(Target::Site(site.id), now).is_none()
-            });
-        let closed: Vec<_> = closed.map(|site| site.name.as_str()).collect();
+        let closed = self.data.sites.iter().filter(move |site| {
+            is_on && self.lock.permits.left(Target::Site(site.id), now).is_none()
+        });
+        closed.map(|site| site.name.as_str())
+    }
+
+    /// Kapalı siteler ya da tema değiştiyse bağlı tarayıcılara bildirir.
+    pub(super) fn tell_browsers(&mut self, cx: &mut Context<Self>) {
+        let closed: Vec<_> = self.closed_sites().collect();
         let state = Tell::State {
             sites: &closed,
             theme: Some(&cx.skin().page),

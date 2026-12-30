@@ -2,9 +2,9 @@
 
 # Algodit
 
-İşlerini süreyle yöneten, puanla motive eden kişisel masaüstü programı. Rust, [GPUI](https://www.gpui.rs) ve PostgreSQL ile yazıldı. Tek kullanıcı içindir; veriler bilgisayarından çıkmaz.
+İşlerini süreyle yöneten, puanla motive eden kişisel masaüstü programı. Rust, [GPUI](https://www.gpui.rs) ve PostgreSQL ile yazıldı. Tek kullanıcı içindir; veriler bilgisayarından çıkmaz. İnternete yalnızca eklediğin [müzik bağlantısı](#müzik-bağlantıları) bağlanır.
 
-> **English:** Algodit is a personal, single-user desktop app for macOS. You add tasks with a time estimate, organise them in projects as a kanban board or a list, open several tasks and ideas side by side in their own windows, work in focus rounds, take breaks and earn one point per focused minute. Ideas can be captured from any app with a shortcut and turned into tasks later. An encrypted vault keeps passwords, contacts and private notes behind a master password, and one click backs up the database and the images. It can also track how long you spend in the apps you choose, with project and language for code editors and the site name for Chrome and Brave; nothing leaves your computer. A browser extension keeps chosen sites closed while you focus, and saves pages and images into your ideas and tasks. Built-in focus sounds, most of them generated on your computer, play only while the timer runs. It comes with three themes: Windows 95, classic Mac and phosphor terminal. It is built with Rust, GPUI and PostgreSQL. The interface is in Turkish.
+> **English:** Algodit is a personal, single-user desktop app for macOS. You add tasks with a time estimate, organise them in projects as a kanban board or a list, open several tasks and ideas side by side in their own windows, work in focus rounds, take breaks and earn one point per focused minute. Ideas can be captured from any app with a shortcut and turned into tasks later. An encrypted vault keeps passwords, contacts and private notes behind a master password, and one click backs up the database and the images. It can also track how long you spend in the apps you choose, with project and language for code editors and the site name for Chrome and Brave; nothing leaves your computer. A browser extension keeps chosen sites closed while you focus, and saves pages and images into your ideas and tasks. Built-in focus sounds, most of them generated on your computer, play only while the timer runs; YouTube, YouTube Music and SoundCloud links you add play in a small player window, the only part that goes online. It comes with three themes: Windows 95, classic Mac and phosphor terminal. It is built with Rust, GPUI and PostgreSQL. The interface is in Turkish.
 
 | Bugün | Odak |
 |---|---|
@@ -33,7 +33,7 @@
 ## Ne yapar
 
 1. **İş eklersin.** `Rapor yaz 40dk` yazınca süreyi kendisi ayıklar. Ritim de yazabilirsin: `Rapor yaz 60dk 25-5`.
-2. **Odaklanırsın.** Her kare bir dakikadır, geçen dakika açılır. Seçtiğin [programlar](#program-kilidi) ve [siteler](#site-kilidi) bu sırada kilitlidir, istersen bir [odak sesi](#odak-sesleri) çalar.
+2. **Odaklanırsın.** Her kare bir dakikadır, geçen dakika açılır. Seçtiğin [programlar](#program-kilidi) ve [siteler](#site-kilidi) bu sırada kilitlidir, istersen bir [odak sesi](#odak-sesleri) ya da kendi [müzik bağlantın](#müzik-bağlantıları) çalar.
 3. **Süre dolunca sorar:** iş bitti mi? Bitmediyse ek süre yazarsın.
 4. **Mola verirsin.** Molayı uzatabilir, kısaltabilir ya da atlayabilirsin. Molada [Odak karnesi](#odak-karnesi) turun hangi programlarda geçtiğini gösterir.
 5. **Puan toplarsın.** Bir odak dakikası bir puandır. Günlük hedef bir başaktır, puan geldikçe taneleri dolar. Geçmiş günlerin başakları [Tarla](#tarla)'da durur.
@@ -78,6 +78,17 @@ Ses yalnızca süre işlerken çalar. Duraklatınca, "İş bitti mi?" sorusunda 
 Klasik bir kayıttır, programın içindedir. Ötekiler bilgisayarında üretilir; internet gerekmez, dönerken ek yeri duyulmaz. Program ilk açılışta hepsini arka planda bir kez üretir (yaklaşık 15 saniye) ve `~/Library/Caches/Algodit` içinde saklar (yaklaşık 210 MB), sonra seçtiğin ses beklemeden başlar. Klasörü silersen yeniden üretilir.
 
 Kilise havasındaki parçaların hızları araştırmalardan alındı. **Katedral** 10 saniyede bir kabarır, **Manastır**'da notalar 5 saniye sürer. **Derin org** ve **Yükseliş**'te orta sesler saniyede 16 kez hafifçe kısılır. Bu titreşim [bir çalışmada](https://arxiv.org/abs/1907.06909) dikkati çabuk dağılanlara yaradı, ötekilerde işe yaramadı. Rahatsız ederse başka ses seç.
+
+### Müzik bağlantıları
+
+YouTube, YouTube Music ve SoundCloud bağlantıları program içinde çalar. **Odak** sekmesinde **Bağlantılar**'a bas, adresi yapıştır, **Ekle**'ye bas. Hesap gerekmez.
+
+- Eklenen bağlantı **Ses** listesinin başına gelir ve [odak sesleri](#odak-sesleri) gibi davranır: süre işlerken çalar, duraklatınca ve molada durur, düzeyi aynı kaydırıcıdandır.
+- Müzik küçük bir oynatıcı penceresinde çalar. YouTube, oynatıcı görünmeden çalmayı yasaklar: pencereyi kapatınca ya da küçültünce müzik durur, geri getirince sürer. Başka bir pencerenin arkasında kalınca çalmayı sürdürür. Kapattığın pencere sonraki **Devam et**'te ya da **Ses** listesinden yeniden seçince açılır.
+- Video, parça, liste ve canlı yayın çalar. Biten parça ya da liste başa döner. Adı, ilk çaldığında kendiliğinden yazılır.
+- Çalmayan bağlantı ya kaldırılmıştır ya da sahibi başka yerde çalınmasına izin vermez; **Tarayıcıda aç** ile dinlenir. `on.soundcloud.com` kısa adresleri, **Sonra izle** ve beğeni listeleri çalmaz.
+- Eklediğin bağlantı, `youtube.com` [kilitli](#site-kilidi) olsa da çalar. Kilit sürerken o sitenin yeni bağlantısı eklenmez; molada ya da siteye izin alınca eklenir. Oynatıcının içinden tıkladığın başka her şey tarayıcında açılır, orada kilit geçerlidir.
+- Oynatıcı açıkken YouTube ya da SoundCloud'a bağlanılır, reklam çıkabilir. Algodit onlara iş, not ya da süre bilgisi göndermez, çerez saklamaz. YouTube oynatıcısı [YouTube Hizmet Şartları](https://www.youtube.com/t/terms)'na bağlıdır.
 
 ### Program kilidi
 
@@ -417,7 +428,7 @@ themes/        Tema dosyaları: ham renkler ve görevleri.
 Yeni tema için `themes/` altına bir JSON eklenir ve `crates/app/src/theme/mod.rs` içindeki `FILES` listesine yazılır; Ayarlar'da kendiliğinden görünür. Dosyadaki `style`, kenarların ve başlık çubuğunun biçimini seçer; bu çizimler `crates/app/src/components/` içindedir.
 
 ```bash
-cargo test --workspace          # sayaç, mola, puan, görev, gün, tekrar, tarla, karne, program ve site kilidi, odak sesleri, kaydedilen sayfa, hızlı not, şifreleme, aktivite, editör başlığı, site adı, metin ayıklama, not biçimleri ve pencere yeri
+cargo test --workspace          # sayaç, mola, puan, görev, gün, tekrar, tarla, karne, program ve site kilidi, odak sesleri, müzik bağlantısı, kaydedilen sayfa, hızlı not, şifreleme, aktivite, editör başlığı, site adı, metin ayıklama, not biçimleri ve pencere yeri
 cargo clippy --workspace
 ```
 
@@ -445,6 +456,7 @@ GPUI_KIT_DRIVER=stdin cargo run -p algodit --features driver < akis.txt
 - [x] **Sayfa ve görsel kaydetme:** tarayıcıdan fikre, işe ve projeye
 - [x] **Hızlı notlar:** öndeki programla ve projeyle ilişkili
 - [x] **Odak sesleri:** yağmur, lofi, klasik, kilise havası; yalnızca süre işlerken çalar
+- [x] **Müzik bağlantıları:** YouTube, YouTube Music ve SoundCloud, kendi penceresinde
 
 Temalar:
 
@@ -454,7 +466,6 @@ Temalar:
 Sırada:
 
 - [ ] **İstatistikler:** haftalık ve aylık odak
-- [ ] **Müzik bağlantıları:** YouTube ve SoundCloud
 
 ## Lisans
 

@@ -9,7 +9,10 @@ use gpui_kit::{
 };
 
 use crate::{
-    components::{controls, dropdown::dropdown},
+    components::{
+        controls::{self, button},
+        dropdown::dropdown,
+    },
     screens::Shell,
     theme::ActiveSkin as _,
 };
@@ -41,16 +44,24 @@ impl Shell {
 
     pub(super) fn sound_row(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let model = self.model.read(cx);
-        let (sound, volume) = (model.sound(), model.volume());
-        let place = sound.and_then(|sound| Sound::ALL.iter().position(|other| *other == sound));
+        let volume = model.volume();
+        // Kapalı, eklenen bağlantılar, 15 ses; kimlikleri aynı sıradadır.
+        let mut ids = vec![String::new()];
+        ids.extend(model.links().iter().map(|link| link.url.clone()));
+        ids.extend(Sound::ALL.map(|sound| sound.id().to_owned()));
+        let links = model.links().iter();
+        let links: Vec<_> = links.map(|link| link.shown_name().to_owned()).collect();
+        let place = ids.iter().position(|id| *id == model.sound_id());
         let model = self.model.clone();
         let picker = dropdown("odak-sesi", "Ses", move |index, _, cx| {
-            let sound = index.checked_sub(1).map(|index| Sound::ALL[index]);
-            model.update(cx, |model, cx| model.pick_sound(sound, cx));
+            if let Some(id) = ids.get(index) {
+                model.update(cx, |model, cx| model.pick_sound(id, cx));
+            }
         })
         .item("Kapalı")
+        .items(links)
         .items(Sound::ALL.map(Sound::name))
-        .selected(Some(place.map_or(0, |place| place + 1)));
+        .selected(place.or(Some(0)));
         let roles = cx.skin().roles;
         div()
             .flex_none()
@@ -65,5 +76,9 @@ impl Shell {
                 ),
             )
             .child(div().w(px(40.)).text_right().child(format!("%{volume}")))
+            .child(
+                button("baglantilar", "Bağlantılar")
+                    .on_click(cx.listener(|this, _, window, cx| this.open_links(window, cx))),
+            )
     }
 }
