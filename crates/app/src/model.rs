@@ -12,6 +12,7 @@ mod lock;
 mod note;
 mod records;
 mod sites;
+mod sound;
 mod vault;
 
 use std::time::{Duration, Instant, SystemTime};
@@ -44,6 +45,7 @@ use clips::Clips;
 use guard::Guard;
 use lock::Lock;
 use sites::Sites;
+use sound::Music;
 
 pub use activity::Period;
 pub use backup::Backup;
@@ -106,6 +108,7 @@ pub struct Model {
     lock: Lock,
     sites: Sites,
     clips: Clips,
+    music: Music,
     /// `⌃⌥F` kurulamadıysa nedeni.
     pub hotkey_problem: Option<SharedString>,
     /// Son yedek. Program açıldığından beri alınmadıysa boştur.
@@ -147,6 +150,7 @@ impl Model {
             lock: Lock::default(),
             sites: Sites::default(),
             clips: Clips::default(),
+            music: Music::default(),
             hotkey_problem: None,
             backup: None,
             activity: Activity::default(),
@@ -231,6 +235,7 @@ impl Model {
         self.connection = Connection::Ready;
         self.data = snapshot;
         theme::apply(&self.data.settings.theme, cx);
+        self.music.choice = self.data.settings.sound.clone();
         self.on_apps_loaded(cx);
         if let Some(unfinished) = unfinished {
             self.restore(unfinished, cx);
@@ -293,6 +298,7 @@ impl Model {
     }
 
     fn on_quit(&mut self, _: &mut Context<Self>) -> impl Future<Output = ()> + use<> {
+        self.music.hush();
         self.flush_typed();
         self.vault = Vault::default();
         self.clear_copied();
@@ -382,9 +388,17 @@ impl Model {
     pub fn save_settings(&mut self, settings: Settings, cx: &mut Context<Self>) {
         theme::apply(&settings.theme, cx);
         self.tell_browsers(cx);
-        self.data.settings = settings.clone();
-        self.change(Change::SaveSettings(settings));
+        self.store_settings(settings);
         cx.notify();
+    }
+
+    /// Kutulardaki kopya eski olabilir; ses her zaman şimdiki seçimdir.
+    fn store_settings(&mut self, settings: Settings) {
+        self.data.settings = Settings {
+            sound: self.music.choice.clone(),
+            ..settings
+        };
+        self.change(Change::SaveSettings(self.data.settings.clone()));
     }
 
     pub fn add_rhythm(&mut self, work_min: i32, rest_min: i32) {
@@ -603,9 +617,11 @@ impl Model {
 
     // ----- Zaman -----
 
-    /// Sayaç yalnızca odak ve mola sırasında çalışır. Evre değişince kilit de değişir.
+    /// Sayaç yalnızca odak ve mola sırasında çalışır. Evre değişince kilit ve ses
+    /// de değişir.
     fn update_ticker(&mut self, cx: &mut Context<Self>) {
         self.update_lock(cx);
+        self.update_sound(cx);
         let phase = self.active.as_ref().map(|active| active.focus.phase());
         if !matches!(phase, Some(Phase::Focus | Phase::Break { .. })) {
             self.ticker = None;

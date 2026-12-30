@@ -27,13 +27,16 @@ use crate::{
 };
 
 const MAX_EXTRA_MINUTES: u64 = 24 * 60;
-/// Pencere yüksekliğinin alan dışında kalan kısmı: başlık, sekme, sayaç, düğmeler.
+/// Pencere yüksekliğinin alan ve ses satırı dışında kalan kısmı: başlık, sekme,
+/// sayaç, düğmeler.
 const CHROME_HEIGHT: f32 = 370.;
 
 impl Shell {
     pub(super) fn focus_screen(&self, window: &Window, cx: &mut Context<Self>) -> AnyElement {
         let view = window.viewport_size();
-        let height = (f32::from(view.height) - CHROME_HEIGHT).max(120.);
+        let skin = cx.skin();
+        let sound_row = skin.shape.control + f32::from(skin.pad());
+        let height = (f32::from(view.height) - CHROME_HEIGHT - sound_row).max(120.);
         let report = self.round_report(height, cx);
         let model = self.model.read(cx);
         let Some(active) = &model.active else {
@@ -77,13 +80,16 @@ impl Shell {
             .gap(cx.skin().pad())
             .child(board)
             .child(div().flex().gap_2().children(buttons))
+            .child(self.sound_row(cx))
             .into_any_element()
     }
 
     pub(super) fn focus_status(&self, cx: &App) -> Vec<SharedString> {
         let model = self.model.read(cx);
         let Some(active) = &model.active else {
-            return vec!["Sayaç boşta".into()];
+            let mut cells = vec!["Sayaç boşta".into()];
+            cells.extend(model.sound_status());
+            return cells;
         };
         let focus = &active.focus;
         let rate = model.data.settings.points_per_minute;
@@ -105,6 +111,7 @@ impl Shell {
         let points = scoring::points(focus.planned(), rate);
         let mut cells = vec![first.into(), format!("Bu tur {points} puan").into()];
         cells.extend(lock_status(model));
+        cells.extend(model.sound_status());
         cells
     }
 
@@ -324,6 +331,7 @@ impl Shell {
                     cx.listener(|this, _, window, cx| this.show(Screen::Today, window, cx)),
                 ),
             )
+            .child(self.sound_row(cx))
             .into_any_element()
     }
 }

@@ -1,8 +1,8 @@
-# Sıradaki adım: Aşama 16 (Hızlı notlar)
+# Sıradaki adım: Aşama 18 (Odak sesleri)
 
-**Buradan başla:** Aşama 15'i Fatih 30 Aralık'ta pakette denedi ve onayladı, bağlantı düzeltmesiyle birlikte. Aşama 16'nın kodu bitti, [paket denemesi](#aşama-16-kapanış) bekliyor.
+**Buradan başla:** Aşama 18 yazıldı, commit edildi ve 30 Aralık'ta paketlendi. Fatih pakette dinleyecek ([deneme adımları](#aşama-18-plan)); onaylarsa GitHub'a göndermek için sorulur, sonra sıra 17'de. Aşama 16'yı Fatih 30 Aralık'ta pakette denedi ve onayladı. **Aşama 18, 17'nin önüne alındı:** aynı gün 8 tur (19 dakika), 4 biten iş, 1 proje ve 0 kategori vardı, istatistik boş görünürdü. Fatih önce sesleri seçti; 17, 18'den sonra gelir. [Planı](#aşama-18-plan) aşağıda.
 
-**Durum (30 Aralık 2026):** Aşama 1-15 paketli ve GitHub'da (`86b620c`, bağlantı düzeltmesi `d5d7e60`). 1-12'nin paketini Fatih denedi ve onayladı. 14'ün Chrome denemesinin beş adımı da çalıştı, [kalanlar](#aşama-14-kapanış) aşağıda. [13'ün paket denemesi bekliyor](#bekleyen-aşama-13-paket-denemesi). Depo herkese açık: `github.com/fcalisan/algodit`. Göndermeden önce sorulur. Önceki aşamaların kararları ve adımları: Aşama 7 `git show bc11890:next_step.md`, Aşama 8 `git show ada37a1:next_step.md`, Aşama 10 `git show b5b0f49:next_step.md`, Aşama 11 `git show d02ae0b:next_step.md`, Aşama 12 `git show 876233a:next_step.md`, Aşama 13 `git show 7dc0486:next_step.md`.
+**Durum (30 Aralık 2026):** Aşama 1-16 paketli ve GitHub'da (`c0fdac4`). 1-12'nin paketini Fatih denedi ve onayladı. 14'ün Chrome denemesinin beş adımı da çalıştı, [kalanlar](#aşama-14-kapanış) aşağıda. [13'ün paket denemesi bekliyor](#bekleyen-aşama-13-paket-denemesi). Depo herkese açık: `github.com/fcalisan/algodit`. Göndermeden önce sorulur. Önceki aşamaların kararları ve adımları: Aşama 7 `git show bc11890:next_step.md`, Aşama 8 `git show ada37a1:next_step.md`, Aşama 10 `git show b5b0f49:next_step.md`, Aşama 11 `git show d02ae0b:next_step.md`, Aşama 12 `git show 876233a:next_step.md`, Aşama 13 `git show 7dc0486:next_step.md`.
 
 ## Bekleyen: Aşama 13 paket denemesi
 
@@ -87,6 +87,7 @@ Her aşama çalışan bir programla ve paketle biter. Sıradaki aşamanın ayrı
 - **12, 13'ten önce:** 13, 15 ve 16 yeni pencereler getirir. Aşama 12'den önce aynı anda tek pencere açılabiliyordu; önce o değişmese aynı kod iki kez yazılırdı.
 - **13, 14'ten önce:** program kilidi eklenti istemez. Sebep ve süre penceresi orada kurulur, 14 aynısını siteler için kullanır.
 - **14, 15'ten önce:** ikisi aynı eklentiyi ve aynı bağlantıyı kullanır, bağlantı bir kez kurulur.
+- **18, 17'den önce** (Fatih, 30 Aralık): istatistik için veri birikiyor.
 - **17 sonlarda:** Tarla, karne ve kilit sebepleri ona veri biriktirir. Algodit 28 Aralık'ta başladı, erken yapılırsa boş görünür.
 - **19 en sonda:** `gpui-kit`'in yükseltilmesini ister ve çalışacağı kesin değildir.
 
@@ -106,6 +107,71 @@ Her aşama çalışan bir programla ve paketle biter. Sıradaki aşamanın ayrı
 | Açılan pencereler büyüyüp küçülsün; sekme gibi ya da birden çok pencere | 12 |
 | Hızlı not; o anki programla ya da projeyle ilişkili | 16 |
 
+## Aşama 18: plan
+
+Fatih'in istediği: "Lofi, klasik ya da odağa yardımcı sesler; kodla üretilen ya da gömülü".
+
+**Sorulmadan böyle yapılacaklar**
+- Sesler: **Yağmur**, **Kahverengi gürültü**, **Lofi**, **Klasik** (Fatih 30 Aralık'ta dinledi, "gayet iyi") ve **Kapalı**. Aynı anda biri çalar.
+- Fatih çeşit istedi, altı ses eklendi: **Deniz dalgaları**, **Dere**, **Şömine**, **Yaz gecesi**, **Ağır lofi**, **Ambient**. Hepsi kodla üretilir. Fatih aynı gün dinledi: "gayet güzel".
+- Fatih sonra daha karanlık, kilise havasında sesler ve frekansa göre üretim istedi, dört parça eklendi: **Katedral** (sakinlik), **Manastır** (açık zihin), **Derin org** (odak), **Yükseliş** (motivasyon). [Hangi frekans neden seçildi](#aşama-18-frekanslar) aşağıda. Fatih dinledi: "hepsi kalabilir, güzel". Derin org'un iki hâli de listede: **Derin org** (0,35) ve **Derin org (titreşimli)** (0,7). Toplam 15 ses.
+- Odak sekmesinde sayacın altında bir satır: ses listesi ve ses düzeyi. Seçim hatırlanır.
+- Ses yalnızca odak süresi işlerken çalar. Duraklatınca, "bitti mi?" sorusunda ve molada kısılarak susar; devam edince kaldığı yerden gelir.
+- Sayaç dururken ses seçilir ya da düzeyi değiştirilirse birkaç saniye örnek çalar.
+- Yağmur, gürültü ve lofi kodla üretilir, ek yeri duyulmadan döner. İnternet yok.
+- **Klasik:** Open Goldberg Variations (Bach, Kimiko Ishizaka), CC0. 30 Aralık'ta `archive.org/details/OpenGoldbergVariations` kaydının lisans alanından doğrulandı. 80 dakikanın sakin yarım saati gömülür: Aria, 13, 15, 21, 25 ve Aria da capo. 14,3 MB; program 35 MB'den yaklaşık 50 MB'ye çıkar ve dosya herkese açık deponun geçmişinde kalıcı olur.
+- Migration yok: seçim ayarlarda durur.
+
+**Durum (30 Aralık):** 1-6. adımlar bitti, commit edildi ve paketlendi, **GitHub'a gönderilmedi**: Fatih önce pakette dinleyecek. Migration yok. Yedek: `yedek-2026-12-30-asama18-oncesi.dump` ve `…-resimler`. Testler (10+93+29), clippy ve fmt temiz. Sürücüde üç temada sessizce denendi; gerçek ses hiç çalınmadı, onu Fatih pakette dener.
+
+**Paket denemesi (Fatih)**
+1. **Odak**'ta sayaç dururken **Yağmur**'u seç: birkaç saniye içinde ses gelmeli, 6 saniye sonra kısılıp susmalı.
+2. Bir iş başlat, **Katedral**'i seç, 4 dakika dinle: başa dönerken (3. dakika) atlama duyulmamalı.
+3. **Duraklat**, sonra **Devam et**: kısılıp susmalı, kaldığı yerden gelmeli.
+4. Çalarken düzeyi değiştir, kulaklığı tak ya da çıkar: ses sürmeli.
+5. Pencereyi `⌘W` ile kapat: ses menü çubuğunda sürmeli. `⌘Q`: susmalı.
+6. Çalarken kapağı kapatıp aç: ses kendiliğinden sürmeli. Sürmezse **Duraklat**, **Devam et** ile geri gelir; bunu yapmak gerektiyse kodda düzeltilir.
+
+**Plandan farklı ya da plana ek olanlar**
+- Seçim `settings` tablosunda `sound` satırıdır: `{"id": "rain", "volume": 70}`. Tanınmayan ad "Kapalı" sayılır.
+- Seçim açılışta bir kez okunur, sonra `Music::choice`'ta durur. Her ayar kaydı `Model::store_settings`'ten geçer ve şimdiki sesi yazar; eski kopya onu ezemez.
+- Düzeyin karesi alınır (`sound::gain`), %70 yaklaşık -6 dB'dir.
+- Listede ok tuşuyla hızla gezerken 0,25 saniye beklenir, her ses üretilmez.
+- Ne çaldığı durum çubuğunda yazar: "Yağmur hazırlanıyor", "Yağmur çalıyor".
+- "İş bitti mi?" sorusunda ses satırı görünmez.
+
+- Onaylanan sesler değiştirilmez. Program, Fatih'in dinlediği dosyaları bayt bayt aynı üretir; titreşimli orgun yalnızca düzeyi 0,3 dB açıldı.
+- **Gözden geçirmeden çıkan kurallar (3-6. adımlar):**
+  - Claude bilgisayarda hiç ses çalmaz. `is_driven()` denetimi `platform/sound.rs`'in içinde durur, örnek çalma da ona takılır.
+  - Ses tek yerden bağlanır: `Model::update_ticker` (`update_lock`'un yanı). Moladaki, geri gelen oturumdaki ve çıkıştaki yolların oradan geçtiği doğrulanır. Oynatıcı `Model`'de durur, pencere kapanınca susmaz.
+  - `SettingsState::read` ve `shown` eski kopyadan kaydedip ses seçimini ezmemeli (`windows` nasıl korunuyorsa). Düzey kaydırıcısı durunca kaydedilir, her adımda değil.
+  - `screens/focus.rs` içindeki `CHROME_HEIGHT` (370) yeni satır kadar büyür. Satır boş Odak ekranında da olur. 900×600'de üç temada, karneyle birlikte görüntü alınır.
+  - `AVAudioPlayer`: `initWithData`, `numberOfLoops = -1`, `setVolume:fadeDuration:`. `objc2-avf-audio` 0.3.2'de olduğu kaynağından doğrulanır.
+- Bütün sesler -23 LUFS'tur (`ffmpeg`, `ebur128`).
+- **Klasik dosyası nasıl hazırlandı:** archive.org'daki FLAC'ler (1, 14, 16, 22, 26 ve 31. parçalar), aralarında 2 saniye sessizlik, `volume=2.5dB`, `afconvert -f m4af -d aach -b 64000 -q 127`. Sonuç 30 dakika, 14,3 MB.
+
+**Adımlar**
+1. `core/sound.rs`: seslerin üretimi, saf hesap. Testler: ek yerinde sıçrama yok, tepe sınırı aşılmıyor, ses düzeyleri birbirine yakın, evreye göre çalma kuralı.
+2. **Fatih dinler.** Claude ses duyamaz, yalnızca ölçer. Hepsi tamam.
+3. `platform/sound.rs`: macOS'un `AVAudioPlayer`'ı (`objc2-avf-audio`), kısılma ve döngü onda hazır. Üretim arka planda yapılır.
+4. `model/sound.rs` evreyi izler, `screens/focus.rs` satırı çizer.
+5. README: Odak sesleri, Lisans, yol haritası.
+6. Deneme: sürücüde **hiç ses çalınmaz**, ekranda yalnızca durumu yazar. Gerçek ses pakette denenir.
+
+## Aşama 18: frekanslar
+
+Fatih 30 Aralık'ta frekansların beyne etkisine göre üretim istedi. Bulunan ve kullanılan:
+
+| Ne | Bulgu | Nerede |
+|---|---|---|
+| Orta bandın (200-1000 Hz) saniyede 16 kez kısılması, vuruşa hizalı | Dikkat görevinde hata azaldı, etki 4-12. dakikalar arasında görüldü. İkinci deneyde yalnızca dikkati çabuk dağılanlara yaradı: onlarda 16 Hz en iyi, ötekilerde en kötü sonucu verdi. 32 Hz dikkati dağılanlarda kötüleştirdi. Çalışmadaki müziği, yöntemin patentini elinde tutan Brain.fm işledi (arXiv 1907.06909; Communications Biology 2024) | Derin org, Yükseliş |
+| 10 saniyelik kabarma (0,1 Hz) | Kalp ve tansiyon ritmi müziğe uydu, 24 kişi (Bernardi, Circulation 2009). Ölçülen uyumdur, sakinlik değil: aynı çalışmada sert yükselişler tansiyonu artırdı, düz müzik düşürdü. Katedral'in kabarması bu yüzden yumuşaktır (6,5 dB). Tespih ve mantra da nefesi dakikada 6'ya indirir (BMJ 2001) | Katedral, Manastır |
+| Beş sesli minör dizi, 5 saniyelik notalar (0,2 Hz) | Sessizliğe göre teta ve alfa arttı, 31 kişi (Frontiers in Psychology 2024, 1369485). Gevşeme göstergesidir ve sesler saf tondu; "açık zihin" için en yakın kanıt bu, doğrudan kanıt değil | Manastır |
+
+**Kullanılmayanlar:** kulaklar arası vuru (binaural): 14 çalışmanın 5'i destekliyor, 8'i desteklemiyor, 16 Hz'lisi odakta sonuç vermedi. 432 Hz: nabızda 3'e karşı 1 vuruş, yazarları çoğu ölçümde fark bulmadı. 528 Hz: 9 kişilik tek çalışma. "Zihni açma" ve "motivasyon" için bir frekans bulunmadı; motivasyonda etkili olan hız ve canlılıktır.
+
+Ekranda ve README'de etki vaat edilmez, yalnızca ne yapıldığı yazılır.
+
 ## Aşama 16: karar
 
 Fatih'in istediği: "Hızlı not; o anki programla ya da projeyle ilişkili". 30 Aralık'ta öneriyi seçti.
@@ -118,7 +184,7 @@ Fatih'in istediği: "Hızlı not; o anki programla ya da projeyle ilişkili". 30
 
 ## Aşama 16: kapanış
 
-Kod, testler ve README bitti; Fatih 30 Aralık'ta commit, gönderme ve paket için onay verdi. **Fatih'in paket denemesi bekleniyor.**
+Commit (`c0fdac4`), gönderme ve paket 30 Aralık'ta bitti. Yedek: `yedek-2026-12-30-asama16-oncesi.dump` ve `…-resimler`. Fatih aynı gün pakette denedi ve onayladı.
 
 **Fatih'in paket denemesi** (gerçek kısayol sürücüde çalışmaz, yalnızca pakette görülür)
 1. Editörde bir proje açıkken `⌃⌥F`: üstte `program · klasör` yazmalı. İki satır yazıp (`⇧Enter`) `Enter`'a bas: klavye editöre dönmeli.
@@ -136,7 +202,8 @@ Kod, testler ve README bitti; Fatih 30 Aralık'ta commit, gönderme ve paket iç
 - **Süzgeç kendiliğinden kalkmaz:** süzülen son not silinince liste boş kalır. İlk hâlinde liste bütün notlara dönüyor, **Sil**'e fazladan bir tık ilgisiz bir notu siliyordu.
 - Süzgeçten fareyle bir yer seçilince klavye listeye geçer. Yoksa ok tuşu süzgeci değiştiriyor, **Sil** başka yerin notunu siliyordu.
 - Sürücüde gerçek programa bakılmaz: `ALGODIT_FRONT="kimlik|ad|pencere başlığı"` verilir, başlık 0,8 saniye gecikir.
-- `0012`, 30 Aralık yedeğinin kopyasında programın kendisiyle denendi: 24 tablonun özeti aynı, yalnızca göç kaydı ve programın kendi yazdığı 1 yeni Aktivite satırı eklendi.
+- `0012`, paketten hemen önce alınan yedeğin kopyasında programın kendisiyle denendi: 24 tablonun 22'si aynı, yalnızca göç kaydı ve programın kendi yazdığı 1 yeni Aktivite satırı eklendi. Kopyalar silindi.
+- `rtk`, `diff` çıktısını yanlış özetleyip farklı dosyalara "aynı" dedi. Tablo özetleri `/usr/bin/diff` ile karşılaştırılır.
 
 ## Aşama 15: 4 karar
 

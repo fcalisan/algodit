@@ -3,7 +3,10 @@
 
 use std::{env, path::Path};
 
-use algodit_core::{db::board::Edit, settings::Settings};
+use algodit_core::{
+    db::board::Edit,
+    settings::{Settings, SoundChoice},
+};
 use gpui_kit::{
     AppContext as _, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _,
     ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _, Window,
@@ -66,9 +69,10 @@ impl SettingsForm {
         cx: &mut Context<Shell>,
     ) {
         let settings = model.read(cx).data.settings.clone();
-        // Pencere boyutu bu ekranda yazmaz, değişince kutulara dokunulmaz.
+        // Pencere boyutu ve ses bu ekranda yazmaz, değişince kutulara dokunulmaz.
         let shown = self.shown.replace(settings.clone()).map(|shown| Settings {
             windows: settings.windows,
+            sound: settings.sound.clone(),
             ..shown
         });
         if shown.as_ref() == Some(&settings) {
@@ -99,6 +103,8 @@ impl SettingsForm {
             points_per_minute: rate.ok_or("Dakika puanı 0,1 ile 10 arasında olmalı.")?,
             theme: cx.skin().id.to_owned(),
             windows: self.shown.as_ref().map(|s| s.windows).unwrap_or_default(),
+            // Kaydeden, şimdiki sesi koyar.
+            sound: SoundChoice::default(),
         })
     }
 

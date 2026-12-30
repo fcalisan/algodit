@@ -16,6 +16,7 @@ mod report;
 mod search;
 mod settings;
 mod sites;
+mod sound;
 mod today;
 mod unlock;
 mod vault;
@@ -25,7 +26,10 @@ use gpui_kit::{
     Action, AnyElement, App, AppContext as _, Context, Entity, FocusHandle, InteractiveElement,
     IntoElement, KeyBinding, MouseDownEvent, ParentElement as _, Render, ScrollEvent, ScrollHandle,
     SharedString, Styled as _, Subscription, Window, actions, canvas,
-    component::input::{InputEvent, InputState},
+    component::{
+        input::{InputEvent, InputState},
+        slider::SliderState,
+    },
 };
 
 use crate::{
@@ -101,6 +105,8 @@ pub struct Shell {
     overlay: Option<Overlay>,
     overlay_focus: FocusHandle,
     extra_minutes: Entity<InputState>,
+    /// Odak sesinin düzeyi.
+    volume: Entity<SliderState>,
     settings: SettingsForm,
     last_phase: Option<Phase>,
     _subscriptions: Vec<Subscription>,
@@ -242,8 +248,11 @@ impl Shell {
         let vault = VaultForm::new(window, cx);
         let records = RecordsState::new(window, cx);
 
+        let (volume, on_volume) = sound::volume_slider(window, cx);
+
         let (shell, main_window) = (cx.weak_entity(), window.window_handle());
         let subscriptions = vec![
+            on_volume,
             cx.observe_in(&model, window, Self::on_model_changed),
             cx.subscribe_in(&quick_add, window, |this, _, event, window, cx| {
                 match event {
@@ -304,6 +313,7 @@ impl Shell {
             overlay: None,
             overlay_focus: cx.focus_handle(),
             extra_minutes,
+            volume,
             settings,
             last_phase: None,
             _subscriptions: subscriptions,
@@ -371,6 +381,7 @@ impl Shell {
             self.select_next_open(cx);
         }
         self.settings.sync(&self.model, window, cx);
+        self.sync_volume(window, cx);
         self.sync_vault(window, cx);
         self.sync_records(cx);
         self.sync_overlay(window, cx);

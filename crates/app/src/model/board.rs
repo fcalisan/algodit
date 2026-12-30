@@ -191,7 +191,8 @@ impl Model {
 
     /// Pencerenin boyutu, aynı türden sonraki pencere için hatırlanır.
     pub fn keep_size(&mut self, shown: Shown, size: [f32; 2]) {
-        let sizes = &mut self.data.settings.windows;
+        let mut settings = self.data.settings.clone();
+        let sizes = &mut settings.windows;
         let kept = match shown {
             Shown::Task(_) => &mut sizes.task,
             Shown::Idea(_) => &mut sizes.idea,
@@ -199,7 +200,7 @@ impl Model {
         };
         if *kept != Some(size) {
             *kept = Some(size);
-            self.change(Change::SaveSettings(self.data.settings.clone()));
+            self.store_settings(settings);
         }
     }
 

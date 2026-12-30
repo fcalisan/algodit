@@ -1,0 +1,69 @@
+//! Odak sesi satırı: ses listesi ve düzeyi.
+
+use algodit_core::sound::Sound;
+use gpui_kit::{
+    AppContext as _, Context, Entity, IntoElement, ParentElement as _, Styled as _, Subscription,
+    Window,
+    component::slider::{SliderEvent, SliderState},
+    div, px,
+};
+
+use crate::{
+    components::{controls, dropdown::dropdown},
+    screens::Shell,
+    theme::ActiveSkin as _,
+};
+
+/// Ses kaydırıcısı. Çalarken duyulur, bırakılınca kaydedilir.
+pub(super) fn volume_slider(
+    window: &mut Window,
+    cx: &mut Context<Shell>,
+) -> (Entity<SliderState>, Subscription) {
+    let state = cx.new(|_| SliderState::new().min(0.).max(100.).step(5.));
+    let subscription = cx.subscribe_in(&state, window, |this, _, event, _, cx| {
+        this.model.update(cx, |model, cx| match event {
+            SliderEvent::Change(value) => model.turn_volume(value.end() as u32, cx),
+            SliderEvent::Release(_) => model.keep_volume(cx),
+        });
+    });
+    (state, subscription)
+}
+
+impl Shell {
+    /// Kayıtlı düzey sonradan okunur, kaydırıcı ona uyar.
+    pub(super) fn sync_volume(&self, window: &mut Window, cx: &mut Context<Self>) {
+        let volume = self.model.read(cx).volume() as f32;
+        if self.volume.read(cx).value().end() != volume {
+            self.volume
+                .update(cx, |slider, cx| slider.set_value(volume, window, cx));
+        }
+    }
+
+    pub(super) fn sound_row(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let model = self.model.read(cx);
+        let (sound, volume) = (model.sound(), model.volume());
+        let place = sound.and_then(|sound| Sound::ALL.iter().position(|other| *other == sound));
+        let model = self.model.clone();
+        let picker = dropdown("odak-sesi", "Ses", move |index, _, cx| {
+            let sound = index.checked_sub(1).map(|index| Sound::ALL[index]);
+            model.update(cx, |model, cx| model.pick_sound(sound, cx));
+        })
+        .item("Kapalı")
+        .items(Sound::ALL.map(Sound::name))
+        .selected(Some(place.map_or(0, |place| place + 1)));
+        let roles = cx.skin().roles;
+        div()
+            .flex_none()
+            .flex()
+            .items_center()
+            .gap_2()
+            .child("Ses:")
+            .child(div().w(px(210.)).child(picker))
+            .child(
+                div().w(px(140.)).px(px(6.)).child(
+                    controls::slider(&self.volume, &roles).accessibility_label("Ses düzeyi"),
+                ),
+            )
+            .child(div().w(px(40.)).text_right().child(format!("%{volume}")))
+    }
+}

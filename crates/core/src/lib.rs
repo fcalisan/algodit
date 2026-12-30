@@ -19,5 +19,6 @@ pub mod report;
 pub mod scoring;
 pub mod settings;
 pub mod site;
+pub mod sound;
 pub mod task;
 pub mod vault;

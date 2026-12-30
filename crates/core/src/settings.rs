@@ -12,6 +12,26 @@ pub struct Settings {
     /// Temanın kayıtlı adı. Tanınmayan ad varsayılan temadır.
     pub theme: String,
     pub windows: WindowSizes,
+    pub sound: SoundChoice,
+}
+
+/// Odak sesi.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SoundChoice {
+    /// Sesin kayıtlı adı. Boşsa ya da tanınmıyorsa ses kapalıdır.
+    pub id: String,
+    /// Yüzde olarak.
+    pub volume: u32,
+}
+
+impl Default for SoundChoice {
+    fn default() -> Self {
+        Self {
+            id: String::new(),
+            volume: 70,
+        }
+    }
 }
 
 /// İş, fikir ve proje pencerelerinin son eni ve boyu. Boyutu hiç
@@ -32,6 +52,7 @@ impl Default for Settings {
             points_per_minute: 1.0,
             theme: "win95".to_owned(),
             windows: WindowSizes::default(),
+            sound: SoundChoice::default(),
         }
     }
 }

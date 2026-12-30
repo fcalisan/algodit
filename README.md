@@ -4,7 +4,7 @@
 
 İşlerini süreyle yöneten, puanla motive eden kişisel masaüstü programı. Rust, [GPUI](https://www.gpui.rs) ve PostgreSQL ile yazıldı. Tek kullanıcı içindir; veriler bilgisayarından çıkmaz.
 
-> **English:** Algodit is a personal, single-user desktop app for macOS. You add tasks with a time estimate, organise them in projects as a kanban board or a list, open several tasks and ideas side by side in their own windows, work in focus rounds, take breaks and earn one point per focused minute. Ideas can be captured from any app with a shortcut and turned into tasks later. An encrypted vault keeps passwords, contacts and private notes behind a master password, and one click backs up the database and the images. It can also track how long you spend in the apps you choose, with project and language for code editors and the site name for Chrome and Brave; nothing leaves your computer. A browser extension keeps chosen sites closed while you focus, and saves pages and images into your ideas and tasks. It comes with three themes: Windows 95, classic Mac and phosphor terminal. It is built with Rust, GPUI and PostgreSQL. The interface is in Turkish.
+> **English:** Algodit is a personal, single-user desktop app for macOS. You add tasks with a time estimate, organise them in projects as a kanban board or a list, open several tasks and ideas side by side in their own windows, work in focus rounds, take breaks and earn one point per focused minute. Ideas can be captured from any app with a shortcut and turned into tasks later. An encrypted vault keeps passwords, contacts and private notes behind a master password, and one click backs up the database and the images. It can also track how long you spend in the apps you choose, with project and language for code editors and the site name for Chrome and Brave; nothing leaves your computer. A browser extension keeps chosen sites closed while you focus, and saves pages and images into your ideas and tasks. Built-in focus sounds, most of them generated on your computer, play only while the timer runs. It comes with three themes: Windows 95, classic Mac and phosphor terminal. It is built with Rust, GPUI and PostgreSQL. The interface is in Turkish.
 
 | Bugün | Odak |
 |---|---|
@@ -33,7 +33,7 @@
 ## Ne yapar
 
 1. **İş eklersin.** `Rapor yaz 40dk` yazınca süreyi kendisi ayıklar. Ritim de yazabilirsin: `Rapor yaz 60dk 25-5`.
-2. **Odaklanırsın.** Her kare bir dakikadır, geçen dakika açılır. Seçtiğin [programlar](#program-kilidi) ve [siteler](#site-kilidi) bu sırada kilitlidir.
+2. **Odaklanırsın.** Her kare bir dakikadır, geçen dakika açılır. Seçtiğin [programlar](#program-kilidi) ve [siteler](#site-kilidi) bu sırada kilitlidir, istersen bir [odak sesi](#odak-sesleri) çalar.
 3. **Süre dolunca sorar:** iş bitti mi? Bitmediyse ek süre yazarsın.
 4. **Mola verirsin.** Molayı uzatabilir, kısaltabilir ya da atlayabilirsin. Molada [Odak karnesi](#odak-karnesi) turun hangi programlarda geçtiğini gösterir.
 5. **Puan toplarsın.** Bir odak dakikası bir puandır. Günlük hedef bir başaktır, puan geldikçe taneleri dolar. Geçmiş günlerin başakları [Tarla](#tarla)'da durur.
@@ -61,6 +61,23 @@ Tur bitince **Odak** sekmesinde dakika alanının yerine karne gelir: o turun s�
 - Programa tıklayınca editörde proje ve dil, Chrome ve Brave'de site görünür.
 - Karne sonraki tur başlayana ya da gün dönene kadar durur, iş bitse de. 1 dakikadan kısa turun karnesi olmaz.
 - Karne ayrıca saklanmaz, Aktivite kayıtlarından hesaplanır. Programın kayıtlarını silersen süresi **Sayılmayan**'a geçer.
+
+### Odak sesleri
+
+**Odak** sekmesinde sayacın altındaki **Ses** kutusundan seçilir, yanındaki kaydırıcıyla düzeyi ayarlanır. İkisi de hatırlanır.
+
+| Tür | Sesler |
+|---|---|
+| Doğa | Yağmur, Deniz dalgaları, Dere, Şömine, Yaz gecesi |
+| Gürültü | Kahverengi gürültü |
+| Müzik | Lofi, Ağır lofi, Ambient, Klasik |
+| Kilise havası | Katedral, Manastır, Derin org, Derin org (titreşimli), Yükseliş |
+
+Ses yalnızca süre işlerken çalar. Duraklatınca, "İş bitti mi?" sorusunda ve molada kısılıp susar, devam edince kaldığı yerden sürer. Süre işlemiyorken bir ses seçersen ya da düzeyini değiştirirsen 6 saniyelik örnek çalar. Ne çaldığı durum çubuğunda yazar.
+
+Klasik bir kayıttır, programın içindedir. Ötekiler bilgisayarında üretilir, ilk çalışta birkaç saniye sürebilir; internet gerekmez, dönerken ek yeri duyulmaz.
+
+Kilise havasındaki parçaların hızları araştırmalardan alındı. **Katedral** 10 saniyede bir kabarır, **Manastır**'da notalar 5 saniye sürer. **Derin org** ve **Yükseliş**'te orta sesler saniyede 16 kez hafifçe kısılır. Bu titreşim [bir çalışmada](https://arxiv.org/abs/1907.06909) dikkati çabuk dağılanlara yaradı, ötekilerde işe yaramadı. Rahatsız ederse başka ses seç.
 
 ### Program kilidi
 
@@ -400,7 +417,7 @@ themes/        Tema dosyaları: ham renkler ve görevleri.
 Yeni tema için `themes/` altına bir JSON eklenir ve `crates/app/src/theme/mod.rs` içindeki `FILES` listesine yazılır; Ayarlar'da kendiliğinden görünür. Dosyadaki `style`, kenarların ve başlık çubuğunun biçimini seçer; bu çizimler `crates/app/src/components/` içindedir.
 
 ```bash
-cargo test --workspace          # sayaç, mola, puan, görev, gün, tekrar, tarla, karne, program ve site kilidi, kaydedilen sayfa, hızlı not, şifreleme, aktivite, editör başlığı, site adı, metin ayıklama, not biçimleri ve pencere yeri
+cargo test --workspace          # sayaç, mola, puan, görev, gün, tekrar, tarla, karne, program ve site kilidi, odak sesleri, kaydedilen sayfa, hızlı not, şifreleme, aktivite, editör başlığı, site adı, metin ayıklama, not biçimleri ve pencere yeri
 cargo clippy --workspace
 ```
 
@@ -427,6 +444,7 @@ GPUI_KIT_DRIVER=stdin cargo run -p algodit --features driver < akis.txt
 - [x] **Site kilidi:** tarayıcı eklentisiyle, odakta seçilen siteler sebepsiz açılmaz
 - [x] **Sayfa ve görsel kaydetme:** tarayıcıdan fikre, işe ve projeye
 - [x] **Hızlı notlar:** öndeki programla ve projeyle ilişkili
+- [x] **Odak sesleri:** yağmur, lofi, klasik, kilise havası; yalnızca süre işlerken çalar
 
 Temalar:
 
@@ -436,9 +454,8 @@ Temalar:
 Sırada:
 
 - [ ] **İstatistikler:** haftalık ve aylık odak
-- [ ] **Odak sesleri:** yağmur, lofi, klasik
 - [ ] **Müzik bağlantıları:** YouTube ve SoundCloud
 
 ## Lisans
 
-[MIT](LICENSE). Not editörü [gpui-editor-ui](https://github.com/mattrbdr/gpui-editor-ui) kaynağından uyarlandı, o da [MIT](crates/editor/LICENSE) lisanslıdır. Arimo yazı tipi [SIL Open Font License](assets/fonts/Arimo-OFL.txt) ile dağıtılır.
+[MIT](LICENSE). Not editörü [gpui-editor-ui](https://github.com/mattrbdr/gpui-editor-ui) kaynağından uyarlandı, o da [MIT](crates/editor/LICENSE) lisanslıdır. Klasik ses, Kimiko Ishizaka'nın çaldığı [Open Goldberg Variations](https://archive.org/details/OpenGoldbergVariations) kaydındandır ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)). Arimo yazı tipi [SIL Open Font License](assets/fonts/Arimo-OFL.txt) ile dağıtılır.
