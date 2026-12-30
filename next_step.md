@@ -1,6 +1,6 @@
 # Sıradaki adım: Aşama 18 (Odak sesleri)
 
-**Buradan başla:** Aşama 18 yazıldı, commit edildi ve 30 Aralık'ta paketlendi. Fatih pakette dinleyecek ([deneme adımları](#aşama-18-plan)); onaylarsa GitHub'a göndermek için sorulur, sonra sıra 17'de. Aşama 16'yı Fatih 30 Aralık'ta pakette denedi ve onayladı. **Aşama 18, 17'nin önüne alındı:** aynı gün 8 tur (19 dakika), 4 biten iş, 1 proje ve 0 kategori vardı, istatistik boş görünürdü. Fatih önce sesleri seçti; 17, 18'den sonra gelir. [Planı](#aşama-18-plan) aşağıda.
+**Buradan başla:** Aşama 18 yazıldı, commit edildi ve 30 Aralık'ta paketlendi. Fatih aynı gün pakette dinledi, tek sorun buldu: ses değiştirince yenisi yaklaşık 1 saniye geç geliyordu. [Düzeltildi](#aşama-18-geç-gelen-ses), commit edildi ve aynı gün yeniden paketlendi. Fatih yeni pakette onaylarsa GitHub'a göndermek için sorulur, sonra sıra 17'de. Aşama 16'yı Fatih 30 Aralık'ta pakette denedi ve onayladı. **Aşama 18, 17'nin önüne alındı:** aynı gün 8 tur (19 dakika), 4 biten iş, 1 proje ve 0 kategori vardı, istatistik boş görünürdü. Fatih önce sesleri seçti; 17, 18'den sonra gelir. [Planı](#aşama-18-plan) aşağıda.
 
 **Durum (30 Aralık 2026):** Aşama 1-16 paketli ve GitHub'da (`c0fdac4`). 1-12'nin paketini Fatih denedi ve onayladı. 14'ün Chrome denemesinin beş adımı da çalıştı, [kalanlar](#aşama-14-kapanış) aşağıda. [13'ün paket denemesi bekliyor](#bekleyen-aşama-13-paket-denemesi). Depo herkese açık: `github.com/fcalisan/algodit`. Göndermeden önce sorulur. Önceki aşamaların kararları ve adımları: Aşama 7 `git show bc11890:next_step.md`, Aşama 8 `git show ada37a1:next_step.md`, Aşama 10 `git show b5b0f49:next_step.md`, Aşama 11 `git show d02ae0b:next_step.md`, Aşama 12 `git show 876233a:next_step.md`, Aşama 13 `git show 7dc0486:next_step.md`.
 
@@ -122,7 +122,7 @@ Fatih'in istediği: "Lofi, klasik ya da odağa yardımcı sesler; kodla üretile
 - **Klasik:** Open Goldberg Variations (Bach, Kimiko Ishizaka), CC0. 30 Aralık'ta `archive.org/details/OpenGoldbergVariations` kaydının lisans alanından doğrulandı. 80 dakikanın sakin yarım saati gömülür: Aria, 13, 15, 21, 25 ve Aria da capo. 14,3 MB; program 35 MB'den yaklaşık 50 MB'ye çıkar ve dosya herkese açık deponun geçmişinde kalıcı olur.
 - Migration yok: seçim ayarlarda durur.
 
-**Durum (30 Aralık):** 1-6. adımlar bitti, commit edildi ve paketlendi, **GitHub'a gönderilmedi**: Fatih önce pakette dinleyecek. Migration yok. Yedek: `yedek-2026-12-30-asama18-oncesi.dump` ve `…-resimler`. Testler (10+93+29), clippy ve fmt temiz. Sürücüde üç temada sessizce denendi; gerçek ses hiç çalınmadı, onu Fatih pakette dener.
+**Durum (30 Aralık):** 1-6. adımlar bitti, commit edildi ve paketlendi, **GitHub'a gönderilmedi**: Fatih önce pakette dinleyecek. Migration yok. Yedek: `yedek-2026-12-30-asama18-oncesi.dump` ve `…-resimler`. Testler (10+94+29), clippy ve fmt temiz. Sürücüde üç temada sessizce denendi; gerçek ses hiç çalınmadı, onu Fatih pakette dener.
 
 **Paket denemesi (Fatih)**
 1. **Odak**'ta sayaç dururken **Yağmur**'u seç: birkaç saniye içinde ses gelmeli, 6 saniye sonra kısılıp susmalı.
@@ -136,7 +136,7 @@ Fatih'in istediği: "Lofi, klasik ya da odağa yardımcı sesler; kodla üretile
 - Seçim `settings` tablosunda `sound` satırıdır: `{"id": "rain", "volume": 70}`. Tanınmayan ad "Kapalı" sayılır.
 - Seçim açılışta bir kez okunur, sonra `Music::choice`'ta durur. Her ayar kaydı `Model::store_settings`'ten geçer ve şimdiki sesi yazar; eski kopya onu ezemez.
 - Düzeyin karesi alınır (`sound::gain`), %70 yaklaşık -6 dB'dir.
-- Listede ok tuşuyla hızla gezerken 0,25 saniye beklenir, her ses üretilmez.
+- Listede ok tuşuyla hızla gezerken 0,25 saniye beklenir: aradaki sesler üretilmez ve çalmaz.
 - Ne çaldığı durum çubuğunda yazar: "Yağmur hazırlanıyor", "Yağmur çalıyor".
 - "İş bitti mi?" sorusunda ses satırı görünmez.
 
@@ -157,6 +157,28 @@ Fatih'in istediği: "Lofi, klasik ya da odağa yardımcı sesler; kodla üretile
 4. `model/sound.rs` evreyi izler, `screens/focus.rs` satırı çizer.
 5. README: Odak sesleri, Lisans, yol haritası.
 6. Deneme: sürücüde **hiç ses çalınmaz**, ekranda yalnızca durumu yazar. Gerçek ses pakette denenir.
+
+## Aşama 18: geç gelen ses
+
+**Sorun (Fatih, 30 Aralık):** ses değiştirince yenisi yaklaşık 1 saniye sonra geliyordu. Düzeltilmiş paketten önceki yedek: `yedek-2026-12-30-asama18-gec-ses-oncesi.dump` ve `…-resimler`. Migration yok.
+
+**Neden:** her seçişte 0,25 saniye bekleniyor, sonra ses baştan üretiliyordu. Üretim doğa ve gürültü seslerinde 0,05-0,35, lofi ve ambient'te 0,9-1,1, kilise parçalarında 1,5-2,5 saniye sürüyor. Eski ses hemen kısıldığı için arada sessizlik kalıyordu.
+
+**Çözüm:** sesler bir kez üretilip `~/Library/Caches/Algodit/sesler-1` içinde WAV olarak saklanır (204 MB). Program açılınca eksik olanları arkada sırayla üretir (ilk açılışta 14 saniye). Saklanan ses beklemeden açılır, eskisi kısılırken yenisi açılır.
+
+- **Ölçüm:** saklanan sesin okunup açılması 3-19 ms, Klasik 42 ms. 15 sesin özeti (sha256) önceki commit'le aynı.
+- AAC'ye çevrilmedi: onaylanan sesi değiştirir ve ek yerinde boşluk bırakır.
+- Bir sesin üretimi değişirse klasörün sonundaki sayı büyütülür (`platform/sound.rs`, `FOLDER`), yoksa eskisi çalar.
+- 0,8 saniyelik yumuşak açılış (`FADE`) değiştirilmedi. Fatih yine yavaş bulursa kısaltılır.
+- 0,25 saniyelik bekleme yalnızca peş peşe seçimde ve saklanmamış seste kaldı. Tek seçim beklemez.
+- İlk açılışın ilk 15 saniyesinde seçilen ses hâlâ eskisi kadar bekletebilir.
+- Gerçek sesin duyulma anı ölçülmedi, sürücüde ses çalmaz; onu Fatih dinler.
+
+**Paket denemesi (Fatih)**
+1. Yeni paketi aç, 20 saniye bekle: sesler bir kez hazırlanır.
+2. Bir iş başlat, **Yağmur**'dan **Dere**'ye geç: yenisi hemen başlamalı, arada sessizlik olmamalı.
+3. **Katedral**'den **Yükseliş**'e geç: en yavaş ikisi buydu, o da hemen başlamalı.
+4. Ses kutusu seçiliyken ↓ tuşuna basılı tut: aradaki sesler karışmamalı, durduğun ses çalmalı.
 
 ## Aşama 18: frekanslar
 

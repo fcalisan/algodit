@@ -1,6 +1,9 @@
 //! Odak sesi: sayacın evresini izler. Süre işlerken çalar, durunca kısılıp susar.
 
-use std::time::Duration;
+use std::{
+    mem,
+    time::{Duration, Instant},
+};
 
 use algodit_core::{
     settings::SoundChoice,
@@ -9,14 +12,14 @@ use algodit_core::{
 use gpui_kit::{AppContext as _, Context, SharedString, Task};
 
 use super::Model;
-use crate::platform::sound::{Player, file};
+use crate::platform::sound::{Player, file, prepare, ready};
 
 const FADE: Duration = Duration::from_millis(800);
 /// Düzey değişince sıçrama duyulmasın.
 const TURN: Duration = Duration::from_millis(80);
 /// Sayaç dururken seçilen sesin örneği.
 const SAMPLE: Duration = Duration::from_secs(6);
-/// Listede hızla gezerken her ses üretilmesin.
+/// Listede ok tuşuyla hızla gezerken aradaki sesler üretilmesin ve çalmasın.
 const SETTLE: Duration = Duration::from_millis(250);
 
 #[derive(Default)]
@@ -28,6 +31,9 @@ pub struct Music {
     is_playing: bool,
     is_sampling: bool,
     problem: Option<SharedString>,
+    picked_at: Option<Instant>,
+    /// Bir öncekinin hemen ardından seçildi.
+    is_hurried: bool,
     loading: Option<(Sound, Task<()>)>,
     /// Kısılan sesi durdurur.
     pausing: Option<Task<()>>,
@@ -73,6 +79,8 @@ impl Model {
 
     pub fn pick_sound(&mut self, sound: Option<Sound>, cx: &mut Context<Self>) {
         self.music.choice.id = sound.map(Sound::id).unwrap_or_default().to_owned();
+        let last = self.music.picked_at.replace(Instant::now());
+        self.music.is_hurried = last.is_some_and(|last| last.elapsed() < SETTLE);
         self.sample(cx);
         self.save_settings(self.data.settings.clone(), cx);
     }
@@ -146,10 +154,30 @@ impl Model {
         }
     }
 
+    /// Sesleri seçilmeden önce sırayla üretir; seçilen ses beklemeden başlar.
+    /// İlk açılışta yaklaşık 15 saniye sürer, sonra yapacak iş kalmaz.
+    pub(super) fn prepare_sounds(&self, cx: &mut Context<Self>) {
+        cx.background_spawn(async {
+            for sound in Sound::ALL {
+                prepare(sound);
+                // Başka işler araya girebilsin.
+                smol::future::yield_now().await;
+            }
+        })
+        .detach();
+    }
+
     fn load_sound(&mut self, sound: Sound, cx: &mut Context<Self>) {
+        let is_hurried = mem::take(&mut self.music.is_hurried);
         let loading = cx.spawn(async move |this, cx| {
-            cx.background_executor().timer(SETTLE).await;
-            let file = cx.background_spawn(async move { file(sound) }).await;
+            let stored = cx.background_spawn(async move { ready(sound) }).await;
+            if is_hurried || stored.is_none() {
+                cx.background_executor().timer(SETTLE).await;
+            }
+            let file = match stored {
+                Some(file) => file,
+                None => cx.background_spawn(async move { file(sound) }).await,
+            };
             this.update(cx, |this, cx| {
                 this.music.loading = None;
                 match Player::new(&file) {

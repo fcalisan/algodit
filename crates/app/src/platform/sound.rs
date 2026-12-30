@@ -1,15 +1,66 @@
 //! Odak sesini çalar. Döngü ve kısılma macOS'un kendi oynatıcısındadır.
 
-use std::borrow::Cow;
+use std::{borrow::Cow, env, fs, io, path::PathBuf, process, thread};
 
-use algodit_core::sound::Sound;
+use algodit_core::sound::{Sound, is_whole};
 
 /// Open Goldberg Variations, Kimiko Ishizaka. CC0.
 static CLASSICAL: &[u8] = include_bytes!("../../../../assets/sounds/klasik.m4a");
 
-/// Sesin dosyası. Üretilmesi birkaç saniye sürebilir, arka planda çağrılır.
+/// Üretilen sesler burada saklanır, yoksa her seçişte yeniden üretilirdi. macOS
+/// yer açmak için silebilir, silineni program yeniden üretir. Bir sesin üretimi
+/// değişirse sondaki sayı büyür.
+const FOLDER: &str = "Library/Caches/Algodit/sesler-1";
+
+fn path(sound: Sound) -> Option<PathBuf> {
+    let name = format!("{}.wav", sound.id());
+    Some(env::home_dir()?.join(FOLDER).join(name))
+}
+
+/// Üretilmeyi beklemeyen ses. Diskten okur, arka planda çağrılır.
+pub fn ready(sound: Sound) -> Option<Cow<'static, [u8]>> {
+    if sound == Sound::Classical {
+        return Some(Cow::Borrowed(CLASSICAL));
+    }
+    let wav = fs::read(path(sound)?).ok()?;
+    is_whole(&wav).then_some(Cow::Owned(wav))
+}
+
+/// Sesin dosyası. Hazır değilse üretip saklar; birkaç saniye sürebilir, arka
+/// planda çağrılır.
 pub fn file(sound: Sound) -> Cow<'static, [u8]> {
-    sound.render().map_or(Cow::Borrowed(CLASSICAL), Cow::Owned)
+    if let Some(file) = ready(sound) {
+        return file;
+    }
+    let Some(wav) = sound.render() else {
+        return Cow::Borrowed(CLASSICAL);
+    };
+    // Saklanamayan ses yine çalar, yalnızca bir dahaki sefere yeniden üretilir.
+    store(sound, &wav).ok();
+    Cow::Owned(wav)
+}
+
+/// Saklanmamış sesi üretir. Arka planda çağrılır.
+pub fn prepare(sound: Sound) {
+    let is_stored = || path(sound).is_some_and(|path| path.exists());
+    if sound != Sound::Classical && !is_stored() {
+        file(sound);
+    }
+}
+
+/// Yarım dosya görünmesin diye önce yanına yazılır. Aynı sesi iki iş parçacığı
+/// birden üretebilir, bu yüzden geçici ad ayrıdır.
+fn store(sound: Sound, wav: &[u8]) -> io::Result<()> {
+    let path = path(sound).ok_or_else(|| io::Error::other("ev klasörü bulunamadı"))?;
+    if let Some(folder) = path.parent() {
+        fs::create_dir_all(folder)?;
+    }
+    let part = path.with_extension(format!("{}-{:?}", process::id(), thread::current().id()));
+    let stored = fs::write(&part, wav).and_then(|()| fs::rename(&part, &path));
+    if stored.is_err() {
+        fs::remove_file(&part).ok();
+    }
+    stored
 }
 
 #[cfg(target_os = "macos")]

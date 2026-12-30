@@ -236,6 +236,7 @@ impl Model {
         self.data = snapshot;
         theme::apply(&self.data.settings.theme, cx);
         self.music.choice = self.data.settings.sound.clone();
+        self.prepare_sounds(cx);
         self.on_apps_loaded(cx);
         if let Some(unfinished) = unfinished {
             self.restore(unfinished, cx);

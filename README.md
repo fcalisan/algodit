@@ -75,7 +75,7 @@ Tur bitince **Odak** sekmesinde dakika alanının yerine karne gelir: o turun s�
 
 Ses yalnızca süre işlerken çalar. Duraklatınca, "İş bitti mi?" sorusunda ve molada kısılıp susar, devam edince kaldığı yerden sürer. Süre işlemiyorken bir ses seçersen ya da düzeyini değiştirirsen 6 saniyelik örnek çalar. Ne çaldığı durum çubuğunda yazar.
 
-Klasik bir kayıttır, programın içindedir. Ötekiler bilgisayarında üretilir, ilk çalışta birkaç saniye sürebilir; internet gerekmez, dönerken ek yeri duyulmaz.
+Klasik bir kayıttır, programın içindedir. Ötekiler bilgisayarında üretilir; internet gerekmez, dönerken ek yeri duyulmaz. Program ilk açılışta hepsini arka planda bir kez üretir (yaklaşık 15 saniye) ve `~/Library/Caches/Algodit` içinde saklar (yaklaşık 210 MB), sonra seçtiğin ses beklemeden başlar. Klasörü silersen yeniden üretilir.
 
 Kilise havasındaki parçaların hızları araştırmalardan alındı. **Katedral** 10 saniyede bir kabarır, **Manastır**'da notalar 5 saniye sürer. **Derin org** ve **Yükseliş**'te orta sesler saniyede 16 kez hafifçe kısılır. Bu titreşim [bir çalışmada](https://arxiv.org/abs/1907.06909) dikkati çabuk dağılanlara yaradı, ötekilerde işe yaramadı. Rahatsız ederse başka ses seç.
 

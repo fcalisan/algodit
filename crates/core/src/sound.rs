@@ -126,6 +126,13 @@ impl Sound {
     }
 }
 
+/// Saklanan WAV baştan sona yazılmış mı? Yarım kalan dosya çalınmaz.
+pub fn is_whole(wav: &[u8]) -> bool {
+    let size = wav.get(40..44).and_then(|size| size.try_into().ok());
+    wav.starts_with(b"RIFF")
+        && size.is_some_and(|size| u32::from_le_bytes(size) as usize == wav.len() - 44)
+}
+
 /// Kaydırıcının yüzdesinden ses düzeyine. Kulak eşit adımları karesiyle duyar.
 pub fn gain(percent: u32) -> f32 {
     (percent.min(100) as f32 / 100.).powi(2)
@@ -226,6 +233,20 @@ mod tests {
                 }
             }
         });
+    }
+
+    #[test]
+    fn yarim_kalan_dosya_calinmaz() {
+        let line = vec![0.5; 100];
+        let clip = Clip {
+            rate: 22_050,
+            sides: [line.clone(), line],
+        };
+        let wav = clip.to_wav(1.);
+        assert!(is_whole(&wav));
+        for length in [0, 10, 43, 44, wav.len() - 1] {
+            assert!(!is_whole(&wav[..length]), "{length}");
+        }
     }
 
     #[test]
