@@ -1,8 +1,8 @@
-# Sıradaki adım: Aşama 15 (Sayfa ve görsel kaydetme)
+# Sıradaki adım: Aşama 16 (Hızlı notlar)
 
-**Buradan başla:** Aşama 15'in [paket denemesi](#aşama-15-kapanış) sürüyor. Görsel adımlarını Fatih 30 Aralık'ta onayladı. İlk adımın bulduğu bağlantı sorunu aynı gün düzeltildi; yeni pakette yalnızca bağlantıya bakılacak.
+**Buradan başla:** Aşama 15'i Fatih 30 Aralık'ta pakette denedi ve onayladı, bağlantı düzeltmesiyle birlikte. Aşama 16'nın kodu bitti, [paket denemesi](#aşama-16-kapanış) bekliyor.
 
-**Durum (29 Aralık 2026):** Aşama 1-15 paketli ve GitHub'da (`86b620c`). 1-12'nin paketini Fatih denedi ve onayladı. 14'ün Chrome denemesinin beş adımı da çalıştı, [kalanlar](#aşama-14-kapanış) aşağıda. [13'ün paket denemesi bekliyor](#bekleyen-aşama-13-paket-denemesi). Depo herkese açık: `github.com/fcalisan/algodit`. Göndermeden önce sorulur. Önceki aşamaların kararları ve adımları: Aşama 7 `git show bc11890:next_step.md`, Aşama 8 `git show ada37a1:next_step.md`, Aşama 10 `git show b5b0f49:next_step.md`, Aşama 11 `git show d02ae0b:next_step.md`, Aşama 12 `git show 876233a:next_step.md`, Aşama 13 `git show 7dc0486:next_step.md`.
+**Durum (30 Aralık 2026):** Aşama 1-15 paketli ve GitHub'da (`86b620c`, bağlantı düzeltmesi `d5d7e60`). 1-12'nin paketini Fatih denedi ve onayladı. 14'ün Chrome denemesinin beş adımı da çalıştı, [kalanlar](#aşama-14-kapanış) aşağıda. [13'ün paket denemesi bekliyor](#bekleyen-aşama-13-paket-denemesi). Depo herkese açık: `github.com/fcalisan/algodit`. Göndermeden önce sorulur. Önceki aşamaların kararları ve adımları: Aşama 7 `git show bc11890:next_step.md`, Aşama 8 `git show ada37a1:next_step.md`, Aşama 10 `git show b5b0f49:next_step.md`, Aşama 11 `git show d02ae0b:next_step.md`, Aşama 12 `git show 876233a:next_step.md`, Aşama 13 `git show 7dc0486:next_step.md`.
 
 ## Bekleyen: Aşama 13 paket denemesi
 
@@ -106,6 +106,38 @@ Her aşama çalışan bir programla ve paketle biter. Sıradaki aşamanın ayrı
 | Açılan pencereler büyüyüp küçülsün; sekme gibi ya da birden çok pencere | 12 |
 | Hızlı not; o anki programla ya da projeyle ilişkili | 16 |
 
+## Aşama 16: karar
+
+Fatih'in istediği: "Hızlı not; o anki programla ya da projeyle ilişkili". 30 Aralık'ta öneriyi seçti.
+
+| Seçenek | Artısı | Eksisi |
+|---|---|---|
+| **`⌃⌥F` büyür:** birden çok satır, program ve proje kendiliğinden, altta o programın eski notları. Fikirler'de durur, programa göre süzülür | Tek kısayol; arama, projeye bağlama ve işe çevirme hazır | Fikirler, sayfalar ve notlar aynı listede |
+| Ayrı **Notlar** sekmesi ve `⌃⌥N` | Fikirlerle karışmaz | İkinci kısayol; arama ve çevirme ayrıca yapılır |
+| Program başına tek defter | Bütün notlar tek yerde | Not uzar, tek satırı işe çevrilemez |
+
+## Aşama 16: kapanış
+
+Kod, testler ve README bitti; Fatih 30 Aralık'ta commit, gönderme ve paket için onay verdi. **Fatih'in paket denemesi bekleniyor.**
+
+**Fatih'in paket denemesi** (gerçek kısayol sürücüde çalışmaz, yalnızca pakette görülür)
+1. Editörde bir proje açıkken `⌃⌥F`: üstte `program · klasör` yazmalı. İki satır yazıp (`⇧Enter`) `Enter`'a bas: klavye editöre dönmeli.
+2. Editör olmayan bir programda aynısı: yalnızca programın adı yazmalı. İkinci kez basınca az önceki not altta durmalı.
+3. Algodit öndeyken: "Nota program adı yazılmayacak." demeli.
+4. Fikirler'de **Alındığı yer** sütunu ve sağ üstteki süzme listesi.
+
+**Plandan farklı ya da plana ek olanlar**
+- Sütunun adı `app_id` değil `bundle_id`: `app_id` öteki tablolarda `tracked_apps`'in numarasıdır.
+- `IdeaEdit::Add` değişmedi; not, sayfa ve görsel gibi `IdeaEdit::Keep` ile kaydedilir. `IdeaEdit::ForgetSource` fikir penceresindeki **✕** içindir.
+- Öndeki program pencere açılmadan sorulur (`platform/noted_app.rs`), sonra klavyeyi not penceresi alır.
+- Başlık en çok 1 saniyede okunur. O sürede `Enter`'a basılırsa pencere okumayı bekler, sonra kaydedip kapanır.
+- Düz yazıyı nota `model/note.rs` çevirir: kaçışı editörün kendi yazıcısı yapar, `*`, `<`, `_` yazıldığı gibi kalır.
+- Klasör ile proje adı büyük küçük harfe bakılmadan eşleşir. Aynı adlı iki proje varsa not hiçbirine bağlanmaz.
+- **Süzgeç kendiliğinden kalkmaz:** süzülen son not silinince liste boş kalır. İlk hâlinde liste bütün notlara dönüyor, **Sil**'e fazladan bir tık ilgisiz bir notu siliyordu.
+- Süzgeçten fareyle bir yer seçilince klavye listeye geçer. Yoksa ok tuşu süzgeci değiştiriyor, **Sil** başka yerin notunu siliyordu.
+- Sürücüde gerçek programa bakılmaz: `ALGODIT_FRONT="kimlik|ad|pencere başlığı"` verilir, başlık 0,8 saniye gecikir.
+- `0012`, 30 Aralık yedeğinin kopyasında programın kendisiyle denendi: 24 tablonun özeti aynı, yalnızca göç kaydı ve programın kendi yazdığı 1 yeni Aktivite satırı eklendi.
+
 ## Aşama 15: 4 karar
 
 Fatih'in istediği: eklentide "ilgili sayfayı kaydet"; görsele sağ tıklayıp "projeye, plana ya da işe ekle". Fatih dördünde de ilk seçeneği (öneriyi) seçti.
@@ -163,9 +195,10 @@ Fatih'in istediği: eklentide "ilgili sayfayı kaydet"; görsele sağ tıklayıp
 
 ### Aşama 15: bağlantı düzeltmesi (30 Aralık)
 
+- Commit (`d5d7e60`), gönderme ve paket 30 Aralık'ta bitti. Migration yok. Yedek: `yedek-2026-12-30-asama15-baglanti-oncesi.dump` ve `…-resimler`.
 - Kaydedilen sayfanın notunda adresin tamamı yazar. Yazıyı editörün kendisi üretir (`link_note`), bu yüzden `_`, `*` ve `[` adresi bozmaz. Aynı sayfa eskisi gibi `](adres)` ile bulunur; site adıyla kaydedilmiş eski notlar da tanınır ama yazıları değişmez.
 - Bağlantı bütün notlarda (iş, fikir, kasa) düz tıklamayla açılır; `⌘` ile de açılır. Yalnızca yazının üstü sayılır (`link_under`): `hit_test` en yakın harfe yuvarladığı için boş yere tıklamak da açardı. Sürükleyip seçmek, `⇧` ve sağ tık açmaz. Çift tık bir kez açar, çünkü ilk tık yeter.
-- Denendi: gerçek köprüyle kısa, uzun ve tekrar kaydedilen sayfa; tıklama, geçici bir programın sahte penceresinde. Fatih'e kalan: tarayıcının gerçekten açılması ve fare üstündeyken çıkan el işareti. Sürücüyle denense onun tarayıcısında sekme açılırdı.
+- Denendi: gerçek köprüyle kısa, uzun ve tekrar kaydedilen sayfa; tıklama, geçici bir programın sahte penceresinde. Tarayıcının gerçekten açıldığını Fatih pakette gördü.
 
 **Yapılmayacaklar:** sayfanın içeriğini ya da kopyasını saklamak, seçili yazıyı kaydetmek, video, Safari ve Firefox, tarayıcıdan yeni iş açmak.
 
@@ -234,8 +267,6 @@ Chrome for Testing 156'da, görünmez pencereyle, geçici profil ve yerel sitele
 
 Sorular o aşamaya gelince sorulur, şimdi yanıt gerekmez.
 
-**16. Hızlı notlar.** `⌃⌥F` penceresi örnek alınır. Editörde proje adı pencere başlığından okunabiliyor (`editor_title.rs`). README "seçmediğin programların adı hiçbir yere yazılmaz" diyor; not alınca öndeki programın adı saklanacağı için bu cümle değişir. Sorulacak: notlar Fikirler'in içinde mi dursun, ayrı sekmede mi?
-
 **17. İstatistikler.** İçeriği Fatih yazmadı, tablodaki liste Claude'un önerisi. Aşamaya gelince sorulur. Tarla ile aynı sekmede durması önerilir.
 
 **18. Odak sesleri.** Yağmur, gürültü ve lofi kodla üretilir: lisans gerekmez, program büyümez. Klasik için lisansı doğrulanan kayıt Open Goldberg Variations (Bach, CC0). Başka kayıt eklenirse her birinin lisansına ayrıca bakılır.
@@ -259,7 +290,7 @@ Sorular o aşamaya gelince sorulur, şimdi yanıt gerekmez.
 - **Gerçek veritabanı:** yeni migration varsa yedeğin kopyasında programın kendisiyle denenir, tablo özetleri karşılaştırılır, Fatih'e haber verilir. Program o sırada kendi Aktivite kaydını yazar: `activity_spans`'ta deneme saatinde başlayan yeni satır beklenir, eski satırlar aynı kalmalıdır.
 - **Deneme** yalnızca geçici veritabanı ve geçici `HOME` ile yapılır. Fatih'in gerçek pencere başlıkları ve adresleri ekrana ya da dosyaya yazdırılmaz.
 - Sürücüde `⌘C`, `⌘X`, `⌘V`, **Kopyala** düğmesi ve `foreground on` kullanılmaz: Fatih'in panosuna ve ekranına dokunur.
-- **Yayımlanan migration değiştirilmez** (0001-0011). Hepsi gerçek veridedir. `sqlx` sağlama toplamına bakar ve program açılmaz. Düzeltme yeni dosyayla yapılır.
+- **Yayımlanan migration değiştirilmez** (0001-0012). Hepsi gerçek veridedir. `sqlx` sağlama toplamına bakar ve program açılmaz. Düzeltme yeni dosyayla yapılır.
 - **Tarayıcı denemesi** Playwright'ın Chromium'uyla, görünmez, geçici `HOME` ve profille, `--use-mock-keychain` ile yapılır. Tarayıcının çalıştırdığı dosya `Desktop` altında olmaz, yoksa Fatih'in ekranına izin sorusu çıkar.
 - Commit, push, silme ve imza kimliği için önce sorulur. Commit mesajı Türkçe, Claude satırı yok.
 - Test yalnızca saf hesaplara yazılır. Ekran kodu ham renk kullanmaz (`theme::Roles`).

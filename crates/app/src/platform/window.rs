@@ -12,12 +12,12 @@ use gpui_kit::{
 
 use crate::{
     model::{Model, NewImage, Place},
-    platform::is_driven,
+    platform::{is_driven, noted_app::NotedApp},
     screens::{Capture, ImagePlace, ItemWindow, Shell, Unlock},
 };
 
 const SIZE: (f32, f32) = (900., 600.);
-const CAPTURE_SIZE: (f32, f32) = (520., 118.);
+const CAPTURE_SIZE: (f32, f32) = (560., 380.);
 const UNLOCK_SIZE: (f32, f32) = (520., 236.);
 const IMAGE_SIZE: (f32, f32) = (560., 400.);
 /// Yeni pencere öncekinin bu kadar sağında ve altında açılır.
@@ -223,11 +223,13 @@ pub fn put_items_away(cx: &mut App) {
     }
 }
 
-/// Hızlı yakalama penceresini açar.
+/// Hızlı not penceresini açar. Öndeki program şimdi sorulur: pencere açılınca
+/// klavyeyi o alır.
 pub fn open_capture_window(model: &Entity<Model>, cx: &mut App) {
+    let app = NotedApp::front();
     let model = model.clone();
     open_panel("Yeni fikir", CAPTURE_SIZE, cx, |window, cx| {
-        Capture::new(model, window, cx)
+        Capture::new(app, model, window, cx)
     });
 }
 

@@ -68,11 +68,17 @@ impl Model {
 
     /// Bağlantı yoksa `false` döner ve yeniden bağlanmayı dener; yazı kutuda kalmalıdır.
     pub fn add_idea(&mut self, title: String, cx: &mut Context<Self>) -> bool {
+        let is_ready = self.is_ready(cx);
+        if is_ready {
+            self.edit(Edit::Idea(IdeaEdit::Add(title)));
+        }
+        is_ready
+    }
+
+    /// Veritabanına yazılabilir mi? Bağlantı kopuksa yeniden bağlanmayı dener.
+    pub(super) fn is_ready(&mut self, cx: &mut Context<Self>) -> bool {
         match self.connection {
-            Connection::Ready => {
-                self.edit(Edit::Idea(IdeaEdit::Add(title)));
-                true
-            }
+            Connection::Ready => true,
             Connection::Connecting => false,
             Connection::Failed(_) => {
                 self.connect(cx);

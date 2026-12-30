@@ -229,7 +229,16 @@ Her gün başağın altında üç küçük görev durur. Koşulu dolan görev ke
 
 Aklına geleni **Fikirler** ekranına yazıp `Enter`'a basarsın, sonra detaylandırırsın. [Tarayıcıdan kaydettiğin sayfalar](#sayfa-ve-görsel-kaydetme) da buraya düşer. Fikre çift tıklayınca notu ve projeleri açılır; not, iş detayındaki editörün aynısıdır.
 
-**Başka bir programdayken** `⌃⌥F`'ye bas: farenin olduğu ekranda tek satırlık bir pencere açılır. Yazıp `Enter`'a basınca fikir kaydedilir, pencere kapanır ve klavye önceki programa döner; `Esc` vazgeçer. Algodit'in ana penceresi kapalıyken de çalışır, programın açık olması yeterlidir. Veritabanına ulaşılamıyorsa pencere kapanmaz, yazın durur.
+**Başka bir programdayken** `⌃⌥F`'ye bas: farenin olduğu ekranda küçük bir not penceresi açılır. Yazıp `Enter`'a basınca fikir kaydedilir, pencere kapanır ve klavye önceki programa döner; `Esc` vazgeçer. `⇧Enter` alt satıra geçer: ilk satır fikrin adı, gerisi notu olur. Algodit'in ana penceresi kapalıyken de çalışır, programın açık olması yeterlidir. Veritabanına ulaşılamıyorsa pencere kapanmaz, yazın durur.
+
+**Not, alındığı programla birlikte durur.** Kısayola bastığında önde olan programın adı pencerede yazar ve nota eklenir; istemezsen yanındaki **✕**'e bas. Altta orada aldığın son 5 not durur, tıklayınca açılır.
+
+- Editörde proje klasörünün adı da eklenir. Bunun için **Erişilebilirlik** izni gerekir; burada sorulmaz, [Aktivite](#aktivite) için verdiysen çalışır. Klasör biliniyorsa altta o klasörün notları görünür, hangi editörde aldığın fark etmez.
+- Klasörle aynı adlı bir projen varsa not ona bağlanır. İşe çevirince de o projenin Board'una gider.
+- Fikirler'de **Alındığı yer** sütunu çıkar, sağ üstteki listeden tek programın ya da klasörün notlarına bakarsın. Programı olan not yoksa ikisi de görünmez.
+- Satır başındaki `- `, `1. `, `[ ] `, `# ` ve `> ` notta biçim olur, tek başına duran adres bağlantı olur.
+- Algodit öndeyken program yazılmaz. Tarayıcıda yalnızca tarayıcının adı yazılır, sitesi okunmaz.
+- Program adını sonradan silmek için fikri aç, **Alındığı yer**'in yanındaki **✕**'e bas. Fikir silinince ya da işe çevrilince de silinir.
 
 **İşe çevir** fikri listeden kaldırır, notuyla birlikte iş yapar. Başlık hızlı ekleme satırı gibi okunur: `Rapor yaz 40dk` adlı fikir 40 dakikalık iş olur.
 
@@ -287,7 +296,7 @@ Parola ve kurtarma kodu:
 - 5 dakika tuşa ya da fareye dokunmazsan süre durur ve son dokunuşuna geri alınır. Video izlerken de böyledir. Bilgisayar uyurken süre işlemez.
 - Algodit açık olduğu sürece sayar, penceresi kapalıyken de.
 - Takibi durdurmak için programın **Süre** işaretini kaldır. Eski kayıtları durur.
-- Kayıtları silmek için listede programa tıkla, sonra **Kayıtları sil**'e bas. Programın bütün günlerdeki kayıtları silinir ve geri getirilemez. Süresi sayılmıyor ve kilitli değilse adı ve kilit sebepleri de silinir.
+- Kayıtları silmek için listede programa tıkla, sonra **Kayıtları sil**'e bas. Programın bütün günlerdeki kayıtları silinir ve geri getirilemez. Süresi sayılmıyor ve kilitli değilse adı ve kilit sebepleri de silinir. [Hızlı notlarda](#fikirler) yazan program adı silinmez.
 - Aktivite puan kazandırmaz; puan yalnızca odak süresinden gelir.
 
 **Editörlerde proje ve dil:** öndeki editörün pencere başlığından okunur, programa tıklayınca görünür. macOS bunun için **Erişilebilirlik** izni ister; ilk editörü seçince sorar. İzin vermezsen yalnızca süre sayılır.
@@ -306,7 +315,7 @@ Parola ve kurtarma kodu:
 - Kapalı tarayıcı için izin sorulamaz. Tarayıcıyı biraz kullan, sonra Aktivite sekmesinde çıkan **İzin ver**'e bas. Yeni paketten sonra izin düşerse de aynısını yap.
 - Geri almak için Sistem Ayarları → Gizlilik ve Güvenlik → Otomasyon'da Algodit'in altındaki tarayıcıyı kapat.
 
-**Ne kaydedilir:** seçtiğin programın adı, kimliği ve hangi saatler arasında önde olduğu; editörlerde bir de proje klasörünün ve dilin adı, Chrome ve Brave'de site adı. Odak turlarının hangi saatler arasında sürdüğü, kilitli siteler, kilitli programı ya da siteyi ne zaman, neden ve ne kadar açtığın da yazılır. Seçmediğin programların adı hiçbir yere yazılmaz. Yazdıkların ve ekran görüntüsü alınmaz, editör dışındaki programların pencere başlığı okunmaz. Bu kayıtlar veritabanında ve yedekte **şifresiz** durur.
+**Ne kaydedilir:** seçtiğin programın adı, kimliği ve hangi saatler arasında önde olduğu; editörlerde bir de proje klasörünün ve dilin adı, Chrome ve Brave'de site adı. Odak turlarının hangi saatler arasında sürdüğü, kilitli siteler, kilitli programı ya da siteyi ne zaman, neden ve ne kadar açtığın da yazılır. Seçmediğin programın adı yalnızca o öndeyken `⌃⌥F` ile not alırsan, o nota yazılır; editörse proje klasörü de okunur. Yazdıkların ve ekran görüntüsü alınmaz, editör dışındaki programların pencere başlığı okunmaz. Bu kayıtlar veritabanında ve yedekte **şifresiz** durur.
 
 ### Yedek
 
@@ -342,7 +351,7 @@ Klasik Mac, 1990'ların System 7'sine benzer: sekmeler menü çubuğudur, Board'
 | Tuş | Ne yapar |
 |---|---|
 | `⌘1` `⌘2` `⌘3` `⌘4` `⌘5` `⌘6` `⌘7` `⌘8` | Bugün, Board, Odak, Fikirler, Kasa, Aktivite, Tarla, Ayarlar |
-| `⌃⌥F` | Her programdayken hızlı fikir |
+| `⌃⌥F` | Her programdayken hızlı not |
 | `⌘O` | Ara |
 | `⌘N` | Yeni iş; Fikirler'de yeni fikir, Kasa'da yeni giriş |
 | `⌘I` | Seçili işin, fikrin ya da kasa kaydının detayı; not yazarken eğik yazı |
@@ -391,7 +400,7 @@ themes/        Tema dosyaları: ham renkler ve görevleri.
 Yeni tema için `themes/` altına bir JSON eklenir ve `crates/app/src/theme/mod.rs` içindeki `FILES` listesine yazılır; Ayarlar'da kendiliğinden görünür. Dosyadaki `style`, kenarların ve başlık çubuğunun biçimini seçer; bu çizimler `crates/app/src/components/` içindedir.
 
 ```bash
-cargo test --workspace          # sayaç, mola, puan, görev, gün, tekrar, tarla, karne, program ve site kilidi, kaydedilen sayfa, şifreleme, aktivite, editör başlığı, site adı, metin ayıklama, not biçimleri ve pencere yeri
+cargo test --workspace          # sayaç, mola, puan, görev, gün, tekrar, tarla, karne, program ve site kilidi, kaydedilen sayfa, hızlı not, şifreleme, aktivite, editör başlığı, site adı, metin ayıklama, not biçimleri ve pencere yeri
 cargo clippy --workspace
 ```
 
@@ -417,6 +426,7 @@ GPUI_KIT_DRIVER=stdin cargo run -p algodit --features driver < akis.txt
 - [x] **Program kilidi:** odakta seçilen programlar sebepsiz açılmaz
 - [x] **Site kilidi:** tarayıcı eklentisiyle, odakta seçilen siteler sebepsiz açılmaz
 - [x] **Sayfa ve görsel kaydetme:** tarayıcıdan fikre, işe ve projeye
+- [x] **Hızlı notlar:** öndeki programla ve projeyle ilişkili
 
 Temalar:
 
@@ -425,7 +435,6 @@ Temalar:
 
 Sırada:
 
-- [ ] **Hızlı notlar:** öndeki programla ve projeyle ilişkili
 - [ ] **İstatistikler:** haftalık ve aylık odak
 - [ ] **Odak sesleri:** yağmur, lofi, klasik
 - [ ] **Müzik bağlantıları:** YouTube ve SoundCloud

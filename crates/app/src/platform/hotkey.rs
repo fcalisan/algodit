@@ -1,4 +1,4 @@
-//! Her programdayken çalışan kısayol: `⌃⌥F` hızlı yakalama penceresini açar.
+//! Her programdayken çalışan kısayol: `⌃⌥F` hızlı not penceresini açar.
 
 use global_hotkey::{
     Error, GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState,

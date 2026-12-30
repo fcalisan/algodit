@@ -49,6 +49,7 @@ impl ItemWindow {
             .flex_col()
             .gap(cx.skin().gap())
             .children(self.title_and_note(cx))
+            .children(self.idea_source(&idea, cx))
             .child(self.idea_projects(&idea, cx))
             .child(self.idea_tasks(id, &tasks, cx));
         let buttons = self.idea_buttons(&idea, cx);
@@ -75,6 +76,29 @@ impl ItemWindow {
         let edit = IdeaEdit::SetTask { idea, task, linked };
         self.model
             .update(cx, |model, _| model.edit(Edit::Idea(edit)));
+    }
+
+    /// Hızlı notun alındığı program ve proje klasörü.
+    fn idea_source(&self, idea: &IdeaRow, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let source = idea.source()?;
+        let (id, model) = (idea.id, self.model.clone());
+        let row = div()
+            .flex_none()
+            .flex()
+            .items_center()
+            .gap(px(6.))
+            .child("Alındığı yer:")
+            .child(div().min_w_0().child(chip(source.label(), None, cx)))
+            .child(small_close(
+                "fikir-yeri-sil",
+                "Program adını sil",
+                cx,
+                move |_, cx| {
+                    let edit = Edit::Idea(IdeaEdit::ForgetSource(id));
+                    model.update(cx, |model, _| model.edit(edit));
+                },
+            ));
+        Some(row.into_any_element())
     }
 
     /// Fikrin bağlı olduğu projeler; birden çok seçilebilir.

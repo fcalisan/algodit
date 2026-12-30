@@ -170,6 +170,11 @@ impl Activity {
         self.report.as_ref()
     }
 
+    /// Editör başlıklarından öğrenilen projeler.
+    pub(super) fn projects(&self) -> impl Iterator<Item = &String> {
+        self.projects.iter()
+    }
+
     /// Süren aralığı sıradaki bakışta yazdırır.
     pub(super) fn save_soon(&mut self) {
         self.looks = LOOKS_PER_SAVE;

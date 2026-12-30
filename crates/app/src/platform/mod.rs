@@ -8,6 +8,7 @@ pub mod extension;
 pub mod front_app;
 pub mod hotkey;
 pub mod locker;
+pub mod noted_app;
 pub mod notify;
 pub mod tray;
 pub mod window;

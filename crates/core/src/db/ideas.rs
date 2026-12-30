@@ -3,7 +3,7 @@
 use sqlx::{FromRow, PgPool};
 
 use super::{Error, repeats, run, secs};
-use crate::task::Draft;
+use crate::{note::Source, task::Draft};
 
 /// Fikirler listesindeki bir satır.
 #[derive(Clone, Debug, FromRow)]
@@ -13,6 +13,10 @@ pub struct IdeaRow {
     pub has_notes: bool,
     /// Bağlı projeler.
     pub project_ids: Vec<i64>,
+    /// Hızlı notun alındığı program ve proje klasörü.
+    pub bundle_id: Option<String>,
+    pub app_name: Option<String>,
+    pub folder: Option<String>,
 }
 
 impl IdeaRow {
@@ -23,6 +27,14 @@ impl IdeaRow {
             [project] => Some(project),
             _ => None,
         }
+    }
+
+    pub fn source(&self) -> Option<Source> {
+        Some(Source {
+            bundle_id: self.bundle_id.clone()?,
+            app: self.app_name.clone()?,
+            folder: self.folder.clone(),
+        })
     }
 }
 
@@ -53,14 +65,17 @@ pub struct LinkedIdea {
 #[derive(Clone, Debug)]
 pub enum IdeaEdit {
     Add(String),
-    /// Tarayıcıdan gelen sayfa ya da görsel. `once` herhangi bir fikrin notunda
+    /// Hızlı not, tarayıcıdan gelen sayfa ya da görsel. `once` herhangi bir fikrin notunda
     /// geçiyorsa yenisi eklenmez.
     Keep {
         title: String,
         body: String,
         project: Option<i64>,
         once: Option<String>,
+        source: Option<Source>,
     },
+    /// Notun alındığı yeri siler.
+    ForgetSource(i64),
     SetTitle {
         idea: i64,
         title: String,
@@ -98,7 +113,8 @@ pub async fn all(pool: &PgPool) -> Result<Vec<IdeaRow>, Error> {
     sqlx::query_as(
         "SELECT i.id, i.title, i.body_md <> '' AS has_notes,
                 ARRAY(SELECT project_id FROM idea_links
-                      WHERE idea_id = i.id AND project_id IS NOT NULL) AS project_ids
+                      WHERE idea_id = i.id AND project_id IS NOT NULL) AS project_ids,
+                i.bundle_id, i.app_name, i.folder
          FROM ideas i
          ORDER BY i.created_at DESC, i.id DESC",
     )
@@ -145,11 +161,12 @@ impl IdeaEdit {
                 body,
                 project,
                 once,
+                source,
             } => run!(
                 pool,
                 "WITH idea AS (
-                     INSERT INTO ideas (title, body_md)
-                     SELECT $1, $2
+                     INSERT INTO ideas (title, body_md, bundle_id, app_name, folder)
+                     SELECT $1, $2, $5, $6, $7
                      WHERE $4::text IS NULL
                         OR NOT EXISTS (SELECT 1 FROM ideas WHERE strpos(body_md, $4) > 0)
                      RETURNING id
@@ -159,7 +176,15 @@ impl IdeaEdit {
                 title,
                 body,
                 project,
-                once
+                once,
+                source.as_ref().map(|source| &source.bundle_id),
+                source.as_ref().map(|source| &source.app),
+                source.as_ref().and_then(|source| source.folder.as_ref())
+            ),
+            Self::ForgetSource(id) => run!(
+                pool,
+                "UPDATE ideas SET bundle_id = NULL, app_name = NULL, folder = NULL WHERE id = $1",
+                id
             ),
             Self::SetTitle { idea, title } => {
                 run!(

@@ -5,12 +5,12 @@ use gpui_kit::{
     ParentElement, Pixels, RenderOnce, Rgba, Role, SharedString, StatefulInteractiveElement as _,
     Styled as _, TestSupportExt as _, Toggled, Window,
     component::{
-        input::{Input, InputState},
+        input::{Input, InputState, Textarea, TextareaState},
         slider::{Slider, SliderState},
     },
     div,
     prelude::FluentBuilder as _,
-    px,
+    px, relative,
 };
 
 use crate::{
@@ -208,6 +208,27 @@ pub fn text_field(
                 .appearance(false)
                 .aria_label(label)
                 .text_size(px(skin.font.size)),
+        )
+}
+
+/// Çok satırlı, çökük yazı kutusu. Boyunu dışarıdan alır.
+pub fn text_area(
+    state: &Entity<TextareaState>,
+    label: impl Into<SharedString>,
+    cx: &App,
+) -> gpui_kit::Div {
+    let skin = cx.skin();
+    div()
+        .p(px(4.))
+        .bg(skin.roles.field)
+        .text_color(skin.roles.ink)
+        .sunken(&skin.roles)
+        .child(
+            Textarea::new(state)
+                .appearance(false)
+                .aria_label(label)
+                .text_size(px(skin.font.size))
+                .h(relative(1.)),
         )
 }
 

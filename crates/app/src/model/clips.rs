@@ -97,6 +97,7 @@ impl Model {
             body: link_note(&address),
             project: None,
             once: Some(link_target(&address)),
+            source: None,
         }));
         self.tell_when_written(browser, cx);
     }
@@ -269,6 +270,7 @@ impl Model {
                 body: text.clone(),
                 project,
                 once: None,
+                source: None,
             })
         };
         self.edit(match image.place {

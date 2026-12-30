@@ -9,6 +9,7 @@ mod board;
 mod clips;
 mod guard;
 mod lock;
+mod note;
 mod records;
 mod sites;
 mod vault;

@@ -1,9 +1,12 @@
 //! Fikirler: hızlı ekleme ve liste. Fikrin penceresi `item`'dedir.
 
-use algodit_core::db::{
-    board::Edit,
-    ideas::{IdeaEdit, IdeaRow},
-    projects::ProjectRow,
+use algodit_core::{
+    db::{
+        board::Edit,
+        ideas::{IdeaEdit, IdeaRow},
+        projects::ProjectRow,
+    },
+    note::{self, Origin, Source},
 };
 use gpui_kit::{
     AnyElement, App, ClickEvent, Context, Entity, FocusHandle, InteractiveElement as _,
@@ -16,6 +19,7 @@ use crate::{
     components::{
         bevel::Bevel as _,
         controls::{button, list_heading, text_field},
+        dropdown::dropdown,
     },
     screens::{
         Shell,
@@ -25,7 +29,8 @@ use crate::{
     theme::ActiveSkin as _,
 };
 
-const PROJECT_WIDTH: f32 = 220.;
+const PROJECT_WIDTH: f32 = 200.;
+const SOURCE_WIDTH: f32 = 200.;
 
 pub(super) struct IdeasState {
     pub(super) add: Entity<InputState>,
@@ -33,6 +38,9 @@ pub(super) struct IdeasState {
     pub(super) focus: FocusHandle,
     scroll: ScrollHandle,
     newest: Option<i64>,
+    /// Yalnızca buranın notları görünür; boşsa hepsi. Adı da durur, çünkü son
+    /// notu silinince süzgeç kalkmaz: seçim ilgisiz bir nota geçerdi.
+    origin: Option<(Origin, String)>,
 }
 
 impl IdeasState {
@@ -43,19 +51,35 @@ impl IdeasState {
             focus,
             scroll: ScrollHandle::new(),
             newest: None,
+            origin: None,
         }
     }
 
-    /// Yeni fikri seçer; silinen ya da işe çevrilen fikri unutur.
+    /// Yeni fikri seçer; silinen ya da işe çevrilen fikri unutur. Seçim hep
+    /// görünen fikirlerdendir, düğmeler gizli olana dokunmaz.
     pub(super) fn sync(&mut self, ideas: &[IdeaRow]) {
-        let known = |id| ideas.iter().any(|idea| idea.id == id);
-        let newest = ideas.iter().map(|idea| idea.id).max();
+        let shown: Vec<_> = self.shown(ideas).map(|idea| idea.id).collect();
+        let newest = shown.iter().copied().max();
         let added = newest > self.newest;
         self.newest = newest;
-        if added || !self.selected.is_some_and(known) {
-            self.selected = ideas.first().map(|idea| idea.id);
+        if added || !self.selected.is_some_and(|id| shown.contains(&id)) {
+            self.selected = shown.first().copied();
             self.scroll.scroll_to_item(0);
         }
+    }
+
+    /// Süzülünce kalan fikirler.
+    fn shown<'a>(&self, ideas: &'a [IdeaRow]) -> impl Iterator<Item = &'a IdeaRow> + use<'a> {
+        let origin = self.origin.clone();
+        ideas
+            .iter()
+            .filter(move |idea| origin.as_ref().is_none_or(|(origin, _)| origin.holds(idea)))
+    }
+
+    fn show_only(&mut self, origin: Option<(Origin, String)>, ideas: &[IdeaRow]) {
+        self.origin = origin;
+        self.selected = None;
+        self.sync(ideas);
     }
 }
 
@@ -74,7 +98,12 @@ impl Shell {
 
     pub(super) fn ideas_status(&self, cx: &App) -> Vec<SharedString> {
         let data = &self.model.read(cx).data;
-        let mut cells = vec![format!("{} fikir", data.ideas.len()).into()];
+        let all = data.ideas.len();
+        let count = match self.ideas.origin {
+            Some(_) => format!("{}/{all} fikir", self.ideas.shown(&data.ideas).count()),
+            None => format!("{all} fikir"),
+        };
+        let mut cells = vec![count.into()];
         let selected = self
             .ideas
             .selected
@@ -89,6 +118,8 @@ impl Shell {
             return;
         }
         if self.model.update(cx, |model, cx| model.add_idea(title, cx)) {
+            // Burada yazılan fikrin programı yoktur, süzülürken görünmezdi.
+            self.ideas.origin = None;
             self.ideas
                 .add
                 .update(cx, |input, cx| input.set_value("", window, cx));
@@ -134,14 +165,75 @@ impl Shell {
                 button("fikir-ekle", "Ekle")
                     .on_click(cx.listener(|this, _, window, cx| this.add_idea(window, cx))),
             )
+            .children(self.origin_list(cx))
+    }
+
+    /// Notun alındığı yere göre süzme. Yeri olan not yoksa görünmez.
+    fn origin_list(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let mut origins = note::origins(&self.model.read(cx).data.ideas);
+        let mut picked = 0;
+        if let Some(current) = &self.ideas.origin {
+            let index = origins.iter().position(|(origin, _)| *origin == current.0);
+            picked = 1 + index.unwrap_or(origins.len());
+            if index.is_none() {
+                origins.push(current.clone());
+            }
+        }
+        if origins.is_empty() {
+            return None;
+        }
+        let names: Vec<_> = origins.iter().map(|(_, name)| name.clone()).collect();
+        let shell = cx.weak_entity();
+        let list = dropdown(
+            "fikir-yeri",
+            "Alındığı yer",
+            move |index, window, cx| {
+                let origin = index.checked_sub(1).map(|index| origins[index].clone());
+                shell
+                    .update(cx, |shell, cx| {
+                        shell
+                            .ideas
+                            .show_only(origin, &shell.model.read(cx).data.ideas);
+                        // Fareyle seçince ok tuşları listede gezsin; yoksa süzgeci
+                        // değiştirir, Sil görmediğin nota giderdi.
+                        if !window.last_input_was_keyboard() {
+                            window.focus(&shell.ideas.focus, cx);
+                        }
+                        cx.notify();
+                    })
+                    .ok();
+            },
+        )
+        .item("Bütün programlar")
+        .items(names)
+        .selected(Some(picked));
+        Some(
+            div()
+                .flex_none()
+                .w(px(SOURCE_WIDTH))
+                .child(list)
+                .into_any_element(),
+        )
     }
 
     fn idea_list(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let roles = cx.skin().roles;
         let skin = cx.skin().clone();
         let heading = |label| list_heading(label, &skin);
-        let ideas = self.model.read(cx).data.ideas.clone();
-        let rows: Vec<_> = ideas.iter().map(|idea| self.idea_row(idea, cx)).collect();
+        let ideas = &self.model.read(cx).data.ideas;
+        let has_sources = ideas.iter().any(|idea| idea.bundle_id.is_some());
+        let shown: Vec<_> = self.ideas.shown(ideas).cloned().collect();
+        let rows = shown
+            .iter()
+            .map(|idea| self.idea_row(idea, has_sources, cx));
+        let rows: Vec<_> = rows.collect();
+        let empty = match self.ideas.origin {
+            Some(_) => "Burada alınan not kalmadı. Hepsini görmek için Bütün programlar'ı seç.",
+            None => {
+                "Henüz fikir yok. Aklına geleni yukarıya yazıp Enter'a bas, \
+                 sonra detaylandırırsın."
+            }
+        };
         div()
             .flex_1()
             .min_h_0()
@@ -155,6 +247,9 @@ impl Shell {
                     .flex_none()
                     .flex()
                     .child(heading("Fikir").flex_1())
+                    .when(has_sources, |this| {
+                        this.child(heading("Alındığı yer").w(px(SOURCE_WIDTH)))
+                    })
                     .child(heading("Proje").w(px(PROJECT_WIDTH))),
             )
             .child(
@@ -170,21 +265,26 @@ impl Shell {
                     .tab_index(0)
                     .on_key_down(cx.listener(Self::on_idea_key))
                     .when(rows.is_empty(), |this| {
-                        this.child(div().p(px(24.)).text_color(roles.ink_muted).child(
-                            "Henüz fikir yok. Aklına geleni yukarıya yazıp Enter'a bas, \
-                             sonra detaylandırırsın.",
-                        ))
+                        this.child(div().p(px(24.)).text_color(roles.ink_muted).child(empty))
                     })
                     .children(rows),
             )
     }
 
-    fn idea_row(&self, idea: &IdeaRow, cx: &mut Context<Self>) -> AnyElement {
+    fn idea_row(&self, idea: &IdeaRow, has_sources: bool, cx: &mut Context<Self>) -> AnyElement {
         let skin = cx.skin();
         let roles = skin.roles;
         let id = idea.id;
         let selected = self.ideas.selected == Some(id);
         let projects = project_names(idea, &self.model.read(cx).data.projects);
+        let cell = |width: f32, text: String| {
+            div()
+                .flex_none()
+                .w(px(width))
+                .px(px(10.))
+                .truncate()
+                .child(text)
+        };
         div()
             .id(("fikir", id as u64))
             .role(Role::ListBoxOption)
@@ -204,14 +304,11 @@ impl Shell {
                     .truncate()
                     .child(idea.title.clone()),
             )
-            .child(
-                div()
-                    .flex_none()
-                    .w(px(PROJECT_WIDTH))
-                    .px(px(10.))
-                    .truncate()
-                    .child(projects),
-            )
+            .when(has_sources, |this| {
+                let source = idea.source().as_ref().map(Source::label);
+                this.child(cell(SOURCE_WIDTH, source.unwrap_or_default()))
+            })
+            .child(cell(PROJECT_WIDTH, projects))
             .on_click(cx.listener(move |this, event: &ClickEvent, window, cx| {
                 this.ideas.selected = Some(id);
                 window.focus(&this.ideas.focus, cx);
@@ -226,7 +323,7 @@ impl Shell {
 
     /// Ok tuşları seçimi taşır, Enter fikri açar.
     fn on_idea_key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
-        let ideas = &self.model.read(cx).data.ideas;
+        let ideas: Vec<_> = self.ideas.shown(&self.model.read(cx).data.ideas).collect();
         let Some(current) = ideas
             .iter()
             .position(|idea| Some(idea.id) == self.ideas.selected)
@@ -243,8 +340,8 @@ impl Shell {
             }
             _ => return,
         };
-        if let Some(idea) = ideas.get(next) {
-            self.ideas.selected = Some(idea.id);
+        if let Some(id) = ideas.get(next).map(|idea| idea.id) {
+            self.ideas.selected = Some(id);
             self.ideas.scroll.scroll_to_item(next);
         }
         cx.stop_propagation();
