@@ -61,6 +61,12 @@ pub fn month_name(day: Date) -> &'static str {
     MONTHS[day.month() as usize - 1]
 }
 
+/// `Çar`
+pub fn short_weekday(day: Date) -> &'static str {
+    const SHORT: [&str; 7] = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+    SHORT[day.weekday().to_monday_zero_offset() as usize]
+}
+
 /// `Yarın, 30 Aralık Çarşamba`. Yıl yalnızca bu yıl değilse yazılır.
 pub fn format_place(place: Place, today: Date) -> String {
     let day = match place {

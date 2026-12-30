@@ -13,6 +13,7 @@ pub mod recorder;
 pub mod repeats;
 pub mod search;
 pub mod settings;
+pub mod stats;
 pub mod tasks;
 pub mod vault;
 

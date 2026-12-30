@@ -300,7 +300,7 @@ pub fn tool_button(
 }
 
 /// Düğmenin adı ve kısayolu.
-struct Hint(SharedString);
+pub struct Hint(pub SharedString);
 
 impl Render for Hint {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {

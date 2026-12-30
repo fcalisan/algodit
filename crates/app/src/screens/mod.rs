@@ -19,6 +19,7 @@ mod search;
 mod settings;
 mod sites;
 mod sound;
+mod stats;
 mod today;
 mod unlock;
 mod vault;
@@ -492,6 +493,7 @@ impl Shell {
             Screen::Ideas => self.ideas_status(cx),
             Screen::Vault => self.vault_status(cx),
             Screen::Activity => self.activity_status(cx),
+            Screen::Farm if self.farm.is_stats => self.stats_status(cx),
             Screen::Farm => self.farm_status(cx),
             _ => self.today_status(cx),
         };
@@ -513,6 +515,7 @@ impl Render for Shell {
             Screen::Ideas => self.ideas_screen(cx).into_any_element(),
             Screen::Vault => self.vault_screen(cx),
             Screen::Activity => self.activity_screen(cx).into_any_element(),
+            Screen::Farm if self.farm.is_stats => self.stats_screen(cx),
             Screen::Farm => self.farm_screen(cx).into_any_element(),
             Screen::Settings => self.settings_screen(cx).into_any_element(),
         };

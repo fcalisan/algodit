@@ -4,7 +4,7 @@
 
 İşlerini süreyle yöneten, puanla motive eden kişisel masaüstü programı. Rust, [GPUI](https://www.gpui.rs) ve PostgreSQL ile yazıldı. Tek kullanıcı içindir; veriler bilgisayarından çıkmaz. İnternete yalnızca eklediğin [müzik bağlantısı](#müzik-bağlantıları) bağlanır.
 
-> **English:** Algodit is a personal, single-user desktop app for macOS. You add tasks with a time estimate, organise them in projects as a kanban board or a list, open several tasks and ideas side by side in their own windows, work in focus rounds, take breaks and earn one point per focused minute. Ideas can be captured from any app with a shortcut and turned into tasks later. An encrypted vault keeps passwords, contacts and private notes behind a master password, and one click backs up the database and the images. It can also track how long you spend in the apps you choose, with project and language for code editors and the site name for Chrome and Brave; nothing leaves your computer. A browser extension keeps chosen sites closed while you focus, and saves pages and images into your ideas and tasks. Built-in focus sounds, most of them generated on your computer, play only while the timer runs; YouTube, YouTube Music and SoundCloud links you add play in a small player window, the only part that goes online. It comes with three themes: Windows 95, classic Mac and phosphor terminal. It is built with Rust, GPUI and PostgreSQL. The interface is in Turkish.
+> **English:** Algodit is a personal, single-user desktop app for macOS. You add tasks with a time estimate, organise them in projects as a kanban board or a list, open several tasks and ideas side by side in their own windows, work in focus rounds, take breaks and earn one point per focused minute. Ideas can be captured from any app with a shortcut and turned into tasks later. An encrypted vault keeps passwords, contacts and private notes behind a master password, and one click backs up the database and the images. It can also track how long you spend in the apps you choose, with project and language for code editors and the site name for Chrome and Brave; nothing leaves your computer. A browser extension keeps chosen sites closed while you focus, and saves pages and images into your ideas and tasks. Built-in focus sounds, most of them generated on your computer, play only while the timer runs; YouTube, YouTube Music and SoundCloud links you add play in a small player window, the only part that goes online. A statistics view shows weekly and monthly focus, time per project and how your estimates held up. It comes with three themes: Windows 95, classic Mac and phosphor terminal. It is built with Rust, GPUI and PostgreSQL. The interface is in Turkish.
 
 | Bugün | Odak |
 |---|---|
@@ -205,6 +205,19 @@ Her gün başağın altında üç küçük görev durur. Koşulu dolan görev ke
 - Puansız gün boş topraktır. Yalnızca bugünün başağı baştan görünür.
 - Gece yarısını aşan tur, başladığı günün başağını doldurur.
 - O gün hangi işleri bitirdiğin **Bugün › Tümü**'ndedir.
+
+### İstatistik
+
+**Tarla** sekmesindeki **İstatistik** düğmesi bir haftanın ya da ayın odağını gösterir. **Hafta** ve **Ay** arasında geçilir; **Önceki**, **Sonraki** ya da `←` `→` başka haftaya ve aya gider.
+
+![İstatistik: günlerin odağı, projeler ve tahminler](assets/screenshots/istatistik.png)
+
+- **Günler:** her çubuk o günün odak süresidir, Tarla'daki süreyle aynıdır. Ayda sürenin yazması için çubuğun üstüne gel.
+- **Fark:** süren hafta, geçen haftanın yalnızca aynı günleriyle karşılaştırılır; bitmiş hafta öncekinin tamamıyla. Aylar da böyledir. Kayıt önceki haftanın ya da ayın ortasında başladıysa fark yazmaz.
+- **Projeler:** odağın projelere dağılımı. Projesi olmayan ve sonradan silinen işler ayrı satırdadır, böylece satırların toplamı haftanın odağını verir.
+- **Tahminler:** o günlerde biten işlerde yazdığın süre ile odakta geçen süre. Tur sonunda eklediğin süre tahmine katılmaz. Süreyi iş detayından değiştirirsen yeni yazdığın tahmin sayılır.
+- Süresi yazılmamış işler tahminlerde görünmez. Bir dakika bile odaklanmadan bitenlerin yalnızca sayısı yazar.
+- Süren tur, bitince eklenir.
 
 ### Projeler ve board
 
@@ -428,7 +441,7 @@ themes/        Tema dosyaları: ham renkler ve görevleri.
 Yeni tema için `themes/` altına bir JSON eklenir ve `crates/app/src/theme/mod.rs` içindeki `FILES` listesine yazılır; Ayarlar'da kendiliğinden görünür. Dosyadaki `style`, kenarların ve başlık çubuğunun biçimini seçer; bu çizimler `crates/app/src/components/` içindedir.
 
 ```bash
-cargo test --workspace          # sayaç, mola, puan, görev, gün, tekrar, tarla, karne, program ve site kilidi, odak sesleri, müzik bağlantısı, kaydedilen sayfa, hızlı not, şifreleme, aktivite, editör başlığı, site adı, metin ayıklama, not biçimleri ve pencere yeri
+cargo test --workspace          # sayaç, mola, puan, görev, gün, tekrar, tarla, karne, program ve site kilidi, odak sesleri, müzik bağlantısı, istatistik, kaydedilen sayfa, hızlı not, şifreleme, aktivite, editör başlığı, site adı, metin ayıklama, not biçimleri ve pencere yeri
 cargo clippy --workspace
 ```
 
@@ -457,15 +470,12 @@ GPUI_KIT_DRIVER=stdin cargo run -p algodit --features driver < akis.txt
 - [x] **Hızlı notlar:** öndeki programla ve projeyle ilişkili
 - [x] **Odak sesleri:** yağmur, lofi, klasik, kilise havası; yalnızca süre işlerken çalar
 - [x] **Müzik bağlantıları:** YouTube, YouTube Music ve SoundCloud, kendi penceresinde
+- [x] **İstatistikler:** haftalık ve aylık odak, projeler, tahminler
 
 Temalar:
 
 - [x] **Klasik Mac:** Chicago yazısı, menü çubuğu, çizgili başlık, beyaz ve leylak
 - [x] **Fosfor terminal:** koyu zemin, altın ve zümrüt, eş aralıklı yazı
-
-Sırada:
-
-- [ ] **İstatistikler:** haftalık ve aylık odak
 
 ## Lisans
 

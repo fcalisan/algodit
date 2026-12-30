@@ -3,6 +3,7 @@
 use algodit_core::{
     day::{Place, format_place, month_name},
     farm::Farm,
+    stats::Unit,
 };
 use gpui_kit::{
     AnyElement, App, Context, FocusHandle, InteractiveElement as _, IntoElement, KeyDownEvent,
@@ -29,6 +30,11 @@ pub(super) struct FarmState {
     /// Seçili gün. Boşsa bugündür, gece yarısı onunla birlikte ilerler.
     selected: Option<Date>,
     scroll: UniformListScrollHandle,
+    /// Başaklar yerine istatistik gösteriliyor.
+    pub(super) is_stats: bool,
+    pub(super) unit: Unit,
+    /// İstatistiği gösterilen haftanın ya da ayın bir günü. Boşsa bugündür.
+    pub(super) stats_day: Option<Date>,
     pub(super) focus: FocusHandle,
 }
 
@@ -37,6 +43,9 @@ impl FarmState {
         Self {
             selected: None,
             scroll: UniformListScrollHandle::new(),
+            is_stats: false,
+            unit: Unit::default(),
+            stats_day: None,
             focus,
         }
     }
@@ -44,6 +53,7 @@ impl FarmState {
     /// Sekme her açılışta bugünü gösterir.
     pub(super) fn reset(&mut self) {
         self.selected = None;
+        self.stats_day = None;
         self.scroll.scroll_to_item(0, ScrollStrategy::Top);
     }
 }
@@ -56,6 +66,7 @@ impl Shell {
             .flex()
             .flex_col()
             .gap(cx.skin().gap())
+            .child(div().flex_none().flex().child(self.farm_switch(cx)))
             .child(self.month_list(cx))
             .child(self.day_summary(cx))
     }

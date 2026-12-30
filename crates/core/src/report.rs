@@ -114,7 +114,7 @@ fn add(apps: &mut Vec<AppTime>, visit: Visit, spent: Duration) {
 
 /// Süreleri tam dakikaya çevirir. Hepsi aşağı yuvarlansaydı toplam eksik
 /// kalırdı; açık, kesilen parçası en büyük olanlara birer dakika verilerek kapanır.
-fn round_together(whole: Duration, mut times: Vec<&mut Duration>) {
+pub(crate) fn round_together(whole: Duration, mut times: Vec<&mut Duration>) {
     let minutes = |time: &Duration| time.as_secs() / 60;
     let floor: u64 = times.iter().map(|time| minutes(time)).sum();
     let missing = minutes(&whole).saturating_sub(floor) as usize;

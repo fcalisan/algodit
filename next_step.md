@@ -1,8 +1,12 @@
-# Sıradaki adım: Aşama 19 (Müzik bağlantıları)
+# Sıradaki adım: Aşama 17 ve 19'un paket denemesi
 
-**Buradan başla:** Aşama 18 bitti: 30 Aralık'ta paketlendi, Fatih dinledi, [geç gelen ses](#aşama-18-geç-gelen-ses) düzeltildi, yeni paketi onayladı ("gayet güzel") ve GitHub'a gönderildi (`a1f6b39`). **Sıra 19'da:** Fatih 30 Aralık'ta 19'u 17'nin önüne aldı, çünkü istatistik için veri hâlâ 2 gün, 8 tur ve 19 dakikaydı. 17 veri birikince gelir; içeriği [Fatih'e sorulur](#sonraki-aşamalar-bilinenler-ve-sorulacaklar). Aşama 16'yı Fatih 30 Aralık'ta pakette denedi ve onayladı. **Aşama 18, 17'nin önüne alındı:** aynı gün 8 tur (19 dakika), 4 biten iş, 1 proje ve 0 kategori vardı, istatistik boş görünürdü. Fatih önce sesleri seçti; 17, 18'den sonra gelir. [Planı](#aşama-18-plan) aşağıda.
+**Buradan başla:** Aşama 19 commit edildi (`94a52f5`) ve paketlendi ama GitHub'a **gönderilmedi**: [paket denemesini](#aşama-19-plan) Fatih sonraya bıraktı. Fatih aynı gün 17'ye geçti ve içeriğini seçti; [planı ve durumu](#aşama-17-plan) aşağıda. 17, 19'un üstünde durur: 17'yi göndermek 19'u da gönderir. Eldeki paket ikisini birden içerir. 17'den sonra tabloda yeni aşama yok.
 
 **Durum (30 Aralık 2026):** Aşama 1-16 ve 18 paketli ve GitHub'da (`a1f6b39`). 1-12'nin paketini Fatih denedi ve onayladı. 14'ün Chrome denemesinin beş adımı da çalıştı, [kalanlar](#aşama-14-kapanış) aşağıda. [13'ün paket denemesi bekliyor](#bekleyen-aşama-13-paket-denemesi). Depo herkese açık: `github.com/fcalisan/algodit`. Göndermeden önce sorulur. Önceki aşamaların kararları ve adımları: Aşama 7 `git show bc11890:next_step.md`, Aşama 8 `git show ada37a1:next_step.md`, Aşama 10 `git show b5b0f49:next_step.md`, Aşama 11 `git show d02ae0b:next_step.md`, Aşama 12 `git show 876233a:next_step.md`, Aşama 13 `git show 7dc0486:next_step.md`.
+
+## Bekleyen: Aşama 19 paket denemesi
+
+Fatih 30 Aralık'ta "sonra deneyeceğiz" dedi. Adımlar [Aşama 19: plan](#aşama-19-plan) içinde, "Paket denemesi (Fatih)" başlığında. En olası sorun YouTube Music albümüdür, hiç denenemedi.
 
 ## Bekleyen: Aşama 13 paket denemesi
 
@@ -105,6 +109,24 @@ Her aşama çalışan bir programla ve paketle biter. Sıradaki aşamanın ayrı
 | İstatistikler | 17 |
 | Açılan pencereler büyüyüp küçülsün; sekme gibi ya da birden çok pencere | 12 |
 | Hızlı not; o anki programla ya da projeyle ilişkili | 16 |
+
+## Aşama 17: plan
+
+**Fatih'in kararı (30 Aralık):** "Odak ve tahmin". Ayrı sekme yok, **Tarla** sekmesinde `Tarla | İstatistik` düğmesi.
+
+**Durum (30 Aralık):** yazıldı, commit edildi ve paketlendi; README ve görüntüleri güncellendi. Migration yok. Yedek: `yedek-2026-12-30-asama17-oncesi.dump` ve `…-resimler`. Testler (10+104+29), clippy ve fmt temiz. Sürücüde 45 günlük deneme kaydıyla üç temada bakıldı; hafta, ay, fark ve tahmin toplamları SQL ile ayrıca hesaplandı, aynı çıktı.
+
+**Kurallar**
+- Kayıtlar Tarla ile birlikte bir kez okunur (`db/stats.rs`); hafta ve ay `core/stats.rs` içinde hesaplanır, geçişte sorgu yoktur.
+- Gün ve süre Tarla ile aynı kurala uyar: biten turlar, başladıkları günde. Dakikalar önce günde yuvarlanır, bu yüzden günlerin, projelerin ve toplamın dakikaları birbirini tutar.
+- Süren aralık öncekinin aynı günleriyle karşılaştırılır. Kayıt önceki aralığın ilk gününden sonra başladıysa fark yazmaz. Fatih'te ilk fark 4 Ocak haftasında görünür.
+- Tahmin `first_estimate_secs`'tir: ek süre katılmaz, elle değiştirilen süre onun yerine geçer.
+- Günlük hedef çubuklarda gösterilmez: hedef puandır, bir dakikanın puanı ayardan değişir.
+
+**Paket denemesi (Fatih)**
+1. **Tarla › İstatistik**: bu haftanın çubukları ve biten işlerin görünmeli.
+2. **Ay**'a bas, bir çubuğun üstüne gel: gün ve süre yazmalı.
+3. `←`: önceki aya ya da haftaya gitmeli; kaydın başladığı yerde durmalı.
 
 ## Aşama 19: plan
 
@@ -420,7 +442,7 @@ Chrome for Testing 156'da, görünmez pencereyle, geçici profil ve yerel sitele
 
 Sorular o aşamaya gelince sorulur, şimdi yanıt gerekmez.
 
-**17. İstatistikler.** İçeriği Fatih yazmadı, tablodaki liste Claude'un önerisi. Aşamaya gelince sorulur. Tarla ile aynı sekmede durması önerilir.
+**17. İstatistikler.** [Kararı ve planı](#aşama-17-plan) yukarıda.
 
 **18. Odak sesleri.** Yağmur, gürültü ve lofi kodla üretilir: lisans gerekmez, program büyümez. Klasik için lisansı doğrulanan kayıt Open Goldberg Variations (Bach, CC0). Başka kayıt eklenirse her birinin lisansına ayrıca bakılır.
 

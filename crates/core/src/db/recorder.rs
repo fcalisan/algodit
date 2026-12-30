@@ -15,11 +15,14 @@ use super::{
     locks::{self, LockedSite},
     projects::{self, CategoryRow, ProjectRow},
     search::{self, Found, Search},
-    settings,
+    settings, stats,
     tasks::{self, RhythmRow, TaskRow},
     vault::{self, SealedRecord},
 };
-use crate::{farm::Farm, lock::Target, report::Run, settings::Settings, task::Draft, vault::Locks};
+use crate::{
+    farm::Farm, lock::Target, report::Run, settings::Settings, stats::Stats, task::Draft,
+    vault::Locks,
+};
 
 /// Penceresi açık olan iş, fikir ya da proje. Ayrıntı yalnızca bunlar için okunur.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -125,6 +128,8 @@ pub struct Snapshot {
     pub all: Option<Vec<TaskRow>>,
     /// Bütün günlerin başakları. Yalnızca Tarla açıkken okunur.
     pub farm: Option<Farm>,
+    /// İstatistik Tarla sekmesindedir, onunla birlikte okunur.
+    pub stats: Option<Stats>,
     pub rhythms: Vec<RhythmRow>,
     pub settings: Settings,
     pub points: i32,
@@ -208,6 +213,10 @@ impl Snapshot {
             },
             farm: match extra.farm {
                 true => Some(farm::load(pool, settings.daily_goal).await?),
+                false => None,
+            },
+            stats: match extra.farm {
+                true => Some(stats::load(pool).await?),
                 false => None,
             },
             rhythms: tasks::rhythms(pool).await?,
