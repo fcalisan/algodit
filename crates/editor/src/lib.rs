@@ -26,6 +26,8 @@
 //!   geçer; verilmezse panoya düz yazılır. O yazıcı biçim işaretini taşımaz: biçimli
 //!   yazı yalnızca kopyalandığı nota biçimiyle geri yapıştırılır.
 //! - Bağlantı ekleme kısayolu (`⌘K`) yok; yapıştırılan adres bağlantı olur.
+//! - Bağlantı `⌘` istemeden, yazısına tıklayınca açılır. Çevresindeki boş yer
+//!   ona sayılmaz: orada tıklama yalnızca imleci taşır.
 
 mod a11y;
 pub mod document;

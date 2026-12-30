@@ -992,6 +992,7 @@ impl Render for EditorView {
             .on_action(cx.listener(Self::on_task_list))
             .on_action(cx.listener(Self::on_toggle_task))
             .on_action(cx.listener(Self::on_cancel))
+            .when(self.over_link, Styled::cursor_pointer)
             .on_mouse_down(MouseButton::Left, cx.listener(Self::on_mouse_down))
             .on_mouse_move(cx.listener(Self::on_mouse_move))
             .on_mouse_up(MouseButton::Left, cx.listener(Self::on_mouse_up))

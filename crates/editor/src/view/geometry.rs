@@ -73,6 +73,24 @@ impl EditorView {
         })
     }
 
+    /// URL of the link whose text is under a point in the window. Unlike with
+    /// [`EditorView::hit_test`], the empty space around the text belongs to nothing.
+    pub(super) fn link_under(&self, position: Point<Pixels>) -> Option<String> {
+        if !self.ready() {
+            return None;
+        }
+        let (block, layout) = self
+            .layouts
+            .iter()
+            .enumerate()
+            .filter_map(|(index, layout)| Some((index, layout.as_ref()?)))
+            .find(|(_, layout)| layout.bounds().contains(&position))?;
+        let byte = layout.index_for_position(position).ok()?;
+        let offset = bytes_to_chars(&self.editor.block_text(block), byte);
+        let (start, end, href) = self.editor.link_at(Pos { block, offset })?;
+        (start.offset..end.offset).contains(&offset).then_some(href)
+    }
+
     pub(super) fn caret_point(&self, pos: Pos) -> Option<Point<Pixels>> {
         if !self.ready() {
             return None;

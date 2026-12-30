@@ -1,4 +1,4 @@
-//! Tarayıcıdan kaydedilen sayfa: fikrin başlığı ve notundaki bağlantı.
+//! Tarayıcıdan kaydedilen sayfa: fikrin başlığı ve notundaki adres.
 
 use crate::site;
 
@@ -7,21 +7,17 @@ const LONGEST_TITLE: usize = 200;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Page {
     pub title: String,
-    /// Site adıyla yazılmış bağlantı, Markdown olarak.
-    pub note: String,
-    /// `note` içinde adresin yazılışı; sayfa daha önce kaydedildi mi, bununla bulunur.
-    pub link: String,
+    /// Sayfanın tam adresi, bağlantıyı bozacak harfleri çevrilmiş.
+    pub address: String,
 }
 
 /// Web adresi olmayan sayfa için `None` döner.
 pub fn read(url: &str, title: &str) -> Option<Page> {
     let url = url.trim();
-    let site = site::read(url)?;
-    let link = format!("]({})", escape(url));
+    site::read(url)?;
     Some(Page {
         title: read_title(url, title),
-        note: format!("[{site}{link}"),
-        link,
+        address: escape(url),
     })
 }
 
@@ -62,11 +58,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn sayfa_basligi_ve_baglantisiyla_okunur() {
+    fn sayfa_basligi_ve_tam_adresiyle_okunur() {
         let page = read("https://www.github.com/a?b=1#c", " Depo\n · GitHub ").unwrap();
         assert_eq!(page.title, "Depo · GitHub");
-        assert_eq!(page.note, "[github.com](https://www.github.com/a?b=1#c)");
-        assert!(page.note.ends_with(&page.link));
+        assert_eq!(page.address, "https://www.github.com/a?b=1#c");
     }
 
     #[test]
@@ -82,7 +77,7 @@ mod tests {
     #[test]
     fn parantezli_adres_baglantiyi_bozmaz() {
         let page = read("https://tr.wikipedia.org/wiki/Rust_(dil)", "Rust").unwrap();
-        assert_eq!(page.link, "](https://tr.wikipedia.org/wiki/Rust_%28dil%29)");
+        assert_eq!(page.address, "https://tr.wikipedia.org/wiki/Rust_%28dil%29");
     }
 
     #[test]

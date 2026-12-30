@@ -1,8 +1,8 @@
 # Sıradaki adım: Aşama 15 (Sayfa ve görsel kaydetme)
 
-**Buradan başla:** Aşama 15'in kodu, denemesi ve README'si 29 Aralık'ta bitti. Sıra Fatih'in [paket denemesinde](#aşama-15-kapanış).
+**Buradan başla:** Aşama 15'in [paket denemesi](#aşama-15-kapanış) sürüyor. Görsel adımlarını Fatih 30 Aralık'ta onayladı. İlk adımın bulduğu bağlantı sorunu aynı gün düzeltildi; yeni pakette yalnızca bağlantıya bakılacak.
 
-**Durum (29 Aralık 2026):** Aşama 1-14 paketli ve GitHub'da (`907325d`). 1-12'nin paketini Fatih denedi ve onayladı. 14'ün Chrome denemesinin beş adımı da çalıştı, [kalanlar](#aşama-14-kapanış) aşağıda. [13'ün paket denemesi bekliyor](#bekleyen-aşama-13-paket-denemesi). Depo herkese açık: `github.com/fcalisan/algodit`. Göndermeden önce sorulur. Önceki aşamaların kararları ve adımları: Aşama 7 `git show bc11890:next_step.md`, Aşama 8 `git show ada37a1:next_step.md`, Aşama 10 `git show b5b0f49:next_step.md`, Aşama 11 `git show d02ae0b:next_step.md`, Aşama 12 `git show 876233a:next_step.md`, Aşama 13 `git show 7dc0486:next_step.md`.
+**Durum (29 Aralık 2026):** Aşama 1-15 paketli ve GitHub'da (`86b620c`). 1-12'nin paketini Fatih denedi ve onayladı. 14'ün Chrome denemesinin beş adımı da çalıştı, [kalanlar](#aşama-14-kapanış) aşağıda. [13'ün paket denemesi bekliyor](#bekleyen-aşama-13-paket-denemesi). Depo herkese açık: `github.com/fcalisan/algodit`. Göndermeden önce sorulur. Önceki aşamaların kararları ve adımları: Aşama 7 `git show bc11890:next_step.md`, Aşama 8 `git show ada37a1:next_step.md`, Aşama 10 `git show b5b0f49:next_step.md`, Aşama 11 `git show d02ae0b:next_step.md`, Aşama 12 `git show 876233a:next_step.md`, Aşama 13 `git show 7dc0486:next_step.md`.
 
 ## Bekleyen: Aşama 13 paket denemesi
 
@@ -154,12 +154,18 @@ Fatih'in istediği: eklentide "ilgili sayfayı kaydet"; görsele sağ tıklayıp
 
 ## Aşama 15: Kapanış
 
-1. Commit, gönderme ve [paket](#paketleme-her-yeni-pakette) için Fatih 29 Aralık'ta onay verdi. Migration yok.
+1. Commit (`86b620c`), gönderme ve paket 29 Aralık'ta bitti. Migration yok. Yedek: `yedek-2026-12-29-asama15-oncesi.dump` ve `…-resimler`.
 2. Fatih pakette dener:
-   1. Chrome'da herhangi bir sayfada Algodit simgesine bas: ✓ çıkmalı, sayfa Fikirler'de olmalı.
-   2. Bir görsele sağ tıkla, **Görseli Algodit'e ekle**: pencere tarayıcının üstünde açılmalı, `Enter` görseli çalışan işe eklemeli.
-   3. Aynısını bir alışveriş sitesinde yap: aslı gelmezse ekrandaki hâli gelmeli.
-3. `a15_*` deneme veritabanlarının silinmesine ve 55433 kümesinin durdurulmasına da onay verdi. `a13_gercek2` kalır, [Aşama 13 denemesini](#bekleyen-aşama-13-paket-denemesi) bekler.
+   1. Chrome'da herhangi bir sayfada Algodit simgesine bas: ✓ çıkmalı, sayfa Fikirler'de olmalı. **30 Aralık'ta denendi, sayfa geldi.** Notta yalnızca site adı yazıyordu ve bağlantı `⌘`'siz açılmıyordu; [düzeltildi](#aşama-15-bağlantı-düzeltmesi-30-aralık), yeni pakette yeniden bakılır.
+   2. Bir görsele sağ tıkla, **Görseli Algodit'e ekle**: pencere tarayıcının üstünde açılmalı, `Enter` görseli çalışan işe eklemeli. **Onaylandı (30 Aralık).**
+   3. Aynısını bir alışveriş sitesinde yap: aslı gelmezse ekrandaki hâli gelmeli. **Onaylandı (30 Aralık).**
+3. `a15_*` deneme veritabanları silindi, 55433 kümesi durduruldu. `a13_gercek2` duruyor, [Aşama 13 denemesini](#bekleyen-aşama-13-paket-denemesi) bekler.
+
+### Aşama 15: bağlantı düzeltmesi (30 Aralık)
+
+- Kaydedilen sayfanın notunda adresin tamamı yazar. Yazıyı editörün kendisi üretir (`link_note`), bu yüzden `_`, `*` ve `[` adresi bozmaz. Aynı sayfa eskisi gibi `](adres)` ile bulunur; site adıyla kaydedilmiş eski notlar da tanınır ama yazıları değişmez.
+- Bağlantı bütün notlarda (iş, fikir, kasa) düz tıklamayla açılır; `⌘` ile de açılır. Yalnızca yazının üstü sayılır (`link_under`): `hit_test` en yakın harfe yuvarladığı için boş yere tıklamak da açardı. Sürükleyip seçmek, `⇧` ve sağ tık açmaz. Çift tık bir kez açar, çünkü ilk tık yeter.
+- Denendi: gerçek köprüyle kısa, uzun ve tekrar kaydedilen sayfa; tıklama, geçici bir programın sahte penceresinde. Fatih'e kalan: tarayıcının gerçekten açılması ve fare üstündeyken çıkan el işareti. Sürücüyle denense onun tarayıcısında sekme açılırdı.
 
 **Yapılmayacaklar:** sayfanın içeriğini ya da kopyasını saklamak, seçili yazıyı kaydetmek, video, Safari ve Firefox, tarayıcıdan yeni iş açmak.
 

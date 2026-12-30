@@ -26,15 +26,17 @@ impl EditorView {
         let Some(pos) = self.hit_test(event.position) else {
             return;
         };
-        let follow = event.modifiers.secondary(cx) && event.click_count == 1;
-        if follow && let Some(id) = self.editor.mention_near(pos) {
+        let single = event.click_count == 1;
+        if single
+            && event.modifiers.secondary(cx)
+            && let Some(id) = self.editor.mention_near(pos)
+        {
             cx.emit(EditorEvent::MentionClicked(id));
             return;
         }
-        if follow && let Some((_, _, href)) = self.editor.link_at(pos) {
-            cx.emit(EditorEvent::LinkClicked(href));
-            return;
-        }
+        self.pressed_link = (single && !event.modifiers.shift)
+            .then(|| self.link_under(event.position))
+            .flatten();
         self.selecting = true;
         self.start_autoscroll(window, cx);
         self.marked = None;
@@ -62,10 +64,27 @@ impl EditorView {
             self.move_to_point(event.position, true);
             cx.notify();
         }
+        let over_link = self.link_under(event.position).is_some();
+        if over_link != self.over_link {
+            self.over_link = over_link;
+            cx.notify();
+        }
     }
 
-    pub(crate) fn on_mouse_up(&mut self, _: &MouseUpEvent, _: &mut Window, _: &mut Context<Self>) {
+    /// Follows the pressed link, unless the button is released elsewhere or text got selected.
+    pub(crate) fn on_mouse_up(
+        &mut self,
+        event: &MouseUpEvent,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         self.selecting = false;
+        if let Some(href) = self.pressed_link.take()
+            && self.editor.selection().is_collapsed()
+            && self.link_under(event.position).as_ref() == Some(&href)
+        {
+            cx.emit(EditorEvent::LinkClicked(href));
+        }
     }
 
     /// One autoscroll step: the pointer is past the top or bottom edge of the visible area during

@@ -104,7 +104,7 @@ Odak sürerken seçtiğin siteler tarayıcıda açılmaz. Program kilidiyle ayn�
 
 Site kilidinin eklentisi, tarayıcıdaki sayfayı ve görseli de Algodit'e kaydeder. Eklenti kuruluysa yapacak başka bir şey yoktur.
 
-- **Sayfa:** araç çubuğundaki Algodit simgesine bas ya da sayfaya sağ tıklayıp **Sayfayı Algodit'e kaydet** de. Sayfa [Fikirler](#fikirler)'e düşer: başlığı fikrin adı, adresi notundaki bağlantıdır. İçeriği saklanmaz, aynı adres ikinci kez eklenmez.
+- **Sayfa:** araç çubuğundaki Algodit simgesine bas ya da sayfaya sağ tıklayıp **Sayfayı Algodit'e kaydet** de. Sayfa [Fikirler](#fikirler)'e düşer: başlığı fikrin adı olur, tam adresi notunda yazar ve tıklayınca açılır. İçeriği saklanmaz, aynı adres ikinci kez eklenmez.
 - **Görsel:** görsele sağ tıklayıp **Görseli Algodit'e ekle** de. Algodit nereye ekleneceğini sorar; çalıştığın iş (yoksa bugünün ilk açık işi) seçili gelir, `Enter` yeter.
 
 ![Görselin ekleneceği işi, fikri ya da projeyi soran pencere](assets/screenshots/gorsel-ekle.png)
@@ -218,7 +218,7 @@ Her gün başağın altında üç küçük görev durur. Koşulu dolan görev ke
 
 - Liste içinde `Tab` maddeyi içeri alır, `⇧Tab` dışarı. Satır başında `Backspace` işareti kaldırır, boş satırda `Enter` listeden ya da alıntıdan çıkar.
 - Madde, numara ve yapılacak arasında geçince bütün liste değişir.
-- Yapıştırdığın adres bağlantı olur; önce yazı seçersen o yazıya bağlanır. `⌘` ile tıklayınca tarayıcıda açılır.
+- Yapıştırdığın adres bağlantı olur; önce yazı seçersen o yazıya bağlanır. Tıklayınca tarayıcıda açılır; yazısını değiştirmek için imleci ok tuşlarıyla içine götür.
 - Resim eklemek için araç çubuğundaki resim düğmesine bas, `/resim` yaz, kopyaladığın resmi `⌘V` ile yapıştır ya da dosyayı notun üstüne bırak. iPhone fotoğrafları (HEIC) da olur; en çok 50 MB.
 - Resme tıklayınca araç çubuğu resmin araçlarına döner: yaslama, satıra yayma, kırpma, silme ve alt yazı. Boyutu alt köşesindeki tutamaçla değişir. Kırpma resmin aslına dokunmaz; `Kırp` düğmesine yeniden basınca tamamı görünür.
 - Resme çift tıklayınca pencereye sığan en büyük boyda açılır, kırptıysan kırpılmış haliyle. Tıklayınca ya da `Esc` ile kapanır.

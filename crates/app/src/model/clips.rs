@@ -69,6 +69,16 @@ struct Clip {
     place: Option<Place>,
 }
 
+/// Yalnızca bağlantıdan oluşan not; yazısı adresin tamamıdır.
+fn link_note(address: &str) -> String {
+    Node::from_markdown(&format!("<{address}>")).to_markdown()
+}
+
+/// Adresin nottaki yazılışı: bağlantının yazısı değişse de aynı kalır.
+fn link_target(address: &str) -> String {
+    format!("]({address})")
+}
+
 impl Model {
     /// Sayfayı fikir olarak kaydeder; aynı sayfa ikinci kez eklenmez.
     pub(super) fn keep_page(
@@ -78,15 +88,15 @@ impl Model {
         title: &str,
         cx: &mut Context<Self>,
     ) {
-        let Some(Page { title, note, link }) = page::read(url, title) else {
+        let Some(Page { title, address }) = page::read(url, title) else {
             let problem = Some("Yalnızca web sayfası kaydedilir.");
             return self.tell(browser, &Tell::Kept { problem });
         };
         self.edit(Edit::Idea(IdeaEdit::Keep {
             title,
-            body: note,
+            body: link_note(&address),
             project: None,
-            once: Some(link),
+            once: Some(link_target(&address)),
         }));
         self.tell_when_written(browser, cx);
     }
@@ -267,5 +277,26 @@ impl Model {
             Place::On(Target::Task(task)) => Edit::AddToBody { task, text },
             Place::On(Target::Idea(idea)) => Edit::Idea(IdeaEdit::AddToBody { idea, text }),
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn kaydedilen_adres_notta_tam_yazar_ve_yeniden_bulunur() {
+        for address in [
+            "https://abc.com/dklasfjkl",
+            "https://a.com/_x_/*y*/~~z~~/[1]?a=1&b=%28c%29&lt=2#d_e",
+            "https://tr.wikipedia.org/wiki/Rust_%28dil%29",
+        ] {
+            let note = link_note(address);
+            let read = Node::from_markdown(&note);
+            assert_eq!(read.plain_text().trim(), address);
+            assert!(note.contains(&link_target(address)), "{note}");
+            // Not düzenlenince yeniden yazılır; adres orada da bulunmalı.
+            assert_eq!(read.to_markdown(), note);
+        }
     }
 }

@@ -141,7 +141,7 @@ pub enum EditorEvent {
     MentionQuery(String),
     /// ⌘+click on a mention: the identifier of its target (for example `document:<uuid>`).
     MentionClicked(String),
-    /// ⌘+click on a link: its URL.
+    /// Click on a link: its URL.
     LinkClicked(String),
     /// The `/` menu asks for an image: the application responds with
     /// [`EditorView::insert_image`].
@@ -326,6 +326,10 @@ pub struct EditorView {
     pub(crate) heights: Rc<std::cell::RefCell<crate::visible::Heights>>,
     pub(crate) painted: bool,
     pub(crate) selecting: bool,
+    /// Link under the pointer when the button went down.
+    pressed_link: Option<String>,
+    /// The pointer is over a link.
+    pub(crate) over_link: bool,
     pub(crate) marked: Option<Marked>,
     pub(crate) goal_x: Option<Pixels>,
     /// Set when the caret is at this position but on the row after the wrap, see
@@ -446,6 +450,8 @@ impl EditorView {
             heights: Rc::default(),
             painted: false,
             selecting: false,
+            pressed_link: None,
+            over_link: false,
             marked: None,
             goal_x: None,
             row_start: None,
