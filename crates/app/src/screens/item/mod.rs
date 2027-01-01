@@ -66,6 +66,8 @@ pub struct ItemWindow {
     /// Elle değiştirilen ama henüz bırakılmayan kutular.
     dirty: HashSet<Slot>,
     problem: Option<SharedString>,
+    /// Adı yerinde değiştirilen alt iş.
+    renaming: Option<i64>,
     /// Yeni alanın türü.
     new_kind: usize,
     /// Onay bekleyen silme.
@@ -112,6 +114,7 @@ impl ItemWindow {
             sliders: HashMap::new(),
             dirty: HashSet::new(),
             problem: None,
+            renaming: None,
             new_kind: 0,
             doomed: None,
             preview: None,
@@ -217,7 +220,8 @@ impl ItemWindow {
         });
     }
 
-    /// `Esc` en üsttekini kapatır: önizleme, arama, soru, sonra pencere.
+    /// `Esc` en üsttekini kapatır: önizleme, arama, soru, alt işin kutusu, sonra
+    /// pencere.
     fn step_back(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.close_preview(window, cx) {
             return;
@@ -225,6 +229,9 @@ impl ItemWindow {
         if self.search.take().is_some() || self.doomed.take().is_some() {
             window.focus(&self.focus, cx);
             return cx.notify();
+        }
+        if let Some(subtask) = self.renaming {
+            return self.forget_subtask_name(subtask, window, cx);
         }
         self.close(window, cx);
     }

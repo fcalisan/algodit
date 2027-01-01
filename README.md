@@ -245,7 +245,7 @@ Her gün başağın altında üç küçük görev durur. Koşulu dolan görev ke
 İşe çift tıkla; kendi penceresinde açılır. Notlar, alt işler, proje, sütun, kategori, süre, ritim, gün, tekrar ve projenin özel alanları buradadır. Yazdıkların kendiliğinden kaydedilir.
 
 - Güne `yarın`, `cuma`, `5.1` ya da `5 Ocak 2027` yazabilirsin. İleri tarihli iş, günü gelince Bugün'de görünür; o zamana kadar **Tümü**'nde durur.
-- Alt işler tek seviyedir, Bugün listesine girmez ve kendi başına tekrar etmez.
+- Alt işler tek seviyedir, Bugün listesine girmez ve kendi başına tekrar etmez. Adını değiştirmek için çift tıkla; `Enter` kaydeder, `Esc` vazgeçer.
 - Kategoriler bütün projelerde ortaktır, **Ayarlar**'da eklenir.
 
 **Notlar** bloklardan oluşur: başlık, liste, yapılacak kutusu, alıntı, kod. Üstteki araç çubuğu seçili satırları ya da yazıyı biçimler; imlecin durduğu yerdeki biçimin düğmesi basılı görünür, üzerine gelince kısayolu çıkar. Satır başında `/` yazınca blok menüsü açılır; `/baslik` ya da `/yap` gibi yazarak süzersin. Şu kısaltmalar da çalışır:
@@ -485,7 +485,7 @@ Temalar:
 - [x] **Pencereye uyan yazı:** nottaki uzun madde, numara ve yapılacak satırları pencerenin boyutuna göre alt satıra iner
 - [ ] **Dışa aktarma:** işe sağ tıklayınca detayı Markdown ya da PDF olarak kaydedilir
   - Hazır bir şablona yazılır; iş bir projeye aitse projenin bilgileri de içinde olur
-- [ ] **Alt işi hızlı düzenleme:** iş detayında alt işe çift tıklayınca düzenlenir
+- [x] **Alt işi hızlı düzenleme:** iş detayında alt işe çift tıklayınca düzenlenir
 - [ ] **Tablolar:** çeşitli, dinamik tablolar ya da hazır tablo şablonları; kapsamı işe başlarken belirlenir
 - [ ] **Şema çizimi:** Excalidraw ve draw.io gibi şema ve yapı tasarlayıp çizme; kapsamı işe başlarken belirlenir
 - [x] **Kasayı sıfırlama:** parola ve kurtarma kodu birlikte kaybolunca kasa sıfırlanıp yeniden kurulur; içindeki kayıtlar silinir

@@ -26,6 +26,8 @@ pub(super) enum Slot {
     Day,
     Repeat,
     NewSubtask,
+    /// Alt işin adı; yalnızca değiştirilirken vardır.
+    Subtask(i64),
     /// Özel alanın değeri.
     Value(i64),
     /// Nottaki seçili resmin alt yazısı.
@@ -149,15 +151,18 @@ impl ItemWindow {
                 self.dirty.insert(slot);
                 self.problem = None;
                 // `her ayın 15'i` yazılırken `her ayın 1` de geçerlidir ve işe
-                // yanlış gün verirdi. Tekrar, kutu bırakılınca kaydedilir.
+                // yanlış gün verirdi. Tekrar, kutu bırakılınca kaydedilir. Alt işin
+                // adından da `Esc` ile vazgeçilebilir.
                 let line = self.read_line(slot, cx).ok().flatten();
-                let shown = self.shown;
-                self.model.update(cx, |model, cx| match line {
-                    line if slot == Slot::Repeat => {
-                        model.hold(repeat_key(shown), line.map(|(_, edit)| edit));
-                    }
-                    Some((key, edit)) => model.edit_typed(key, edit, cx),
-                    None => {}
+                let waits = match slot {
+                    Slot::Repeat => Some(repeat_key(self.shown)),
+                    Slot::Subtask(id) => Some(title_key(id)),
+                    _ => None,
+                };
+                self.model.update(cx, |model, cx| match (waits, line) {
+                    (Some(key), line) => model.hold(key, line.map(|(_, edit)| edit)),
+                    (None, Some((key, edit))) => model.edit_typed(key, edit, cx),
+                    (None, None) => {}
                 });
                 cx.notify();
             }
@@ -165,11 +170,68 @@ impl ItemWindow {
                 Slot::NewSubtask | Slot::NewColumn | Slot::NewField | Slot::NewFieldExtra => {
                     self.add_from(slot, window, cx);
                 }
+                Slot::Subtask(id) => {
+                    self.commit(slot, window, cx);
+                    self.close_subtask(id, cx);
+                    window.focus(&self.focus, cx);
+                }
                 _ => self.commit(slot, window, cx),
             },
-            InputEvent::Blur => self.commit(slot, window, cx),
+            InputEvent::Blur => {
+                self.commit(slot, window, cx);
+                if let Slot::Subtask(id) = slot {
+                    self.close_subtask(id, cx);
+                }
+            }
             InputEvent::Focus => {}
         }
+    }
+
+    /// Alt işin adını yerinde değiştirmeye başlar.
+    pub(super) fn rename_subtask(
+        &mut self,
+        id: i64,
+        title: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match self.renaming {
+            Some(other) if other == id => return,
+            Some(other) => {
+                self.commit(Slot::Subtask(other), window, cx);
+                self.close_subtask(other, cx);
+            }
+            None => {}
+        }
+        let end = title.len();
+        let input = self.line(Slot::Subtask(id), title, "Alt iş", window, cx);
+        input.update(cx, |input, cx| {
+            input.focus(window, cx);
+            input.set_selected_range(end..end, cx);
+        });
+        self.renaming = Some(id);
+        cx.notify();
+    }
+
+    /// Alt iş eski adıyla kalır.
+    pub(super) fn forget_subtask_name(
+        &mut self,
+        id: i64,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.dirty.remove(&Slot::Subtask(id));
+        self.model
+            .update(cx, |model, _| model.hold(title_key(id), None));
+        self.close_subtask(id, cx);
+        window.focus(&self.focus, cx);
+    }
+
+    /// Kutunun yerine yine ad gelir. O arada başka alt işe geçildiyse ona dokunmaz.
+    fn close_subtask(&mut self, id: i64, cx: &mut Context<Self>) {
+        self.lines.remove(&Slot::Subtask(id));
+        self.renaming = self.renaming.filter(|other| *other != id);
+        cx.notify();
     }
 
     /// Yazılmakta olan her kutuyu bırakılmış gibi kaydeder.
@@ -244,11 +306,16 @@ impl ItemWindow {
         };
         let text = input.read(cx).value().trim().to_owned();
         Ok(match (self.shown, slot) {
-            (_, Slot::Title | Slot::ProjectName | Slot::Column(_)) if text.is_empty() => {
+            (_, Slot::Title | Slot::ProjectName | Slot::Column(_) | Slot::Subtask(_))
+                if text.is_empty() =>
+            {
                 return Err("Ad boş kalamaz; eskisi duruyor.");
             }
             (Shown::Task(task), Slot::Title) => {
-                Some((("baslik", task, 0), Edit::SetTitle { task, title: text }))
+                Some((title_key(task), Edit::SetTitle { task, title: text }))
+            }
+            (Shown::Task(_), Slot::Subtask(task)) => {
+                Some((title_key(task), Edit::SetTitle { task, title: text }))
             }
             (Shown::Idea(idea), Slot::Title) => {
                 let edit = IdeaEdit::SetTitle { idea, title: text };
@@ -380,6 +447,10 @@ pub(super) fn written(value: &Value) -> String {
 pub(super) fn option_names(field: &Field) -> String {
     let names: Vec<_> = field.options.iter().map(|o| o.name.as_str()).collect();
     names.join(", ")
+}
+
+fn title_key(task: i64) -> TypedKey {
+    ("baslik", task, 0)
 }
 
 fn repeat_key(shown: Shown) -> TypedKey {

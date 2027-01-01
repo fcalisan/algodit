@@ -12,9 +12,9 @@ use algodit_core::{
     task::format_estimate,
 };
 use gpui_kit::{
-    AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _, Role,
-    SharedString, StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, Window, div,
-    prelude::FluentBuilder as _, px,
+    AnyElement, ClickEvent, Context, InteractiveElement as _, IntoElement, ParentElement as _,
+    Role, SharedString, StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, Window,
+    div, prelude::FluentBuilder as _, px,
 };
 
 use super::{
@@ -89,8 +89,13 @@ impl ItemWindow {
         }
         // Proje değişince eski alanların kutuları kalkar.
         let known = |field: i64| detail.fields.iter().any(|other| other.id == field);
-        self.lines
-            .retain(|slot, _| !matches!(slot, Slot::Value(field) if !known(*field)));
+        let has_subtask = |id: i64| detail.subtasks.iter().any(|subtask| subtask.id == id);
+        self.lines.retain(|slot, _| match slot {
+            Slot::Value(field) => known(*field),
+            Slot::Subtask(id) => has_subtask(*id),
+            _ => true,
+        });
+        self.renaming = self.renaming.filter(|id| has_subtask(*id));
         self.sliders.retain(|field, _| known(*field));
         self.sync_note(&detail.body, window, cx);
         Some(detail.task.title.into())
@@ -126,6 +131,30 @@ impl ItemWindow {
         let rows = detail.subtasks.iter().map(|subtask| {
             let (id, done) = (subtask.id, subtask.done);
             let (toggle, delete) = (self.model.clone(), self.model.clone());
+            let name = match self.input(Slot::Subtask(id)) {
+                Some(input) => text_field(input, format!("Alt işin adı: {}", subtask.title), cx)
+                    .h(px(26.))
+                    .flex_1()
+                    .min_w_0()
+                    .into_any_element(),
+                None => {
+                    let title = subtask.title.clone();
+                    div()
+                        .id(("alt-ad", id as u64))
+                        .flex_1()
+                        .min_w_0()
+                        .truncate()
+                        .when(done, |this| this.line_through().text_color(roles.ink_muted))
+                        .child(subtask.title.clone())
+                        .on_click(cx.listener(move |this, event: &ClickEvent, window, cx| {
+                            if event.click_count() == 2 {
+                                this.rename_subtask(id, title.clone(), window, cx);
+                            }
+                        }))
+                        .test_support()
+                        .into_any_element()
+                }
+            };
             div()
                 .flex_none()
                 .h(px(30.))
@@ -142,14 +171,7 @@ impl ItemWindow {
                         toggle.update(cx, |model, _| model.set_subtask_done(id, !done));
                     },
                 ))
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .truncate()
-                        .when(done, |this| this.line_through().text_color(roles.ink_muted))
-                        .child(subtask.title.clone()),
-                )
+                .child(name)
                 .child(small_close(
                     ("alt-sil", id as u64),
                     format!("Sil: {}", subtask.title),
