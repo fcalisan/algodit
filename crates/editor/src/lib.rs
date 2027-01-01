@@ -24,6 +24,8 @@
 //!   resmi `/` menüsünden kaldırır: kasa notunda resim yoktur. Seçili resim
 //!   panoya PNG olarak, göründüğü kadarıyla gider; nota geri yapıştırılınca adresi
 //!   ve görünümü aynı kalır.
+//! - Dışa aktarma (`document/export.rs`): Markdown'dan HTML, resimlerin taşınması
+//!   ve görünen kısımlarının PNG'si.
 //! - Kopyalanan ve kesilen her şey `set_clipboard_writer` ile verilen yazıcıdan
 //!   geçer; verilmezse panoya düz yazılır. O yazıcı biçim işaretini taşımaz: biçimli
 //!   yazı yalnızca kopyalandığı nota biçimiyle geri yapıştırılır.

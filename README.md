@@ -267,6 +267,15 @@ Her gün başağın altında üç küçük görev durur. Koşulu dolan görev ke
 - Resimler `~/Library/Application Support/Algodit/resimler` klasöründe durur, notta yalnızca adresleri yazar. Nottan silinen resmin dosyası klasörde kalır.
 - Notlar veritabanında Markdown olarak durur. Art arda boş satırlar kayıtta tek boşluğa iner.
 
+### Dışa aktarma
+
+İşe, listede ya da kendi penceresinde, sağ tıkla: **Dışa aktar**, sonra **PDF olarak** ya da **Markdown olarak**. Nereye kaydedileceği sorulur, dosya bitince Finder'da gösterilir.
+
+- İkisinin de düzeni aynıdır: proje, iş, alt işler, notlar, bağlı fikirler. Boş olan bölüm yazılmaz.
+- İş bir projedeyse projenin adı, işin sütunu, biten iş sayısı ve özel alanlar başta durur.
+- PDF A4'tür, resimler içindedir. Markdown'da resimler dosyanın yanındaki `<ad> resimleri` klasörüne kopyalanır; dosyayı taşırken klasörü de taşı.
+- Kırpılmış resmin yalnızca görünen kısmı çıkar.
+
 ### Fikirler
 
 Aklına geleni **Fikirler** ekranına yazıp `Enter`'a basarsın, sonra detaylandırırsın. [Tarayıcıdan kaydettiğin sayfalar](#sayfa-ve-görsel-kaydetme) da buraya düşer. Fikre çift tıklayınca notu ve projeleri açılır; not, iş detayındaki editörün aynısıdır.
@@ -394,7 +403,8 @@ Sağ tıkladığın şey seçilir ve işlemleri farenin yanında açılır. Ok t
 
 | Nereye | Neler var |
 |---|---|
-| İş (Bugün, Tümü, Board) | Başla, Detay, Bitir, Bugüne al, Yarına al, Proje, Kategori, Sil; Board'da Sütun |
+| İş (Bugün, Tümü, Board) | Başla, Detay, Bitir, Bugüne al, Yarına al, Proje, Kategori, Dışa aktar, Sil; Board'da Sütun |
+| İşin penceresi | Bitir, Dışa aktar |
 | Fikir | Detay, İşe çevir, Projeler, Sil |
 | Proje adı ya da board'un boş yeri | Proje özellikleri, Kanban ya da Liste, Yeni proje, Projeyi sil |
 | Alt iş (iş penceresinde) | Adını değiştir, Bitir, Sil |
@@ -455,7 +465,7 @@ themes/        Tema dosyaları: ham renkler ve görevleri.
 Yeni tema için `themes/` altına bir JSON eklenir ve `crates/app/src/theme/mod.rs` içindeki `FILES` listesine yazılır; Ayarlar'da kendiliğinden görünür. Dosyadaki `style`, kenarların ve başlık çubuğunun biçimini seçer; bu çizimler `crates/app/src/components/` içindedir.
 
 ```bash
-cargo test --workspace          # sayaç, mola, puan, görev, gün, tekrar, tarla, karne, program ve site kilidi, odak sesleri, müzik bağlantısı, istatistik, kaydedilen sayfa, hızlı not, şifreleme, aktivite, editör başlığı, site adı, metin ayıklama, not biçimleri ve pencere yeri
+cargo test --workspace          # sayaç, mola, puan, görev, gün, tekrar, tarla, karne, program ve site kilidi, odak sesleri, müzik bağlantısı, istatistik, kaydedilen sayfa, hızlı not, şifreleme, aktivite, editör başlığı, site adı, metin ayıklama, not biçimleri, dışa aktarma ve pencere yeri
 cargo clippy --workspace
 ```
 
@@ -496,7 +506,7 @@ Temalar:
 - [x] **Mola bitiş sesi:** mola bitince program ses çalar; bildirim görünmese de duyulur
 - [x] **Sağ tık menüsü:** Bugün, Board, Fikirler ve iş penceresinde işe, fikre, alt işe ya da projeye sağ tıklayınca hızlı işlemler açılır
 - [x] **Pencereye uyan yazı:** nottaki uzun madde, numara ve yapılacak satırları pencerenin boyutuna göre alt satıra iner
-- [ ] **Dışa aktarma:** işe sağ tıklayınca detayı Markdown ya da PDF olarak kaydedilir
+- [x] **Dışa aktarma:** işe sağ tıklayınca detayı Markdown ya da PDF olarak kaydedilir
   - Hazır bir şablona yazılır; iş bir projeye aitse projenin bilgileri de içinde olur
 - [x] **Alt işi hızlı düzenleme:** iş detayında alt işe çift tıklayınca düzenlenir
 - [ ] **Tablolar:** çeşitli, dinamik tablolar ya da hazır tablo şablonları; kapsamı işe başlarken belirlenir

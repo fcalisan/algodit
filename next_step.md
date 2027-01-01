@@ -8,7 +8,7 @@
 4. Resim kopyalama: yazıldı. Başka programa yapıştırma pakette denenir.
 5. Alt işi hızlı düzenleme: yazıldı, denendi. Boş bırakılan adın uyarısı görülmedi.
 6. Sağ tık menüsü: yazıldı, üç temada denendi.
-7. Dışa aktarma: sağ tık menüsünden açılır, ondan sonra yapılır
+7. Dışa aktarma: yazıldı, denendi. Kaydetme penceresi ve Finder sürücüde açılmaz, pakette bakılır.
 8. Tablolar: kapsamı başlamadan Fatih'e sorulur
 9. Şema çizimi: kapsamı başlamadan Fatih'e sorulur
 
@@ -19,7 +19,7 @@
 - **Ses:** GPUI'nin bildiriminde ses alanı yoktur, bildirim sessiz gider. Sesi program çalmalı (`platform/sound.rs`).
 - **Resim:** `view/actions.rs`, `copy_selection` seçili resimde panoya Markdown yazısı koyar. Panoya resim de konabilir (`ClipboardItem::new_image`).
 - **Alt iş:** alt iş de `tasks` satırıdır, `Edit::SetTitle` onda da çalışır. Eksik olan yalnızca ekrandaki kutudur.
-- **PDF:** oynatıcının kullandığı `WKWebView` PDF yazabilir (`createPDFWithConfiguration`).
+- **PDF:** sayfayı `WKWebView` basar (`platform/pdf.rs`). `runOperation` takılır, pencereye bağlı yazdırma çalışır. Sistem yazı tipi Türkçe bilgisayarda "i" harfini PDF'e yanlış yazar, bu yüzden Helvetica Neue kullanılır.
 
 **Durum (2 Ocak 2027):** Aşama 1-19 paketli ve GitHub'da (`f135266`). Fatih denemelerin bittiğini söyledi. Depo herkese açık: `github.com/fcalisan/algodit`. Göndermeden önce sorulur. Önceki aşamaların kararları ve adımları: Aşama 7 `git show bc11890:next_step.md`, Aşama 8 `git show ada37a1:next_step.md`, Aşama 10 `git show b5b0f49:next_step.md`, Aşama 11 `git show d02ae0b:next_step.md`, Aşama 12 `git show 876233a:next_step.md`, Aşama 13 `git show 7dc0486:next_step.md`.
 

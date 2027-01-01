@@ -10,6 +10,7 @@ pub mod hotkey;
 pub mod locker;
 pub mod noted_app;
 pub mod notify;
+pub mod pdf;
 pub mod player;
 pub mod sound;
 pub mod tray;

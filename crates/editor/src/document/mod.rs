@@ -12,6 +12,7 @@
 
 mod edit;
 mod error;
+mod export;
 mod image;
 mod markdown;
 mod markdown_import;
@@ -21,6 +22,7 @@ mod tiptap;
 
 pub use edit::{BlockCommand, Editor, Format, Match, Pos, Selection, looks_like_markdown};
 pub use error::Error;
+pub use export::{relink_images, to_html, visible_png};
 pub use image::{Align, Crop, ImageLook, MIN_WIDTH};
 pub use markdown::{Flavor, MarkdownOptions};
 pub use model::{Kind, Mark, MarkKind, Node};

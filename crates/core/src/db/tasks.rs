@@ -77,8 +77,12 @@ impl TaskRow {
 
     /// Toplam süreden çalışılan süre düşülür. Süresiz işte boştur.
     pub fn time_left(&self) -> Option<Duration> {
-        let worked = Duration::from_secs(self.worked_secs.max(0) as u64);
-        self.estimate().map(|total| total.saturating_sub(worked))
+        self.estimate()
+            .map(|total| total.saturating_sub(self.worked()))
+    }
+
+    pub fn worked(&self) -> Duration {
+        Duration::from_secs(self.worked_secs.max(0) as u64)
     }
 
     pub fn planned_for(&self) -> Option<Date> {
@@ -87,9 +91,11 @@ impl TaskRow {
 
     /// Bütün işler listesinde hangi günün altında durduğu.
     pub fn place(&self, today: Date) -> Place {
-        let finished = self.finished_on.as_deref();
-        let finished = finished.and_then(|day| day.parse().ok());
-        Place::of(finished, self.planned_for(), today)
+        Place::of(self.finished_on(), self.planned_for(), today)
+    }
+
+    pub fn finished_on(&self) -> Option<Date> {
+        self.finished_on.as_deref()?.parse().ok()
     }
 
     pub fn repeat(&self) -> Option<Repeat> {

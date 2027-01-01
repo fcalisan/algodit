@@ -20,13 +20,21 @@ pub(crate) const DAYS: [&str; 7] = [
 
 /// `28 Aralık Pazartesi`. Geçmiş gün ve başka yıl için yıl da yazılır.
 pub fn format_day(day: Date, today: Date) -> String {
-    let month = month_name(day);
-    let weekday = DAYS[day.weekday().to_monday_zero_offset() as usize];
     if day.year() == today.year() && day >= today {
-        format!("{} {month} {weekday}", day.day())
+        format!("{} {}", format_short_day(day), weekday_name(day))
     } else {
-        format!("{} {month} {} {weekday}", day.day(), day.year())
+        format_full_day(day)
     }
+}
+
+/// `28 Aralık 2026 Pazartesi`
+pub fn format_full_day(day: Date) -> String {
+    let short = format_short_day(day);
+    format!("{short} {} {}", day.year(), weekday_name(day))
+}
+
+fn weekday_name(day: Date) -> &'static str {
+    DAYS[day.weekday().to_monday_zero_offset() as usize]
 }
 
 /// İşin bütün işler listesindeki yeri. Sıra listenin sırasıdır: önce yapılacaklar,
@@ -81,12 +89,10 @@ pub fn format_place(place: Place, today: Date) -> String {
         _ if today.yesterday().ok() == Some(day) => "Dün, ",
         _ => "",
     };
-    let weekday = DAYS[day.weekday().to_monday_zero_offset() as usize];
-    let short = format_short_day(day);
     if day.year() == today.year() {
-        format!("{near}{short} {weekday}")
+        format!("{near}{} {}", format_short_day(day), weekday_name(day))
     } else {
-        format!("{near}{short} {} {weekday}", day.year())
+        format!("{near}{}", format_full_day(day))
     }
 }
 

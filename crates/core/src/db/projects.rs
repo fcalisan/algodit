@@ -62,6 +62,14 @@ pub async fn columns(pool: &PgPool, project: i64) -> Result<Vec<ColumnRow>, Erro
         .await
 }
 
+/// Projedeki bütün işlerin ve bitenlerin sayısı.
+pub async fn progress(pool: &PgPool, project: i64) -> Result<(i64, i64), Error> {
+    sqlx::query_as("SELECT count(*), count(completed_at) FROM tasks WHERE project_id = $1")
+        .bind(project)
+        .fetch_one(pool)
+        .await
+}
+
 pub async fn categories(pool: &PgPool) -> Result<Vec<CategoryRow>, Error> {
     sqlx::query_as("SELECT id, name, color FROM categories ORDER BY lower(name), id")
         .fetch_all(pool)

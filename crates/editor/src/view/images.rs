@@ -164,16 +164,7 @@ impl Global for CopiedImage {}
 fn shown_png(pixels: &[u8], width: usize, shown: Crop) -> Option<Vec<u8>> {
     let row = width.checked_mul(4).filter(|bytes| *bytes > 0)?;
     let rows: Vec<&[u8]> = pixels.chunks_exact(row).collect();
-    // At least one pixel stays.
-    let part = |from: f32, to: f32, length: usize| {
-        let at = |edge: f32| (edge * length as f32).round() as usize;
-        let start = at(from).min(length.saturating_sub(1));
-        start..at(to).clamp(start + 1, length.max(start + 1))
-    };
-    let (x, y) = (
-        part(shown.left, shown.right, width),
-        part(shown.top, shown.bottom, rows.len()),
-    );
+    let (x, y) = shown.pixels(width, rows.len());
     let size = (u32::try_from(x.len()).ok()?, u32::try_from(y.len()).ok()?);
     let mut kept = Vec::with_capacity(x.len() * y.len() * 4);
     for row in rows.get(y)? {

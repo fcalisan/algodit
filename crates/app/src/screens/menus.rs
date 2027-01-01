@@ -1,11 +1,11 @@
 //! Ana penceredeki sağ tık menüleri: iş, fikir ve proje.
 
 use algodit_core::db::{board::Edit, ideas::IdeaEdit, projects::View, recorder::Shown};
-use gpui_kit::{AnyElement, App, Context, Pixels, Point, Window};
+use gpui_kit::{AnyElement, App, Context, Entity, Pixels, Point, Window};
 
 use crate::{
     components::menu::{Entry, Item, Menu, item, more},
-    model::{Model, today},
+    model::{Format, Model, today},
     platform::window::open_item,
     screens::{Screen, Shell, item::delete_project_message, overlay::Kind},
     theme::ActiveSkin as _,
@@ -116,6 +116,8 @@ impl Shell {
             .map(|row| category(row.name.clone(), Some(row.id)).tagged(cx.skin().tag(row.color)));
         let categories = [category("Yok".into(), None)].into_iter().chain(categories);
         entries.push(more("Kategori", categories).into());
+        let export = more("Dışa aktar", export_items(id, &self.model));
+        entries.extend([Entry::Line, export.into()]);
 
         let delete = act(cx, move |this, window, cx| this.ask_delete(id, window, cx));
         entries.extend([Entry::Line, item("Sil", delete).disabled(active).into()]);
@@ -225,6 +227,20 @@ impl Shell {
         let model = self.model.clone();
         move |_, cx| model.update(cx, |model, _| model.edit(edit.clone()))
     }
+}
+
+/// İşi dosyaya yazan iki satır.
+pub(super) fn export_items(id: i64, model: &Entity<Model>) -> [Item; 2] {
+    [
+        ("PDF olarak", Format::Pdf),
+        ("Markdown olarak", Format::Markdown),
+    ]
+    .map(|(label, format)| {
+        let model = model.clone();
+        item(label, move |_, cx| {
+            model.update(cx, |model, cx| model.export_task(id, format, cx));
+        })
+    })
 }
 
 /// Menüden seçilince ekranda çalışan eylem.

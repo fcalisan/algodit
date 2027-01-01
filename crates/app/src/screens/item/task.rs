@@ -27,11 +27,11 @@ use crate::{
         bevel::Bevel as _,
         controls::{self, button, checkbox, chip, text_field},
         dropdown::dropdown,
-        menu::{Entry, item},
+        menu::{Entry, item, more},
         title_bar::small_close,
     },
     model::today,
-    screens::menus::act,
+    screens::menus::{act, export_items},
     theme::{ActiveSkin as _, Lettering as _},
 };
 
@@ -107,7 +107,12 @@ impl ItemWindow {
     pub(super) fn task_content(&self, id: i64, cx: &mut Context<Self>) -> Option<Vec<AnyElement>> {
         let detail = self.model.read(cx).detail(id)?.clone();
         let (gap, pad) = (cx.skin().gap(), cx.skin().pad());
+        let done = detail.task.done;
+        let open_menu = cx.listener(move |this, event: &MouseDownEvent, window, cx| {
+            this.open_task_menu((id, done), event.position, window, cx);
+        });
         let content = div()
+            .on_mouse_down(MouseButton::Right, open_menu)
             .flex_1()
             .min_h_0()
             .p(pad)
@@ -224,6 +229,23 @@ impl ItemWindow {
             }))
     }
 
+    /// İşin penceresinde boş bir yere, başlığa ya da notlara sağ tıklayınca.
+    fn open_task_menu(
+        &mut self,
+        (id, done): (i64, bool),
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let toggle = act(cx, move |this, _, cx| {
+            this.model.update(cx, |model, cx| model.toggle_done(id, cx));
+        });
+        let done = if done { "Bitmedi yap" } else { "Bitir" };
+        let export = more("Dışa aktar", export_items(id, &self.model));
+        let entries = vec![item(done, toggle).into(), export.into()];
+        self.open_menu(at, entries, window, cx);
+    }
+
     fn open_subtask_menu(
         &mut self,
         (id, done): (i64, bool),
@@ -232,6 +254,7 @@ impl ItemWindow {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        cx.stop_propagation();
         // Açık kutunun sağ tıkı yazınındır.
         if self.renaming == Some(id) {
             return;

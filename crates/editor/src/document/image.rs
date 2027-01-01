@@ -1,6 +1,8 @@
 //! How an image is shown: width, alignment and crop, written after its address as in
 //! `resim:kedi.png?en=60&hiza=orta&kirp=10-0-90-75`. The image itself is never changed.
 
+use std::ops::Range;
+
 /// Narrowest width, in percent of the text.
 pub const MIN_WIDTH: f32 = 5.0;
 
@@ -83,6 +85,19 @@ impl Crop {
             right,
             bottom,
         }
+    }
+
+    /// Visible columns and rows of an image of this size in pixels. At least one pixel stays.
+    pub(crate) fn pixels(&self, width: usize, height: usize) -> (Range<usize>, Range<usize>) {
+        let part = |from: f32, to: f32, length: usize| {
+            let at = |edge: f32| (edge * length as f32).round() as usize;
+            let start = at(from).min(length.saturating_sub(1));
+            start..at(to).clamp(start + 1, length.max(start + 1))
+        };
+        (
+            part(self.left, self.right, width),
+            part(self.top, self.bottom, height),
+        )
     }
 
     fn edges(&self) -> [f32; 4] {
