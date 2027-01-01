@@ -6,6 +6,7 @@ pub mod display;
 pub mod dropdown;
 pub mod image_toolbar;
 pub mod mac;
+pub mod menu;
 pub mod minute_field;
 pub mod note_toolbar;
 pub mod pixel;

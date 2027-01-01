@@ -12,9 +12,10 @@ use algodit_core::{
     task::format_estimate,
 };
 use gpui_kit::{
-    AnyElement, ClickEvent, Context, InteractiveElement as _, IntoElement, ParentElement as _,
-    Role, SharedString, StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, Window,
-    div, prelude::FluentBuilder as _, px,
+    AnyElement, ClickEvent, Context, InteractiveElement as _, IntoElement, MouseButton,
+    MouseDownEvent, ParentElement as _, Pixels, Point, Role, SharedString,
+    StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, Window, div,
+    prelude::FluentBuilder as _, px,
 };
 
 use super::{
@@ -26,9 +27,11 @@ use crate::{
         bevel::Bevel as _,
         controls::{self, button, checkbox, chip, text_field},
         dropdown::dropdown,
+        menu::{Entry, item},
         title_bar::small_close,
     },
     model::today,
+    screens::menus::act,
     theme::{ActiveSkin as _, Lettering as _},
 };
 
@@ -155,6 +158,10 @@ impl ItemWindow {
                         .into_any_element()
                 }
             };
+            let title = subtask.title.clone();
+            let open_menu = cx.listener(move |this, event: &MouseDownEvent, window, cx| {
+                this.open_subtask_menu((id, done), title.clone(), event.position, window, cx);
+            });
             div()
                 .flex_none()
                 .h(px(30.))
@@ -162,6 +169,7 @@ impl ItemWindow {
                 .flex()
                 .items_center()
                 .gap(px(10.))
+                .on_mouse_down(MouseButton::Right, open_menu)
                 .child(checkbox(
                     ("alt-bitti", id as u64),
                     format!("Bitti: {}", subtask.title),
@@ -214,6 +222,37 @@ impl ItemWindow {
                         },
                     )))
             }))
+    }
+
+    fn open_subtask_menu(
+        &mut self,
+        (id, done): (i64, bool),
+        title: String,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        // Açık kutunun sağ tıkı yazınındır.
+        if self.renaming == Some(id) {
+            return;
+        }
+        let rename = act(cx, move |this, window, cx| {
+            this.rename_subtask(id, title.clone(), window, cx);
+        });
+        let toggle = act(cx, move |this, _, cx| {
+            this.model
+                .update(cx, |model, _| model.set_subtask_done(id, !done));
+        });
+        let delete = act(cx, move |this, _, cx| {
+            this.model.update(cx, |model, _| model.delete_task(id));
+        });
+        let entries = vec![
+            item("Adını değiştir", rename).into(),
+            item(if done { "Bitmedi yap" } else { "Bitir" }, toggle).into(),
+            Entry::Line,
+            item("Sil", delete).into(),
+        ];
+        self.open_menu(at, entries, window, cx);
     }
 
     fn task_fields(&self, detail: &Detail, cx: &mut Context<Self>) -> impl IntoElement + use<> {

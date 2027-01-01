@@ -14,9 +14,9 @@ use algodit_core::{
 };
 use gpui_kit::{
     AnyElement, App, AppContext as _, Context, Entity, FocusHandle, InteractiveElement as _,
-    IntoElement, KeyDownEvent, ParentElement as _, Render, Role, ScrollHandle, SharedString,
-    StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, Window,
-    component::input::InputState, div, prelude::FluentBuilder as _, px,
+    IntoElement, KeyDownEvent, MouseButton, MouseDownEvent, ParentElement as _, Render, Role,
+    ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _, TestSupportExt as _,
+    Window, component::input::InputState, div, prelude::FluentBuilder as _, px,
 };
 
 use crate::{
@@ -145,6 +145,7 @@ impl Shell {
                     .track_focus(&self.board.focus)
                     .tab_index(0)
                     .on_key_down(cx.listener(Self::on_board_key))
+                    .on_mouse_down(MouseButton::Right, project_menu(cx))
                     .child(content),
             )
             .child(self.board_buttons(&board, cx))
@@ -217,7 +218,12 @@ impl Shell {
             .flex()
             .items_center()
             .gap_2()
-            .child(div().w(px(180.)).child(picker))
+            .child(
+                div()
+                    .w(px(180.))
+                    .on_mouse_down(MouseButton::Right, project_menu(cx))
+                    .child(picker),
+            )
             .child(div().pl_1().child("Yeni iş:"))
             .child(
                 text_field(&self.board.add, "Yeni iş", cx)
@@ -392,6 +398,16 @@ impl Shell {
                         this.open_task(id, window, cx);
                     }
                     cx.notify();
+                }),
+            )
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(move |this, event: &MouseDownEvent, window, cx| {
+                    // Altındaki projenin menüsü açılmasın.
+                    cx.stop_propagation();
+                    this.board.selected = Some(id);
+                    window.focus(&this.board.focus, cx);
+                    this.open_task_menu(id, event.position, window, cx);
                 }),
             )
             .on_drag(dragged, |dragged, _, _, cx| cx.new(|_| dragged.clone()))
@@ -677,6 +693,19 @@ impl Shell {
                         }
                     })),
             )
+    }
+}
+
+/// Projenin adına ya da board'un boş yerine sağ tıklayınca.
+fn project_menu(
+    cx: &Context<Shell>,
+) -> impl Fn(&MouseDownEvent, &mut Window, &mut App) + 'static + use<> {
+    let shell = cx.weak_entity();
+    move |event, window, cx| {
+        let at = event.position;
+        shell
+            .update(cx, |this, cx| this.open_project_menu(at, window, cx))
+            .ok();
     }
 }
 

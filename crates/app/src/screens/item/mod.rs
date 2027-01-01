@@ -15,13 +15,14 @@ use algodit_core::db::{
 use algodit_editor::{EditorEvent, EditorView};
 use gpui_kit::{
     AnyElement, App, Context, Entity, FocusHandle, InteractiveElement as _, IntoElement,
-    ParentElement as _, Render, SharedString, Styled as _, Subscription, Window, WindowBounds,
-    base::FocusTrapElement as _, component::slider::SliderState, div,
+    ParentElement as _, Pixels, Point, Render, SharedString, Styled as _, Subscription, Window,
+    WindowBounds, base::FocusTrapElement as _, component::slider::SliderState, div,
 };
 
 use crate::{
     components::{
         image_toolbar::image_toolbar,
+        menu::{Entry, Menu},
         note_toolbar::note_toolbar,
         window_frame::{confirm_delete, window_frame},
     },
@@ -29,6 +30,7 @@ use crate::{
     platform::window::{open_item, with_main_window},
     screens::{
         CloseOverlay, CloseWindow, ShowDetail,
+        menus::act,
         notes::{is_web_link, note_field, note_view, title_field},
         on_main_keys,
         search::{Purpose, SearchBox, SearchEvent},
@@ -68,6 +70,8 @@ pub struct ItemWindow {
     problem: Option<SharedString>,
     /// Adı yerinde değiştirilen alt iş.
     renaming: Option<i64>,
+    /// Sağ tık menüsü.
+    menu: Option<Entity<Menu>>,
     /// Yeni alanın türü.
     new_kind: usize,
     /// Onay bekleyen silme.
@@ -115,6 +119,7 @@ impl ItemWindow {
             dirty: HashSet::new(),
             problem: None,
             renaming: None,
+            menu: None,
             new_kind: 0,
             doomed: None,
             preview: None,
@@ -234,6 +239,21 @@ impl ItemWindow {
             return self.forget_subtask_name(subtask, window, cx);
         }
         self.close(window, cx);
+    }
+
+    fn open_menu(
+        &mut self,
+        at: Point<Pixels>,
+        entries: Vec<Entry>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let close = act(cx, |this, _, cx| {
+            this.menu = None;
+            cx.notify();
+        });
+        self.menu = Some(Menu::open(at, entries, close, window, cx));
+        cx.notify();
     }
 
     // ----- Başka pencereler -----
@@ -403,7 +423,8 @@ impl Render for ItemWindow {
         .on_action(|_: &ShowDetail, _, _| {})
         .children(content.into_iter().flatten())
         .children(self.layer(cx))
-        .children(self.preview_layer(cx));
+        .children(self.preview_layer(cx))
+        .children(self.menu.clone());
         let model = self.model.clone();
         on_main_keys(frame, move |action, _, cx| {
             with_main_window(&model, cx, move |_, window, cx| {
@@ -425,6 +446,10 @@ pub fn delete_message(task: &TaskRow) -> String {
         message += " Bir daha tekrarlanmaz.";
     }
     message
+}
+
+pub fn delete_project_message(name: &str) -> String {
+    format!("“{name}” silinsin mi? Bütün işleri ve notları da silinir. Puanların kalır.")
 }
 
 pub fn delete_idea_message(title: &str) -> String {

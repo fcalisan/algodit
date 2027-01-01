@@ -2,15 +2,17 @@
 
 **Buradan başla:** işler README'nin [Yol haritası](README.md#yol-haritası) bölümünde, "İyileştirmeler, kullanırken çıkanlar" altında kart olarak durur. Biten kart `[x]` olur. Sıra (Fatih onayladı, 2 Ocak 2027):
 
-1. Kasayı sıfırlama: yazıldı, deneme veritabanında denendi. Paketlenmedi.
-2. Pencereye uyan yazı
-3. Mola bitiş sesi
-4. Resim kopyalama
-5. Alt işi hızlı düzenleme
-6. Sağ tık menüsü
+1. Kasayı sıfırlama: yazıldı, denendi. Pakette bir kez daha bakılır; önce yedek.
+2. Pencereye uyan yazı: yazıldı, denendi.
+3. Mola bitiş sesi: yazıldı. Sürücü sessizdir, sesi Fatih pakette dinler.
+4. Resim kopyalama: yazıldı. Başka programa yapıştırma pakette denenir.
+5. Alt işi hızlı düzenleme: yazıldı, denendi. Boş bırakılan adın uyarısı görülmedi.
+6. Sağ tık menüsü: yazıldı, üç temada denendi.
 7. Dışa aktarma: sağ tık menüsünden açılır, ondan sonra yapılır
 8. Tablolar: kapsamı başlamadan Fatih'e sorulur
 9. Şema çizimi: kapsamı başlamadan Fatih'e sorulur
+
+**Denemeler ve paket en sonda** (Fatih'in kararı, 2 Ocak 2027): kartlar arada sorulmadan sırayla yazılır; commit, paket ve Fatih'in denemeleri liste bitince yapılır.
 
 **İyileştirmeler için ölçülenler** (2 Ocak 2027, koda bakılarak)
 - **Yazı:** `crates/editor/src/render.rs`, `build_list`: madde yazısının kutusu `flex_1` ama `min_w(0)` değil. Muhtemel neden budur, henüz denenmedi.

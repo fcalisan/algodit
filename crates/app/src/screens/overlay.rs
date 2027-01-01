@@ -33,6 +33,7 @@ pub(super) enum Kind {
     DeleteTask(i64),
     /// Notu olan fikir silinmeden önce sorulur.
     DeleteIdea(i64),
+    DeleteProject(i64),
     NewProject,
     Search,
     /// Kasadaki kayıt.
@@ -114,6 +115,9 @@ impl Shell {
             Kind::Secret(id) | Kind::DeleteSecret(id) => self.sync_record(id, window, cx),
             Kind::DeleteTask(id) if model.task(id).is_none() => self.close_overlay(window, cx),
             Kind::DeleteIdea(id) if model.idea(id).is_none() => self.close_overlay(window, cx),
+            Kind::DeleteProject(id) if !model.can_delete_project(id) => {
+                self.close_overlay(window, cx);
+            }
             _ => {}
         }
     }
@@ -262,6 +266,7 @@ impl Shell {
         let content = match overlay.kind {
             Kind::DeleteTask(id) => self.delete_task_window(id, cx)?,
             Kind::DeleteIdea(id) => self.delete_idea_window(id, cx),
+            Kind::DeleteProject(id) => self.delete_project_window(id, cx)?,
             Kind::NewProject => self.new_project_window(cx),
             Kind::Search => overlay.search.clone()?.into_any_element(),
             Kind::Secret(id) => self.record_window(id, window, cx)?,

@@ -10,8 +10,8 @@ use algodit_core::{
 };
 use gpui_kit::{
     AnyElement, App, ClickEvent, Context, Entity, FocusHandle, InteractiveElement as _,
-    IntoElement, KeyDownEvent, ParentElement as _, Role, ScrollHandle, SharedString,
-    StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, Window,
+    IntoElement, KeyDownEvent, MouseButton, MouseDownEvent, ParentElement as _, Role, ScrollHandle,
+    SharedString, StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, Window,
     component::input::InputState, div, prelude::FluentBuilder as _, px,
 };
 
@@ -127,7 +127,7 @@ impl Shell {
     }
 
     /// Fikri siler; notu varsa önce sorar.
-    fn ask_delete_idea(&mut self, id: i64, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn ask_delete_idea(&mut self, id: i64, window: &mut Window, cx: &mut Context<Self>) {
         if self
             .model
             .read(cx)
@@ -141,7 +141,7 @@ impl Shell {
         });
     }
 
-    fn turn_into_task(&mut self, id: i64, _: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn turn_into_task(&mut self, id: i64, _: &mut Window, cx: &mut Context<Self>) {
         let title = self.model.read(cx).idea(id).map(|idea| idea.title.clone());
         if let Some(title) = title {
             self.model
@@ -317,6 +317,14 @@ impl Shell {
                 }
                 cx.notify();
             }))
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(move |this, event: &MouseDownEvent, window, cx| {
+                    this.ideas.selected = Some(id);
+                    window.focus(&this.ideas.focus, cx);
+                    this.open_idea_menu(id, event.position, window, cx);
+                }),
+            )
             .test_support()
             .into_any_element()
     }

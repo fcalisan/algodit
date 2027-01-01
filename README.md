@@ -388,6 +388,19 @@ docker compose exec -T postgres pg_dump -U postgres --format=custom algodit > al
 
 Klasik Mac, 1990'ların System 7'sine benzer: sekmeler menü çubuğudur, Board'da yeni işin gideceği sütunun başlığı çizgilidir, biten işin kutusunda çarpı durur. Klasik Mac'in ve Fosfor'un yazı tipleri macOS'un içindedir, programla dağıtılmaz.
 
+### Sağ tık menüsü
+
+Sağ tıkladığın şey seçilir ve işlemleri farenin yanında açılır. Ok tuşları, `Enter` ve `Esc` de çalışır.
+
+| Nereye | Neler var |
+|---|---|
+| İş (Bugün, Tümü, Board) | Başla, Detay, Bitir, Bugüne al, Yarına al, Proje, Kategori, Sil; Board'da Sütun |
+| Fikir | Detay, İşe çevir, Projeler, Sil |
+| Proje adı ya da board'un boş yeri | Proje özellikleri, Kanban ya da Liste, Yeni proje, Projeyi sil |
+| Alt iş (iş penceresinde) | Adını değiştir, Bitir, Sil |
+
+Projedeki işin **Gününü kaldır** seçeneği de vardır; projesiz iş günsüz kalamaz. Notu, alt işi ya da tekrarı olan iş, notu olan fikir ve proje silinmeden önce sorulur.
+
 ### Kısayollar
 
 | Tuş | Ne yapar |
@@ -481,7 +494,7 @@ Temalar:
 İyileştirmeler, kullanırken çıkanlar:
 
 - [x] **Mola bitiş sesi:** mola bitince program ses çalar; bildirim görünmese de duyulur
-- [ ] **Sağ tık menüsü:** Bugün, Board, Fikirler ve benzeri yerlerde işe, fikre ya da projeye sağ tıklayınca hızlı işlemler açılır
+- [x] **Sağ tık menüsü:** Bugün, Board, Fikirler ve iş penceresinde işe, fikre, alt işe ya da projeye sağ tıklayınca hızlı işlemler açılır
 - [x] **Pencereye uyan yazı:** nottaki uzun madde, numara ve yapılacak satırları pencerenin boyutuna göre alt satıra iner
 - [ ] **Dışa aktarma:** işe sağ tıklayınca detayı Markdown ya da PDF olarak kaydedilir
   - Hazır bir şablona yazılır; iş bir projeye aitse projenin bilgileri de içinde olur

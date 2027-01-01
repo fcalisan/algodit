@@ -10,6 +10,7 @@ mod ideas;
 mod image_place;
 mod item;
 mod links;
+mod menus;
 mod notes;
 mod overlay;
 mod player;
@@ -38,6 +39,7 @@ use gpui_kit::{
 use crate::{
     components::{
         dropdown,
+        menu::{self, Menu},
         window_frame::{status_bar, tab, tab_page, window_frame},
     },
     model::{Connection, Model, today},
@@ -107,6 +109,8 @@ pub struct Shell {
     activity: ActivityState,
     farm: FarmState,
     overlay: Option<Overlay>,
+    /// Sağ tık menüsü.
+    menu: Option<Entity<Menu>>,
     overlay_focus: FocusHandle,
     extra_minutes: Entity<InputState>,
     /// Odak sesinin düzeyi.
@@ -136,6 +140,7 @@ pub fn bind_keys(cx: &mut App) {
         KeyBinding::new("escape", CloseOverlay, None),
     ]);
     dropdown::bind_keys(cx);
+    menu::bind_keys(cx);
     // Odaktaki öğe ekrandan kalksa da çalışsınlar diye uygulama genelindedir.
     cx.on_action(|_: &Quit, cx| cx.quit());
     // Kutularda kalan yazı, model son kaydını yapmadan önce ona geçmelidir.
@@ -315,6 +320,7 @@ impl Shell {
             activity: ActivityState::default(),
             farm: FarmState::new(cx.focus_handle()),
             overlay: None,
+            menu: None,
             overlay_focus: cx.focus_handle(),
             extra_minutes,
             volume,
@@ -428,6 +434,7 @@ impl Shell {
         }
         self.screen = screen;
         self.added = None;
+        self.menu = None;
     }
 
     fn show(&mut self, screen: Screen, window: &mut Window, cx: &mut Context<Self>) {
@@ -527,5 +534,6 @@ impl Render for Shell {
             .child(tab_page(tabs, content, cx))
             .child(status_bar(cells, failed, cx))
             .children(overlay)
+            .children(self.menu.clone())
     }
 }

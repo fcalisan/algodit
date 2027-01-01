@@ -14,8 +14,9 @@ use algodit_core::{
 };
 use gpui_kit::{
     AnyElement, App, ClickEvent, Context, InteractiveElement as _, IntoElement, KeyDownEvent,
-    ParentElement as _, Role, SharedString, StatefulInteractiveElement as _, Styled as _,
-    TestSupportExt as _, Window, div, prelude::FluentBuilder as _, px,
+    MouseButton, MouseDownEvent, ParentElement as _, Role, SharedString,
+    StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, Window, div,
+    prelude::FluentBuilder as _, px,
 };
 
 use crate::{
@@ -330,6 +331,15 @@ impl Shell {
                 }
                 cx.notify();
             }))
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(move |this, event: &MouseDownEvent, window, cx| {
+                    this.selected = Some(id);
+                    this.added = None;
+                    window.focus(&this.list_focus, cx);
+                    this.open_task_menu(id, event.position, window, cx);
+                }),
+            )
             .test_support()
             .into_any_element()
     }
