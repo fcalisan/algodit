@@ -100,6 +100,22 @@ const TABLE: [&str; 11] = [
     "XXXXXXXXXXXXXX",
 ];
 
+/// Okla bağlı iki kutu.
+const DRAWING: [&str; 12] = [
+    "XXXXXX........",
+    "X....X........",
+    "X....X........",
+    "XXXXXX........",
+    "..X...........",
+    "..X......X....",
+    "..X......XX...",
+    "..XXXXXXXXXX..",
+    ".........XX...",
+    ".........X....",
+    "........XXXXXX",
+    "........XXXXXX",
+];
+
 enum Face {
     Text(&'static str),
     Pixels(&'static [&'static str]),
@@ -203,11 +219,14 @@ fn groups() -> [Vec<Tool>; 3] {
     ]
 }
 
-/// İmlecin durduğu yerde açık olan biçimlerin düğmesi basılı durur. `add_image`
-/// verilmezse resim düğmesi çizilmez. Tablo düğmesi, `open_menu` ile tablonun menüsünü açar.
+/// İmlecin durduğu yerde açık olan biçimlerin düğmesi basılı durur. `add`, resim ve
+/// şema ekler; verilmezse düğmeleri çizilmez. Tablo düğmesi, `open_menu` ile tablonun menüsünü açar.
 pub fn note_toolbar(
     editor: &Entity<EditorView>,
-    add_image: Option<impl Fn(&(), &mut Window, &mut App) + 'static>,
+    add: Option<(
+        impl Fn(&(), &mut Window, &mut App) + 'static,
+        impl Fn(&(), &mut Window, &mut App) + 'static,
+    )>,
     open_menu: OpenMenu,
     cx: &App,
 ) -> AnyElement {
@@ -219,15 +238,24 @@ pub fn note_toolbar(
         )
     });
     let ink = cx.skin().roles.ink;
-    let image = add_image.map(|add_image| {
-        tool_button(
+    let add = add.map(|(add_image, add_drawing)| {
+        let image = tool_button(
             "resim-ekle",
             ("Resim ekle", ""),
             pattern(&IMAGE, ink),
             false,
             cx,
             move |window, cx| add_image(&(), window, cx),
-        )
+        );
+        let drawing = tool_button(
+            "sema-ekle",
+            ("Şema çiz", ""),
+            pattern(&DRAWING, ink),
+            false,
+            cx,
+            move |window, cx| add_drawing(&(), window, cx),
+        );
+        [image, drawing]
     });
     let in_table = editor.read(cx).in_table();
     let noted = editor.clone();
@@ -257,7 +285,7 @@ pub fn note_toolbar(
                 .flex()
                 .joined(&cx.skin().roles)
                 .child(table)
-                .children(image),
+                .children(add.into_iter().flatten()),
         )
         .into_any_element()
 }

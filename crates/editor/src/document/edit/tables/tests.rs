@@ -341,6 +341,7 @@ fn changes() -> Vec<Change> {
         ("/list", |e| run(e, BlockCommand::OrderedList)),
         ("/quote", |e| run(e, BlockCommand::Quote)),
         ("/image", |e| run(e, BlockCommand::Image)),
+        ("/drawing", |e| run(e, BlockCommand::Drawing)),
         ("/table", |e| {
             run(e, BlockCommand::Table(TableTemplate::Blank));
         }),

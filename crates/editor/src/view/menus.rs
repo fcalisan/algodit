@@ -50,7 +50,7 @@ impl EditorView {
         SLASH_COMMANDS
             .iter()
             .filter(|(_, command)| match command {
-                BlockCommand::Image => self.offers_images,
+                BlockCommand::Image | BlockCommand::Drawing => self.offers_images,
                 // The ready tables show up once their name is being typed: the menu stays short.
                 BlockCommand::Table(template) => {
                     !query.is_empty() || *template == TableTemplate::Blank
@@ -146,8 +146,10 @@ impl EditorView {
         );
         self.marked = None;
         self.changed(cx);
-        if command == BlockCommand::Image {
-            cx.emit(EditorEvent::ImageWanted);
+        match command {
+            BlockCommand::Image => cx.emit(EditorEvent::ImageWanted),
+            BlockCommand::Drawing => cx.emit(EditorEvent::DrawingWanted),
+            _ => {}
         }
     }
 

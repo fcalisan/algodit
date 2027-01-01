@@ -7,6 +7,7 @@ mod activity;
 mod backup;
 mod board;
 mod clips;
+mod drawings;
 mod export;
 mod guard;
 mod lock;
@@ -16,7 +17,10 @@ mod sites;
 mod sound;
 mod vault;
 
-use std::time::{Duration, Instant, SystemTime};
+use std::{
+    collections::HashMap,
+    time::{Duration, Instant, SystemTime},
+};
 
 use algodit_core::{
     config,
@@ -52,6 +56,7 @@ pub use activity::Period;
 pub use backup::Backup;
 pub use board::TypedKey;
 pub use clips::{AskPlace, AskedImage, NewImage, Place};
+pub use drawings::Sketch;
 pub use export::Format;
 pub use lock::AskReason;
 pub use sound::OpenPlayer;
@@ -112,6 +117,8 @@ pub struct Model {
     sites: Sites,
     clips: Clips,
     music: Music,
+    /// Okunmuş şemalar.
+    drawings: HashMap<i64, Sketch>,
     /// `⌃⌥F` kurulamadıysa nedeni.
     pub hotkey_problem: Option<SharedString>,
     /// Son yedek. Program açıldığından beri alınmadıysa boştur.
@@ -154,6 +161,7 @@ impl Model {
             sites: Sites::default(),
             clips: Clips::default(),
             music: Music::default(),
+            drawings: HashMap::new(),
             hotkey_problem: None,
             backup: None,
             activity: Activity::default(),

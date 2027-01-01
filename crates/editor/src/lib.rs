@@ -27,6 +27,9 @@
 //! - Tablolar (`document/edit/tables.rs`, `table.rs`): hücre, yazı bloğudur. Markdown'da
 //!   GFM tablosudur, hücredeki satır sonu `<br>` olur. Silme, yapıştırma ve biçimler
 //!   hücreleri birleştirmez, satırları eksiltmez.
+//! - Şemalar resim gibi durur, çizimi uygulama verir. `/` menüsündeki Şema
+//!   `DrawingWanted` gönderir, `reload_image` değişen şemayı yeniden ister; yenisi
+//!   gelene kadar eskisi görünür. Ekran ölçeği değişince de yeniden istenir.
 //! - Dışa aktarma (`document/export.rs`): Markdown'dan HTML, resimlerin taşınması
 //!   ve görünen kısımlarının PNG'si.
 //! - Kopyalanan ve kesilen her şey `set_clipboard_writer` ile verilen yazıcıdan

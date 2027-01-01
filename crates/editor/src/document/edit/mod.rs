@@ -109,6 +109,8 @@ pub enum BlockCommand {
     Rule,
     /// Asks the application for an image.
     Image,
+    /// Asks the application for a drawing, which it inserts as an image.
+    Drawing,
     /// Inserts a table after the block (in its place if it is empty).
     Table(TableTemplate),
 }

@@ -40,7 +40,7 @@ impl Default for SoundChoice {
     }
 }
 
-/// İş, fikir ve proje pencerelerinin son eni ve boyu. Boyutu hiç
+/// İş, fikir, proje ve şema pencerelerinin son eni ve boyu. Boyutu hiç
 /// değiştirilmediyse boştur.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -48,6 +48,7 @@ pub struct WindowSizes {
     pub task: Option<[f32; 2]>,
     pub idea: Option<[f32; 2]>,
     pub project: Option<[f32; 2]>,
+    pub drawing: Option<[f32; 2]>,
 }
 
 impl Default for Settings {

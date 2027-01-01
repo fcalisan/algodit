@@ -6,6 +6,7 @@ pub mod challenge;
 pub mod config;
 pub mod day;
 pub mod db;
+pub mod drawing;
 pub mod editor_title;
 pub mod export;
 pub mod farm;

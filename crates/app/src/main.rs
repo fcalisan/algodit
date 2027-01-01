@@ -11,6 +11,7 @@ use gpui_kit::{App, AppContext as _, Entity, Global, Menu, MenuItem};
 use crate::{
     model::{AskPlace, AskReason, Model, NewImage, OpenPlayer},
     platform::{
+        drawing_window::forget_drawing,
         extension::bridge,
         hotkey::Hotkey,
         is_driven,
@@ -61,6 +62,7 @@ fn main() {
             let model = model.clone();
             move |cx, id| {
                 forget_item(id, cx);
+                forget_drawing(id, cx);
                 if is_main_window(id, cx) {
                     model.update(cx, |model, cx| {
                         model.flush_typed();

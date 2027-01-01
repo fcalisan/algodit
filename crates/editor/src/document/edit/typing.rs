@@ -341,8 +341,8 @@ impl Editor {
                 self.convert_block(block, Kind::CodeBlock, attrs);
             }
             BlockCommand::Rule => self.insert_rule_after(block),
-            // The application inserts it once the image is chosen.
-            BlockCommand::Image => {}
+            // The application inserts it once it is chosen.
+            BlockCommand::Image | BlockCommand::Drawing => {}
             BlockCommand::Table(template) => self.insert_table_raw(template),
         }
     }

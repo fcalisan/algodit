@@ -3,6 +3,7 @@
 pub mod activity;
 pub mod board;
 pub mod challenges;
+pub mod drawings;
 pub mod farm;
 pub mod fields;
 pub mod focus;

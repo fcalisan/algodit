@@ -38,6 +38,8 @@ pub enum ImageInput {
 /// The selected image, for a toolbar.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SelectedImage {
+    /// Address of the image, without its look.
+    pub name: String,
     /// Name of the image, shown when it cannot be.
     pub alt: String,
     /// Text under the image.
@@ -55,7 +57,26 @@ pub struct SelectedImage {
 pub(crate) enum Picture {
     Loading,
     Ready(Arc<RenderImage>),
+    /// Its content changed: it stays on the screen until the new one is there.
+    Outdated(Arc<RenderImage>),
     Broken,
+}
+
+impl Picture {
+    fn shown(&self) -> Option<&Arc<RenderImage>> {
+        match self {
+            Self::Ready(picture) | Self::Outdated(picture) => Some(picture),
+            Self::Loading | Self::Broken => None,
+        }
+    }
+
+    fn outdate(&mut self) {
+        *self = match std::mem::replace(self, Self::Loading) {
+            Self::Ready(picture) => Self::Outdated(picture),
+            Self::Broken => Self::Loading,
+            other => other,
+        };
+    }
 }
 
 /// What a handle changes.
@@ -184,7 +205,11 @@ impl EditorView {
 
     /// Starts loading the new images of the document and takes those that arrived.
     pub(crate) fn load_images(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.scale = window.scale_factor();
+        // A drawing is made for the scale of the screen.
+        if self.scale != window.scale_factor() {
+            self.scale = window.scale_factor();
+            self.pictures.values_mut().for_each(Picture::outdate);
+        }
         let revision = self.editor.revision();
         if self.pictures_at != Some(revision) {
             self.pictures_at = Some(revision);
@@ -193,7 +218,7 @@ impl EditorView {
             }
         }
         let loading = |(name, picture): (&String, &Picture)| {
-            matches!(picture, Picture::Loading).then(|| name.clone())
+            matches!(picture, Picture::Loading | Picture::Outdated(_)).then(|| name.clone())
         };
         let names: Vec<String> = self.pictures.iter().filter_map(loading).collect();
         for name in names {
@@ -205,9 +230,28 @@ impl EditorView {
                     Some(Some(picture)) => Picture::Ready(picture),
                 },
             };
-            self.pictures.insert(name, picture);
+            let new = picture.shown().cloned();
+            let old = self.pictures.insert(name, picture);
+            let old = old.as_ref().and_then(Picture::shown).cloned();
+            if let Some(old) = old.filter(|old| new.is_none_or(|new| !Arc::ptr_eq(old, &new))) {
+                cx.drop_image(old, Some(window));
+            }
             // The block is no longer as high as its marker.
             self.heights.borrow_mut().clear();
+        }
+    }
+
+    /// Addresses of the images of the document.
+    #[must_use]
+    pub fn image_names(&self) -> Vec<String> {
+        self.editor.image_names()
+    }
+
+    /// Asks the resolver again for the image at the address `name`: its content changed.
+    pub fn reload_image(&mut self, name: &str, cx: &mut Context<Self>) {
+        if let Some(picture) = self.pictures.get_mut(name) {
+            picture.outdate();
+            cx.notify();
         }
     }
 
@@ -217,8 +261,8 @@ impl EditorView {
             if let Some(source) = self.resolve_image(&name) {
                 source.remove_asset(cx);
             }
-            if let Picture::Ready(picture) = picture {
-                cx.drop_image(picture, None);
+            if let Some(picture) = picture.shown() {
+                cx.drop_image(picture.clone(), None);
             }
         }
     }
@@ -231,6 +275,7 @@ impl EditorView {
         let focus = self.image.as_ref()?;
         let (node, saved) = self.focused_image()?;
         Some(SelectedImage {
+            name: ImageLook::read(attr(node, "src")).0.to_owned(),
             alt: attr(node, "alt").to_owned(),
             caption: attr(node, "title").to_owned(),
             look: focus.draft.unwrap_or(saved),
@@ -241,10 +286,7 @@ impl EditorView {
 
     pub(super) fn selected_picture(&self) -> Option<Arc<RenderImage>> {
         let name = ImageLook::read(attr(self.focused_image()?.0, "src")).0;
-        match self.pictures.get(name)? {
-            Picture::Ready(picture) => Some(picture.clone()),
-            _ => None,
-        }
+        self.pictures.get(name)?.shown().cloned()
     }
 
     fn focused_image(&self) -> Option<(&Node, ImageLook)> {
@@ -669,8 +711,8 @@ impl EditorView {
                     view.on_image_down(&path, event, window, cx);
                 }),
             );
-        let frame = match self.pictures.get(name) {
-            Some(Picture::Ready(picture)) => {
+        let frame = match self.pictures.get(name).and_then(Picture::shown) {
+            Some(picture) => {
                 let shown = if cropping { Crop::FULL } else { look.crop };
                 let part = visible_size(picture, shown);
                 let frame = match look.width {

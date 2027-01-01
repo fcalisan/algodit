@@ -6,6 +6,7 @@ use std::{
 };
 
 use algodit_core::{
+    drawing::{self, Drawing, Palette},
     export::{Sheet, address, file_name},
     images,
 };
@@ -15,7 +16,10 @@ use gpui_kit::{AppContext as _, AsyncApp, Context, WeakEntity};
 use smol::channel::unbounded;
 
 use super::{Job, Model, today};
-use crate::platform::{is_driven, pdf};
+use crate::{
+    platform::{is_driven, pdf},
+    theme::paper_palette,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Format {
@@ -99,12 +103,15 @@ async fn write(
     let sheet = sheet.await.map_err(|error| error.to_string())?;
     let sheet = sheet.ok_or("İş silinmiş.")?;
     let to = path.to_owned();
+    let palette = cx.update(|cx| paper_palette(cx));
     if format == Format::Markdown {
-        let writing = cx.background_spawn(async move { write_markdown(&sheet.markdown(), &to) });
+        let writing = cx.background_spawn(async move { write_markdown(&sheet, &palette, &to) });
         return writing.await.map_err(|error| error.to_string());
     }
     let title = sheet.title.clone();
-    let page = cx.background_spawn(async move { page(&sheet) }).await;
+    let page = cx
+        .background_spawn(async move { page(&sheet, &palette) })
+        .await;
     let executor = cx.background_executor().clone();
     let file = pdf::write(page, title, executor).await?;
     cx.background_spawn(async move { fs::write(to, file) })
@@ -114,12 +121,12 @@ async fn write(
 
 /// Resimler dosyanın yanındaki klasöre kopyalanır. Adları içeriklerinden
 /// geldiği için klasördeki başka bir dosyayı ezmezler.
-fn write_markdown(markdown: &str, path: &Path) -> io::Result<()> {
+fn write_markdown(sheet: &Sheet, palette: &Palette, path: &Path) -> io::Result<()> {
     let stem = path.file_stem().unwrap_or_default().to_string_lossy();
     let folder = format!("{stem} resimleri");
     let mut problem = None;
-    let moved = relink_images(markdown, |src| {
-        let (name, file) = shown_image(src)?;
+    let moved = relink_images(&sheet.markdown(), |src| {
+        let (name, file) = shown_drawing(src, sheet, palette).or_else(|| shown_image(src))?;
         let to = path.with_file_name(&folder);
         let copied = fs::create_dir_all(&to).and_then(|()| fs::write(to.join(&name), file));
         if let Err(error) = copied {
@@ -150,13 +157,31 @@ fn shown_image(src: &str) -> Option<(String, Vec<u8>)> {
     ))
 }
 
+/// Şemanın görünen kısmının SVG'si ve dosya adı.
+fn shown_drawing(src: &str, sheet: &Sheet, palette: &Palette) -> Option<(String, Vec<u8>)> {
+    let (address, look) = ImageLook::read(src);
+    let id = drawing::id_of(address)?;
+    let known = sheet.drawings.iter().find(|(known, _)| *known == id);
+    let empty = Drawing::default();
+    let crop = look.crop;
+    let shown = [crop.left, crop.top, crop.right, crop.bottom];
+    let svg = drawing::svg(known.map_or(&empty, |(_, drawing)| drawing), palette, shown);
+    // Kırpılmış hâli ile tamamı aynı notta durabilir.
+    let edges = match crop == Crop::FULL {
+        true => String::new(),
+        false => shown.map(|edge| format!("-{:.0}", edge * 1000.)).concat(),
+    };
+    Some((format!("sema-{id}{edges}.svg"), svg.into_bytes()))
+}
+
 /// PDF'in sayfası. Resimler içindedir; sayfa başka hiçbir yere ulaşamaz.
-fn page(sheet: &Sheet) -> String {
+fn page(sheet: &Sheet, palette: &Palette) -> String {
     let facts = to_html(&sheet.facts(), |_| None);
     let contents = to_html(&sheet.contents(), |src| {
-        let (name, file) = shown_image(src)?;
+        let (name, file) = shown_drawing(src, sheet, palette).or_else(|| shown_image(src))?;
         let kind = match name.rsplit('.').next()? {
             "jpg" => "jpeg",
+            "svg" => "svg+xml",
             kind => kind,
         };
         let file = BASE64_STANDARD.encode(file);

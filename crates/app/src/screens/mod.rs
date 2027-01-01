@@ -4,6 +4,7 @@ mod activity;
 mod board;
 mod capture;
 mod connection;
+mod drawing;
 mod farm;
 mod focus;
 mod ideas;
@@ -43,7 +44,10 @@ use crate::{
         window_frame::{status_bar, tab, tab_page, window_frame},
     },
     model::{Connection, Model, today},
-    platform::window::{in_main_window, open_capture_window, put_items_away},
+    platform::{
+        drawing_window::put_drawings_away,
+        window::{in_main_window, open_capture_window, put_items_away},
+    },
     screens::{
         activity::ActivityState, board::BoardState, farm::FarmState, ideas::IdeasState,
         overlay::Overlay, records::RecordsState, settings::SettingsForm, vault::VaultForm,
@@ -51,6 +55,7 @@ use crate::{
 };
 
 pub use capture::Capture;
+pub use drawing::DrawingWindow;
 pub use image_place::ImagePlace;
 pub use item::ItemWindow;
 pub use player::Player;
@@ -146,6 +151,7 @@ pub fn bind_keys(cx: &mut App) {
     // Kutularda kalan yazı, model son kaydını yapmadan önce ona geçmelidir.
     cx.on_app_quit(|cx| {
         put_items_away(cx);
+        put_drawings_away(cx);
         std::future::ready(())
     })
     .detach();

@@ -248,7 +248,7 @@ Her gün başağın altında üç küçük görev durur. Koşulu dolan görev ke
 - Alt işler tek seviyedir, Bugün listesine girmez ve kendi başına tekrar etmez. Adını değiştirmek için çift tıkla; `Enter` kaydeder, `Esc` vazgeçer.
 - Kategoriler bütün projelerde ortaktır, **Ayarlar**'da eklenir.
 
-**Notlar** bloklardan oluşur: başlık, liste, yapılacak kutusu, alıntı, kod, [tablo](#tablolar). Üstteki araç çubuğu seçili satırları ya da yazıyı biçimler; imlecin durduğu yerdeki biçimin düğmesi basılı görünür, üzerine gelince kısayolu çıkar. Satır başında `/` yazınca blok menüsü açılır; `/baslik` ya da `/yap` gibi yazarak süzersin. Şu kısaltmalar da çalışır:
+**Notlar** bloklardan oluşur: başlık, liste, yapılacak kutusu, alıntı, kod, [tablo](#tablolar), [şema](#şema-çizimi). Üstteki araç çubuğu seçili satırları ya da yazıyı biçimler; imlecin durduğu yerdeki biçimin düğmesi basılı görünür, üzerine gelince kısayolu çıkar. Satır başında `/` yazınca blok menüsü açılır; `/baslik` ya da `/yap` gibi yazarak süzersin. Şu kısaltmalar da çalışır:
 
 | Yazdığın | Ne olur |
 |---|---|
@@ -277,6 +277,43 @@ Notta `/tablo` yaz ya da araç çubuğundaki tablo düğmesine bas. Boş tablo v
 - Hücreye yazı ve yazı biçimi girer; liste, resim ya da başka bir tablo girmez. Yapıştırdığın satırlar hücrede alt alta durur.
 - Hücreleri silmek içlerini boşaltır. Tabloyu kaldırmak için menüden **Tabloyu sil**'i seç.
 - Toplama, sıralama ve sütun türü yoktur. Kopyaladığın Markdown tablosu yapıştırınca tablo olur.
+
+### Şema çizimi
+
+Notta `/şema` yaz ya da araç çubuğundaki şema düğmesine bas: çizim kendi penceresinde açılır, notta resim gibi durur. Sonra açmak için şemaya çift tıkla ya da seçip **Düzenle**'ye bas. İş ve fikir notlarındadır, kasada yoktur.
+
+- **Çizim:** kutu, elips, düz yazı, ok ve serbest çizgi; renksiz ya da sekiz renkten biri. Kutudan kutuya çekilen ok ikisine bağlanır, kutuyu taşıyınca peşinden gelir.
+- Yazmak için kutuya ya da oka çift tıkla. `Enter` bitirir, `⇧Enter` alt satıra geçer. Kutu yazıya göre büyür.
+- **Diz** kutuları okların yönüne göre sıralar.
+- Yazdığın ve çizdiğin kendiliğinden kaydedilir. Geri alma, pencere kapanınca sıfırlanır.
+- Renkler temayla değişir. Şema [dışa aktarınca](#dışa-aktarma) her temada açık zeminlidir: PDF'in içinde, Markdown'da ayrı bir SVG dosyasıdır.
+
+**Yazıdan şema** düğmesi yanda bir yazı kutusu açar. Her satıra bir bağlantı yaz, **Ekle**'ye ya da `⌘Enter`'a bas. **Nasıl yazılır?** aynı kuralları resimli örneklerle gösterir; örneği tek tıkla kutuya alırsın.
+
+| Yazdığın | Ne olur |
+|---|---|
+| `Sipariş -> Ödeme -> Kargo` | Üç kutu, iki ok |
+| `Ödeme -> Kargo: onay gelince` | Son okun üstünde yazı |
+| `Müşteri -- Adres` | Ucu olmayan çizgi |
+| `(Başla) -> Form` | Parantezli ad elips olur |
+| `[Not: acil] -> Ekip` | İçinde `:` ya da `->` geçen ad |
+| `Yedek kutu` | Oksuz tek kutu |
+
+- Aynı ad aynı kutudur. Yazıyı yeniden ekleyince yalnızca yeni kutular ve oklar gelir; yazıdan sildiğin satırın kutusu çizimde kalır.
+- Hatalı satır varsa hiçbir şey eklenmez, satırın numarası yazılır.
+
+| Tuş | Çizim penceresinde |
+|---|---|
+| `S` `K` `E` `Y` `O` `C` | Seç, kutu, elips, yazı, ok, serbest çizgi |
+| `⌘Z`, `⌘⇧Z` | Geri al, yinele |
+| `⌘A`, `⌘D`, `⌫` | Hepsini seç, çoğalt, sil |
+| `Enter` | Seçili şeklin yazısını yaz |
+| Ok tuşları | Seçileni 10 piksel kaydır |
+| `Esc` | Sırayla: yazıyı, seçimi, pencereyi kapat |
+
+Boş yerden sürükleyince çevrelenen şekiller seçilir, `⇧` tık seçime ekler. İki parmakla kaydırınca sayfa gezer; yakınlaştırma yoktur. Çok büyük şema notta küçülerek görünür.
+
+Şemalar veritabanında durur, notta yalnızca numaraları yazar. Notun içinde kopyalanan şema aynı şemadır: birini değiştirince öteki de değişir. Nottan silinen şema veritabanında kalır. Çizim penceresi, notun penceresi kapanınca ya da iş silinince açık kalır.
 
 ### Dışa aktarma
 
@@ -440,6 +477,8 @@ Projedeki işin **Gününü kaldır** seçeneği de vardır; projesiz iş güns�
 | `Esc` | En üsttekini kapat: önizleme, soru ya da arama; hiçbiri yoksa işin, fikrin ya da projenin penceresi |
 | `⌘W`, `⌘Q` | Öndeki pencereyi kapat, çık |
 
+Çizim penceresinin tuşları [Şema çizimi](#şema-çizimi)'ndedir.
+
 `⌘1`-`⌘8`, `⌘N` ve `⌘O` işin ya da fikrin penceresinde de çalışır: ana pencereyi öne getirir, kapalıysa açar.
 
 `⌃⌥F` başka bir programdaysa **Ayarlar**'da uyarı çıkar; kısayol o zaman yalnızca Algodit öndeyken çalışır.
@@ -476,7 +515,7 @@ themes/        Tema dosyaları: ham renkler ve görevleri.
 Yeni tema için `themes/` altına bir JSON eklenir ve `crates/app/src/theme/mod.rs` içindeki `FILES` listesine yazılır; Ayarlar'da kendiliğinden görünür. Dosyadaki `style`, kenarların ve başlık çubuğunun biçimini seçer; bu çizimler `crates/app/src/components/` içindedir.
 
 ```bash
-cargo test --workspace          # sayaç, mola, puan, görev, gün, tekrar, tarla, karne, program ve site kilidi, odak sesleri, müzik bağlantısı, istatistik, kaydedilen sayfa, hızlı not, şifreleme, aktivite, editör başlığı, site adı, metin ayıklama, not biçimleri, tablolar, dışa aktarma ve pencere yeri
+cargo test --workspace          # sayaç, mola, puan, görev, gün, tekrar, tarla, karne, program ve site kilidi, odak sesleri, müzik bağlantısı, istatistik, kaydedilen sayfa, hızlı not, şifreleme, aktivite, editör başlığı, site adı, metin ayıklama, not biçimleri, tablolar, şemalar, dışa aktarma ve pencere yeri
 cargo clippy --workspace
 ```
 
@@ -521,7 +560,7 @@ Temalar:
   - Hazır bir şablona yazılır; iş bir projeye aitse projenin bilgileri de içinde olur
 - [x] **Alt işi hızlı düzenleme:** iş detayında alt işe çift tıklayınca düzenlenir
 - [x] **Tablolar:** notta tablo; satır ve sütun eklenir, silinir, taşınır. Karşılaştırma, bütçe ve haftalık plan için hazır şablonlar
-- [ ] **Şema çizimi:** kutu, ok ve serbest çizgiyle çizim; yazıdan şema (`A -> B`) ve yazımını anlatan rehber
+- [x] **Şema çizimi:** kutu, ok ve serbest çizgiyle çizim; yazıdan şema (`A -> B`) ve yazımını anlatan rehber
 - [x] **Kasayı sıfırlama:** parola ve kurtarma kodu birlikte kaybolunca kasa sıfırlanıp yeniden kurulur; içindeki kayıtlar silinir
 - [x] **Resim kopyalama:** iş detayına eklenen resim kopyalanır ve resim olarak yapıştırılır
 

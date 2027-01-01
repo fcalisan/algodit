@@ -135,22 +135,12 @@ pub fn open_item(shown: Shown, model: &Entity<Model>, opener: &Window, cx: &mut 
     let wanted = kept.map_or(size(px(first.0), px(first.1)), |[width, height]| {
         size(px(width), px(height))
     });
-    let display = opener.display(cx);
-    let screen = display.as_ref().map(|display| display.visible_bounds());
     // Açan pencere şu an kullanımdadır, ona yeniden girilemez.
     let last = last.and_then(|last| match opener.window_handle() == last {
         true => Some(opener.bounds()),
         false => last.update(cx, |_, window, _| window.bounds()).ok(),
     });
-    let bounds = place(last, opener.bounds(), wanted.max(&minimum), screen);
-    let options = WindowOptions {
-        window_bounds: Some(WindowBounds::Windowed(bounds)),
-        window_min_size: Some(minimum),
-        display_id: display.map(|display| display.id()),
-        titlebar: None,
-        app_owns_titlebar_drag: true,
-        ..Default::default()
-    };
+    let (bounds, options) = beside(last, wanted, minimum, opener, cx);
     cx.global_mut::<ItemWindows>().0.push(OpenItem {
         shown,
         window: None,
@@ -180,6 +170,28 @@ pub fn open_item(shown: Shown, model: &Entity<Model>, opener: &Window, cx: &mut 
         });
     })
     .detach();
+}
+
+/// `last` penceresinin yanında açılacak pencerenin yeri ve ayarları.
+pub(super) fn beside(
+    last: Option<Bounds<Pixels>>,
+    wanted: Size<Pixels>,
+    minimum: Size<Pixels>,
+    opener: &Window,
+    cx: &App,
+) -> (Bounds<Pixels>, WindowOptions) {
+    let display = opener.display(cx);
+    let screen = display.as_ref().map(|display| display.visible_bounds());
+    let bounds = place(last, opener.bounds(), wanted.max(&minimum), screen);
+    let options = WindowOptions {
+        window_bounds: Some(WindowBounds::Windowed(bounds)),
+        window_min_size: Some(minimum),
+        display_id: display.map(|display| display.id()),
+        titlebar: None,
+        app_owns_titlebar_drag: true,
+        ..Default::default()
+    };
+    (bounds, options)
 }
 
 /// Son açılan pencerenin biraz sağ altı. Pencere yoksa ya da oraya sığmıyorsa
@@ -405,7 +417,7 @@ pub fn native_view(window: &Window) -> Option<Retained<NSView>> {
 
 /// `panel`, programı öne getirmeyen penceredir.
 #[cfg(target_os = "macos")]
-fn square_corners(window: &Window, panel: bool) {
+pub(super) fn square_corners(window: &Window, panel: bool) {
     use objc2_app_kit::NSWindowStyleMask;
 
     let Some(view) = native_view(window) else {
@@ -425,7 +437,7 @@ fn square_corners(window: &Window, panel: bool) {
 }
 
 #[cfg(not(target_os = "macos"))]
-fn square_corners(_: &Window, _: bool) {}
+pub(super) fn square_corners(_: &Window, _: bool) {}
 
 #[cfg(target_os = "macos")]
 fn display_under_mouse() -> Option<DisplayId> {

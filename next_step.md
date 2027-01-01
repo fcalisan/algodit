@@ -9,8 +9,10 @@
 5. Alt işi hızlı düzenleme: yazıldı, denendi. Boş bırakılan adın uyarısı görülmedi.
 6. Sağ tık menüsü: yazıldı, üç temada denendi.
 7. Dışa aktarma: yazıldı, denendi. Kaydetme penceresi ve Finder sürücüde açılmaz, pakette bakılır.
-8. Tablolar: yazıldı, üç temada, dar pencerede, kasada ve PDF'te denendi. Paketten önce gerçek notlarda kaç notun okunuşunun değiştiği sayılır (yalnızca sayı). Kopyalanan Markdown tablosunu yapıştırmayı Fatih pakette dener: sürücü panoya dokunmaz.
-9. Şema çizimi: Fatih seçti (2 Ocak 2027): kendi çizim ekranımız (kutu, elips, yazı, serbest çizgi, kutulara bağlı oklar; kendi penceresi, notta resim gibi durur) **ve** yazıdan şema (`A -> B`) birlikte. Yazımı anlatan bir rehber ekranı da istedi. Excalidraw gömülmez.
+8. Tablolar: yazıldı, üç temada, dar pencerede, kasada ve PDF'te denendi. Gerçek notların hiçbirinin okunuşu değişmiyor (2 Ocak'ta sayıldı). Kopyalanan Markdown tablosunu yapıştırmayı Fatih pakette dener: sürücü panoya dokunmaz.
+9. Şema çizimi: yazıldı, üç temada denendi. Fatih'in seçimi (2 Ocak 2027): kendi çizim ekranımız **ve** yazıdan şema birlikte, yazımı anlatan rehberle; Excalidraw gömülmez. Retina ekranda keskinliğine ve şemayı başka programa kopyalamaya pakette bakılır.
+
+**Dokuz kartın hepsi yazıldı; commit, yedek, paket ve Fatih'in denemeleri kaldı.** `0013` gerçek verinin kopyasında programın kendisiyle denendi: eski tablolar aynı, yalnızca göç kaydı ve programın yazdığı 1 Aktivite satırı eklendi.
 
 **Denemeler ve paket en sonda** (Fatih'in kararı, 2 Ocak 2027): kartlar arada sorulmadan sırayla yazılır; commit, paket ve Fatih'in denemeleri liste bitince yapılır.
 
@@ -20,6 +22,7 @@
 - **Resim:** `view/actions.rs`, `copy_selection` seçili resimde panoya Markdown yazısı koyar. Panoya resim de konabilir (`ClipboardItem::new_image`).
 - **Alt iş:** alt iş de `tasks` satırıdır, `Edit::SetTitle` onda da çalışır. Eksik olan yalnızca ekrandaki kutudur.
 - **Tablo:** hücre ayrı bir yazı bloğudur (`Kind::TableCell`), kuralları `document/edit/tables.rs`'de. `no_change_breaks_a_table` her düzenlemeyi her hücrede dener: tablo dikdörtgen kalır, yazıldığı gibi geri okunur. Eski bir hata da düzeldi: paragraf sonundaki `⇧Enter` yeniden açılınca `\` görünüyordu.
+- **Şema:** kurallar `crates/core/src/drawing/`'de, kayıt `drawings` tablosunda (`0013_semalar.sql`, numarayı program verir). Okunamayan kayıt yazılmaz. Rastgele 2000 şemada 12.520 oktan hiçbiri kutunun üstünden geçmedi. Tuval tıklaması `prevent_default` ister, yoksa odak açılan yazı kutusundan geri alınır. Nottaki resim en çok 16 milyon pikseldir (`components/sketch.rs`). Çizilirken şema yeniden değişirse eski resim önbellekten çıkarılır (`Awaited`); yoksa dev şemada her değişiklik 50 MB tutuyordu.
 - **Sürücü:** tıklamada gerçek klavyedeki `⇧` de sayılır, seçim yapar. Komuta `mods=none` yazılır.
 - **PDF:** sayfayı `WKWebView` basar (`platform/pdf.rs`). `runOperation` takılır, pencereye bağlı yazdırma çalışır. Sistem yazı tipi Türkçe bilgisayarda "i" harfini PDF'e yanlış yazar, bu yüzden Helvetica Neue kullanılır.
 

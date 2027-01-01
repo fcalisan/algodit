@@ -146,6 +146,9 @@ pub enum EditorEvent {
     /// The `/` menu asks for an image: the application responds with
     /// [`EditorView::insert_image`].
     ImageWanted,
+    /// The `/` menu asks for a drawing: the application makes one and responds with
+    /// [`EditorView::insert_image`].
+    DrawingWanted,
     /// Images were pasted or dropped: the application stores them and responds with
     /// [`EditorView::insert_image`].
     ImagesGiven(Vec<ImageInput>),
@@ -227,6 +230,8 @@ pub struct EditorLabels {
     pub divider: SharedString,
     /// `/` menu: image.
     pub insert_image: SharedString,
+    /// `/` menu: drawing.
+    pub drawing: SharedString,
     /// `/` menu: empty table.
     pub table: SharedString,
     /// `/` menu: table comparing two options.
@@ -267,6 +272,7 @@ impl Default for EditorLabels {
             code_block: "Kod".into(),
             divider: "Ayırıcı çizgi".into(),
             insert_image: "Resim".into(),
+            drawing: "Şema".into(),
             table: "Tablo".into(),
             table_compare: "Tablo: karşılaştırma".into(),
             table_budget: "Tablo: bütçe".into(),
@@ -297,6 +303,7 @@ impl EditorLabels {
             BlockCommand::CodeBlock => &self.code_block,
             BlockCommand::Rule => &self.divider,
             BlockCommand::Image => &self.insert_image,
+            BlockCommand::Drawing => &self.drawing,
             BlockCommand::Table(TableTemplate::Blank) => &self.table,
             BlockCommand::Table(TableTemplate::Compare) => &self.table_compare,
             BlockCommand::Table(TableTemplate::Budget) => &self.table_budget,
@@ -309,7 +316,7 @@ impl EditorLabels {
 
 /// `/` menu commands: search keywords (lowercase, without Turkish marks) and effect. The label is
 /// searched too.
-pub(crate) const SLASH_COMMANDS: [(&str, BlockCommand); 15] = [
+pub(crate) const SLASH_COMMANDS: [(&str, BlockCommand); 16] = [
     ("paragraf metin text paragraph", BlockCommand::Paragraph),
     ("h1 # heading title", BlockCommand::Heading(1)),
     ("h2 ## heading title", BlockCommand::Heading(2)),
@@ -327,6 +334,7 @@ pub(crate) const SLASH_COMMANDS: [(&str, BlockCommand); 15] = [
     ("code block ```", BlockCommand::CodeBlock),
     ("divider rule separator hr ---", BlockCommand::Rule),
     ("gorsel foto fotograf image picture", BlockCommand::Image),
+    ("cizim akis kutu ok diagram drawing", BlockCommand::Drawing),
     (
         "cizelge table grid |",
         BlockCommand::Table(TableTemplate::Blank),

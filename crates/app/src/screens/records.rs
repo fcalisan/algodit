@@ -38,7 +38,8 @@ const NAME_WIDTH: f32 = 150.;
 const COPIED: &str = "Kopyalandı. 30 saniye sonra panodan silinir.";
 /// Beş satır; fazlası kaydırılır, nota yer kalsın.
 const LINES_HEIGHT: f32 = 180.;
-const NO_IMAGES: Option<fn(&(), &mut Window, &mut App)> = None;
+type Add = fn(&(), &mut Window, &mut App);
+const NO_IMAGES: Option<(Add, Add)> = None;
 
 pub(super) struct RecordsState {
     pub(super) focus: FocusHandle,
@@ -355,7 +356,7 @@ impl Shell {
         for line in &record.lines {
             self.push_record_line(line, window, cx);
         }
-        let body = note_view(&record.note, false, cx);
+        let body = note_view(&record.note, None, cx);
         let model = self.model.downgrade();
         body.update(cx, |body, _| {
             body.set_clipboard_writer(move |item, cx| {
@@ -461,7 +462,7 @@ impl Shell {
                 });
             }
             EditorEvent::LinkClicked(url) if is_web_link(url) => cx.open_url(url),
-            EditorEvent::ImageWanted | EditorEvent::ImagesGiven(_) => {
+            EditorEvent::ImageWanted | EditorEvent::DrawingWanted | EditorEvent::ImagesGiven(_) => {
                 self.report("Kasaya resim eklenemez.", cx);
             }
             _ => {}

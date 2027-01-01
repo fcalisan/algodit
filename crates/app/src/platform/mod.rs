@@ -4,6 +4,7 @@ pub mod accessibility;
 pub mod activity;
 pub mod browser;
 pub mod clipboard;
+pub mod drawing_window;
 pub mod extension;
 pub mod front_app;
 pub mod hotkey;

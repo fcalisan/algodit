@@ -6,7 +6,7 @@ use jiff::civil::Date;
 use sqlx::PgPool;
 
 use super::{
-    Error,
+    Error, drawings,
     fields::{self, Values},
     ideas::{self, IdeaEdit, LinkedIdea},
     projects::{self, ColumnRow, ProjectRow, View},
@@ -15,6 +15,7 @@ use super::{
     vault::VaultEdit,
 };
 use crate::{
+    drawing::Drawing,
     fields::{Field, FieldKind, Value},
     repeat::Repeat,
     task::Draft,
@@ -169,6 +170,10 @@ pub enum Edit {
         task: i64,
         body: String,
     },
+    SetDrawing {
+        id: i64,
+        drawing: Drawing,
+    },
     /// Notun sonuna ekler.
     AddToBody {
         task: i64,
@@ -284,6 +289,7 @@ impl Edit {
                     body
                 )
             }
+            Self::SetDrawing { id, drawing } => drawings::save(pool, *id, drawing).await,
             Self::AddToBody { task, text } => run!(
                 pool,
                 "UPDATE tasks SET body_md = concat_ws(E'\n\n', nullif(rtrim(body_md, E'\n'), ''), $2)

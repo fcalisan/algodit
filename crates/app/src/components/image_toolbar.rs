@@ -1,4 +1,5 @@
-//! Seçili resmin araçları. Not araçlarının yerine geçer.
+//! Seçili resmin araçları. Not araçlarının yerine geçer. Şema da nottaki bir
+//! resimdir; onun bir de `Düzenle` düğmesi vardır.
 
 use algodit_editor::{
     EditorView, SelectedImage,
@@ -6,7 +7,7 @@ use algodit_editor::{
 };
 use gpui_kit::{
     AnyElement, App, Entity, InteractiveElement as _, IntoElement, ParentElement as _, Role,
-    StatefulInteractiveElement as _, Styled as _, component::input::InputState, div, px,
+    StatefulInteractiveElement as _, Styled as _, Window, component::input::InputState, div, px,
 };
 
 use crate::{
@@ -119,8 +120,9 @@ pub fn image_toolbar(
     image: &SelectedImage,
     editor: &Entity<EditorView>,
     caption: Option<&Entity<InputState>>,
+    edit: Option<impl Fn(&(), &mut Window, &mut App) + 'static>,
     cx: &App,
-) -> impl IntoElement + use<> {
+) -> AnyElement {
     let bar = div()
         .id("resim-araclari")
         .role(Role::Toolbar)
@@ -131,7 +133,7 @@ pub fn image_toolbar(
         .items_center()
         .gap(px(8.));
     if image.cropping {
-        return bar.children(crop_buttons(editor));
+        return bar.children(crop_buttons(editor)).into_any_element();
     }
     let look = image.look;
     let ink = cx.skin().roles.ink;
@@ -211,10 +213,15 @@ pub fn image_toolbar(
             .child(copy)
             .into_any_element()
     });
-    bar.child(aligns)
+    let edit = edit.map(|edit| {
+        button("semayi-duzenle", "Düzenle").on_click(move |_, window, cx| edit(&(), window, cx))
+    });
+    bar.children(edit)
+        .child(aligns)
         .children(shape)
         .child(delete)
         .children(caption.map(|input| text_field(input, "Alt yazı", cx).flex_1().min_w_0()))
+        .into_any_element()
 }
 
 /// Resmin görünümünü değiştiren düğme.

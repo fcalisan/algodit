@@ -1,6 +1,7 @@
 //! İşin, fikrin ve proje özelliklerinin kendi penceresi. Birkaçı birlikte açık
 //! durabilir; her biri yalnızca gösterdiği şeyin kutularını tutar.
 
+mod drawings;
 mod idea;
 mod images;
 mod lines;
@@ -12,8 +13,9 @@ use std::{
     rc::Rc,
 };
 
-use algodit_core::db::{
-    board::Edit, ideas::IdeaEdit, recorder::Shown, search::Target, tasks::TaskRow,
+use algodit_core::{
+    db::{board::Edit, ideas::IdeaEdit, recorder::Shown, search::Target, tasks::TaskRow},
+    drawing::Drawing,
 };
 use algodit_editor::{EditorEvent, EditorView};
 use gpui_kit::{
@@ -80,6 +82,8 @@ pub struct ItemWindow {
     new_kind: usize,
     /// Onay bekleyen silme.
     doomed: Option<Doomed>,
+    /// Notta çizili duran şemalar.
+    sketches: HashMap<i64, Rc<Drawing>>,
     /// Nottaki resmin önizlemesi.
     preview: Option<Preview>,
     /// Fikre bağlanacak iş aranıyor.
@@ -126,6 +130,7 @@ impl ItemWindow {
             menu: None,
             new_kind: 0,
             doomed: None,
+            sketches: HashMap::new(),
             preview: None,
             search: None,
             subscriptions,
@@ -151,7 +156,9 @@ impl ItemWindow {
             if let Some(body) = &self.body {
                 body.update(cx, |body, cx| body.set_theme(cx.skin().editor(), cx));
             }
+            self.sketches.clear();
         }
+        self.sync_drawings(cx);
         cx.notify();
     }
 
@@ -160,7 +167,7 @@ impl ItemWindow {
         if self.body.is_some() {
             return;
         }
-        let body = note_view(note, true, cx);
+        let body = note_view(note, Some(&self.model), cx);
         let changes = |this: &mut Self,
                        body: &Entity<EditorView>,
                        event: &EditorEvent,
@@ -183,7 +190,11 @@ impl ItemWindow {
             EditorEvent::LinkClicked(url) if is_web_link(url) => cx.open_url(url),
             EditorEvent::ImageWanted => this.pick_images(window, cx),
             EditorEvent::ImagesGiven(images) => this.add_images(images.clone(), window, cx),
-            EditorEvent::ImageOpened => this.open_preview(window, cx),
+            EditorEvent::DrawingWanted => this.add_drawing(window, cx),
+            EditorEvent::ImageOpened => match this.selected_drawing(cx) {
+                Some(id) => this.open_drawing(id, window, cx),
+                None => this.open_preview(window, cx),
+            },
             _ => {}
         };
         self.subscriptions.extend([
@@ -346,10 +357,17 @@ impl ItemWindow {
             let toolbar = match editor.read(cx).selected_image() {
                 Some(image) => {
                     let caption = self.input(Slot::Caption);
-                    image_toolbar(&image, editor, caption, cx).into_any_element()
+                    let edit = self.selected_drawing(cx).map(|id| {
+                        cx.listener(move |this, _: &(), window, cx| {
+                            this.open_drawing(id, window, cx);
+                        })
+                    });
+                    image_toolbar(&image, editor, caption, edit, cx)
                 }
                 None => {
-                    let add = cx.listener(|this, _, window, cx| this.pick_images(window, cx));
+                    let image = cx.listener(|this, _, window, cx| this.pick_images(window, cx));
+                    let drawing = cx.listener(|this, _, window, cx| this.add_drawing(window, cx));
+                    let add = (image, drawing);
                     note_toolbar(editor, Some(add), open_menu.clone(), cx)
                 }
             };

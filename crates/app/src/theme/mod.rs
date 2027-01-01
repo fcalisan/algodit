@@ -7,6 +7,7 @@
 
 use std::{borrow::Cow, collections::HashMap, sync::Arc};
 
+use algodit_core::drawing::{Ink, Palette};
 use algodit_editor::EditorTheme;
 use gpui_kit::{
     App, FontFeatures, FontWeight, Global, Hsla, Pixels, Rgba, SharedString, Styled,
@@ -230,6 +231,49 @@ impl Skin {
         }
     }
 
+    /// Şemadaki rengin bu temadaki karşılığı.
+    pub fn drawing_ink(&self, ink: Ink) -> Rgba {
+        // Kutunun içi, etiketinin kâğıda karışmış hâlidir; yazı üstünde okunur.
+        const TINT: f32 = 0.16;
+        let paper = self.roles.field;
+        let tag = |tone: u8| self.tag(i16::from(tone));
+        let mix = |from: f32, to: f32| from + (to - from) * TINT;
+        match ink {
+            Ink::Ink => self.roles.ink,
+            Ink::Paper => paper,
+            Ink::Tone(tone) => tag(tone),
+            Ink::Tint(tone) => Rgba {
+                r: mix(paper.r, tag(tone).r),
+                g: mix(paper.g, tag(tone).g),
+                b: mix(paper.b, tag(tone).b),
+                a: 1.,
+            },
+        }
+    }
+
+    /// Aynı renkler, SVG'ye yazılacak biçimde.
+    pub fn palette(&self) -> Palette {
+        let hex = |ink| {
+            let Rgba { r, g, b, .. } = self.drawing_ink(ink);
+            let [r, g, b] = [r, g, b].map(|part| (part * 255.).round() as u8);
+            format!("#{r:02x}{g:02x}{b:02x}")
+        };
+        let all = |ink: fn(u8) -> Ink| {
+            (0..TAG_NAMES.len() as u8)
+                .map(|tone| hex(ink(tone)))
+                .collect()
+        };
+        Palette {
+            ink: hex(Ink::Ink),
+            paper: hex(Ink::Paper),
+            tones: all(Ink::Tone),
+            tints: all(Ink::Tint),
+            // SVG'yi çizen yalnızca sistemin yazı tiplerini bulur; Arial, Arimo ile
+            // aynı ölçüdedir.
+            font: format!("{}, Arial, Helvetica", self.font.notes),
+        }
+    }
+
     pub fn gap(&self) -> Pixels {
         px(self.shape.gap)
     }
@@ -261,6 +305,14 @@ fn load() -> Result<Vec<Skin>, serde_json::Error> {
 pub fn names(cx: &App) -> Vec<SharedString> {
     let skins = cx.global::<Skins>();
     skins.all.iter().map(|skin| skin.name.clone()).collect()
+}
+
+/// Dışa aktarılan şemanın renkleri: beyaz kâğıt, koyu yazı. Seçili temaya bakmaz.
+pub fn paper_palette(cx: &App) -> Palette {
+    Palette {
+        font: "Helvetica Neue, Helvetica, Arial".into(),
+        ..cx.global::<Skins>().all[0].palette()
+    }
 }
 
 /// Sıradaki temanın kayıtlı adı.

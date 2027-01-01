@@ -6,7 +6,8 @@ use sqlx::PgPool;
 
 use crate::{
     day::format_full_day,
-    db::{Error, board::Detail, projects},
+    db::{Error, board::Detail, drawings, projects},
+    drawing::{Drawing, ids_in},
     fields::{Field, Value, format_number},
     repeat::format_repeat,
     task::format_estimate,
@@ -26,6 +27,8 @@ pub struct Sheet {
     subtasks: Vec<(String, bool)>,
     ideas: Vec<String>,
     note: String,
+    /// Notun gösterdiği şemalar.
+    pub drawings: Vec<(i64, Drawing)>,
 }
 
 impl Sheet {
@@ -52,6 +55,7 @@ impl Sheet {
                 .map(|subtask| (subtask.title, subtask.done))
                 .collect(),
             ideas: detail.ideas.into_iter().map(|idea| idea.title).collect(),
+            drawings: drawings::load(pool, &ids_in(&detail.body)).await?,
             note: detail.body,
         }))
     }
@@ -245,6 +249,7 @@ mod tests {
             subtasks: vec![("bir".into(), true), ("iki".into(), false)],
             ideas: vec!["Taslak".into()],
             note: "İlk satır\n\n![kedi](resim:a.png?en=50)\n".into(),
+            drawings: Vec::new(),
         };
         let wanted = "# Rapor \\*yaz\\*\n\n## Proje\n\n| Ad | Ev \\| taşınma |\n|---|---|\n\
             | Biten iş | 1/3 |\n\n## İş\n\n| Durum | Açık |\n|---|---|\n\n## Alt işler (1/2)\n\n\
@@ -262,6 +267,7 @@ mod tests {
             subtasks: Vec::new(),
             ideas: Vec::new(),
             note: " \n".into(),
+            drawings: Vec::new(),
         };
         let wanted = "# Kitap\n\n## İş\n\n| Durum | Açık |\n|---|---|\n";
         assert_eq!(sheet.markdown(), wanted);

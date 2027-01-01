@@ -1,6 +1,6 @@
 //! İşin, fikrin ve kasa kaydının paylaştığı başlık kutusu ve not editörü.
 
-use algodit_core::images;
+use algodit_core::{drawing, images};
 use algodit_editor::{EditorView, document::Node};
 use gpui_kit::{
     AnyElement, App, AppContext as _, Entity, InteractiveElement as _, IntoElement, MouseButton,
@@ -11,20 +11,39 @@ use crate::{
     components::{
         bevel::Bevel as _,
         controls::{checkbox_face, text_field},
+        sketch::sketch_source,
         table_menu::{OpenMenu, table_items},
     },
+    model::Model,
     theme::{ActiveSkin as _, Lettering as _},
 };
 
-/// Not editörü. `images` kapalıysa nottaki hiçbir resim adresi okunmaz.
-pub(super) fn note_view(note: &str, images: bool, cx: &mut App) -> Entity<EditorView> {
+/// Not editörü. `drawings` verilmezse resim de şema da yoktur: nottaki hiçbir
+/// resim adresi okunmaz.
+pub(super) fn note_view(
+    note: &str,
+    drawings: Option<&Entity<Model>>,
+    cx: &mut App,
+) -> Entity<EditorView> {
+    let model = drawings.cloned();
+    let images = model.is_some();
+    if let Some(model) = &model {
+        model.update(cx, |model, cx| {
+            for id in drawing::ids_in(note) {
+                model.read_drawing(id, cx);
+            }
+        });
+    }
     let note = Node::from_markdown(note);
     cx.new(|cx| {
         let mut editor = EditorView::new(note, cx.skin().editor(), cx);
         editor.set_accessible_label("Notlar", cx);
         editor.set_placeholder("Notlar. Blok eklemek için / yaz.", cx);
         editor.set_image_resolver(
-            move |src| images.then(|| images::path(src))?.map(Into::into),
+            move |src| match drawing::id_of(src) {
+                Some(id) => Some(sketch_source(id, model.as_ref()?)),
+                None => images.then(|| images::path(src))?.map(Into::into),
+            },
             cx,
         );
         editor.offer_images(images, cx);
