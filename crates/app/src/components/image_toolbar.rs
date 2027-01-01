@@ -87,6 +87,21 @@ const CROP: [&str; 13] = [
     "..........X...",
     "..........X...",
 ];
+const COPY: [&str; 13] = [
+    "XXXXXXXX......",
+    "X......X......",
+    "X......X......",
+    "X..XXXXXXXXXXX",
+    "X..X.........X",
+    "X..X.........X",
+    "X..X.........X",
+    "X..X.........X",
+    "XXXX.........X",
+    "...X.........X",
+    "...X.........X",
+    "...X.........X",
+    "...XXXXXXXXXXX",
+];
 const DELETE: [&str; 10] = [
     "XX......XX",
     "XXX....XXX",
@@ -150,7 +165,7 @@ pub fn image_toolbar(
     let width = change("resim-genis", hint, &WIDE, wide, editor, cx, move |look| {
         look.width = (!wide).then_some(100.);
     });
-    let (cropped, deleted) = (editor.clone(), editor.clone());
+    let (cropped, copied, deleted) = (editor.clone(), editor.clone(), editor.clone());
     let crop = tool_button(
         "resim-kirp",
         ("Kırp", ""),
@@ -162,6 +177,16 @@ pub fn image_toolbar(
                 editor.focus(window, cx);
                 editor.start_crop(cx);
             });
+        },
+    );
+    let copy = tool_button(
+        "resim-kopyala",
+        ("Kopyala", "⌘C"),
+        pattern(&COPY, ink),
+        false,
+        cx,
+        move |_, cx| {
+            copied.update(cx, |editor, cx| editor.copy_image(cx));
         },
     );
     let delete = tool_button(
@@ -183,6 +208,7 @@ pub fn image_toolbar(
             .joined(&roles)
             .child(width)
             .child(crop)
+            .child(copy)
             .into_any_element()
     });
     bar.child(aligns)

@@ -261,7 +261,8 @@ Her gün başağın altında üç küçük görev durur. Koşulu dolan görev ke
 - Madde, numara ve yapılacak arasında geçince bütün liste değişir.
 - Yapıştırdığın adres bağlantı olur; önce yazı seçersen o yazıya bağlanır. Tıklayınca tarayıcıda açılır; yazısını değiştirmek için imleci ok tuşlarıyla içine götür.
 - Resim eklemek için araç çubuğundaki resim düğmesine bas, `/resim` yaz, kopyaladığın resmi `⌘V` ile yapıştır ya da dosyayı notun üstüne bırak. iPhone fotoğrafları (HEIC) da olur; en çok 50 MB.
-- Resme tıklayınca araç çubuğu resmin araçlarına döner: yaslama, satıra yayma, kırpma, silme ve alt yazı. Boyutu alt köşesindeki tutamaçla değişir. Kırpma resmin aslına dokunmaz; `Kırp` düğmesine yeniden basınca tamamı görünür.
+- Resme tıklayınca araç çubuğu resmin araçlarına döner: yaslama, satıra yayma, kırpma, kopyalama, silme ve alt yazı. Boyutu alt köşesindeki tutamaçla değişir. Kırpma resmin aslına dokunmaz; `Kırp` düğmesine yeniden basınca tamamı görünür.
+- Seçili resmi `⌘C` ya da araç çubuğundaki düğme kopyalar; başka programa resim olarak yapışır, kırptıysan kırpılmış haliyle. Algodit'te bir nota yapıştırınca boyu, yaslaması ve alt yazısı da gelir.
 - Resme çift tıklayınca pencereye sığan en büyük boyda açılır, kırptıysan kırpılmış haliyle. Tıklayınca ya da `Esc` ile kapanır.
 - Resimler `~/Library/Application Support/Algodit/resimler` klasöründe durur, notta yalnızca adresleri yazar. Nottan silinen resmin dosyası klasörde kalır.
 - Notlar veritabanında Markdown olarak durur. Art arda boş satırlar kayıtta tek boşluğa iner.
@@ -400,7 +401,7 @@ Klasik Mac, 1990'ların System 7'sine benzer: sekmeler menü çubuğudur, Board'
 | `⌘⌥1` `⌘⌥2` `⌘⌥3` | Notta başlık |
 | `⌘⌥4` `⌘⌥5` `⌘⌥6` | Notta yapılacak, madde, numara |
 | `⌘Enter` | Nottaki yapılacağı işaretle |
-| `⌫`, `Enter`, `Esc` | Seçili resmi sil, altına yaz, seçimi bırak (önizleme açıksa `Esc` onu kapatır) |
+| `⌘C`, `⌫`, `Enter`, `Esc` | Seçili resmi kopyala, sil, altına yaz, seçimi bırak (önizleme açıksa `Esc` onu kapatır) |
 | Ok tuşları, `Enter`, `Boşluk` | Seç, başlat, bitir; Fikirler'de ve Kasa'da `Enter` seçileni açar |
 | `Esc` | En üsttekini kapat: önizleme, soru ya da arama; hiçbiri yoksa işin, fikrin ya da projenin penceresi |
 | `⌘W`, `⌘Q` | Öndeki pencereyi kapat, çık |
@@ -488,7 +489,7 @@ Temalar:
 - [ ] **Tablolar:** çeşitli, dinamik tablolar ya da hazır tablo şablonları; kapsamı işe başlarken belirlenir
 - [ ] **Şema çizimi:** Excalidraw ve draw.io gibi şema ve yapı tasarlayıp çizme; kapsamı işe başlarken belirlenir
 - [x] **Kasayı sıfırlama:** parola ve kurtarma kodu birlikte kaybolunca kasa sıfırlanıp yeniden kurulur; içindeki kayıtlar silinir
-- [ ] **Resim kopyalama:** iş detayına eklenen resim kopyalanır ve resim olarak yapıştırılır
+- [x] **Resim kopyalama:** iş detayına eklenen resim kopyalanır ve resim olarak yapıştırılır
 
 ## Lisans
 

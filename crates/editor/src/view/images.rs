@@ -4,9 +4,13 @@ use std::{path::PathBuf, sync::Arc};
 
 use gpui::{
     AnyElement, App, Bounds, ClipboardEntry, ClipboardItem, Context, CursorStyle, ElementId,
-    ExternalPaths, ImageSource, ImgResourceLoader, IntoElement, MouseButton, MouseDownEvent,
-    MouseMoveEvent, MouseUpEvent, Pixels, Point, RenderImage, Role, Window, canvas, div, fill,
-    outline, point, prelude::*, px, relative,
+    ExternalPaths, Global, Image, ImageFormat, ImageSource, ImgResourceLoader, IntoElement,
+    MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, RenderImage, Role,
+    Window, canvas, div, fill, outline, point, prelude::*, px, relative,
+};
+use image::{
+    ExtendedColorType, ImageEncoder as _,
+    codecs::png::{CompressionType, FilterType, PngEncoder},
 };
 use serde_json::Value;
 
@@ -145,6 +149,43 @@ pub(super) fn copied_images(item: &ClipboardItem) -> Vec<ImageInput> {
             _ => None,
         })
         .collect()
+}
+
+/// The image last copied by an editor. Pasted in a document it keeps its address, size and caption;
+/// the clipboard only holds its pixels.
+struct CopiedImage {
+    id: u64,
+    markdown: String,
+}
+
+impl Global for CopiedImage {}
+
+/// PNG of the part of a BGRA image of `width` pixels that is shown.
+fn shown_png(pixels: &[u8], width: usize, shown: Crop) -> Option<Vec<u8>> {
+    let row = width.checked_mul(4).filter(|bytes| *bytes > 0)?;
+    let rows: Vec<&[u8]> = pixels.chunks_exact(row).collect();
+    // At least one pixel stays.
+    let part = |from: f32, to: f32, length: usize| {
+        let at = |edge: f32| (edge * length as f32).round() as usize;
+        let start = at(from).min(length.saturating_sub(1));
+        start..at(to).clamp(start + 1, length.max(start + 1))
+    };
+    let (x, y) = (
+        part(shown.left, shown.right, width),
+        part(shown.top, shown.bottom, rows.len()),
+    );
+    let size = (u32::try_from(x.len()).ok()?, u32::try_from(y.len()).ok()?);
+    let mut kept = Vec::with_capacity(x.len() * y.len() * 4);
+    for row in rows.get(y)? {
+        for [blue, green, red, alpha] in row[x.start * 4..x.end * 4].as_chunks().0 {
+            kept.extend([red, green, blue, alpha]);
+        }
+    }
+    let mut png = Vec::new();
+    PngEncoder::new_with_quality(&mut png, CompressionType::Fast, FilterType::Adaptive)
+        .write_image(&kept, size.0, size.1, ExtendedColorType::Rgba8)
+        .ok()?;
+    Some(png)
 }
 
 impl EditorView {
@@ -300,6 +341,48 @@ impl EditorView {
         {
             self.focus_image(path);
         }
+    }
+
+    /// Puts the shown part of the selected image on the clipboard, as an image. `false` when there
+    /// is none, or when it could not be read.
+    pub fn copy_image(&mut self, cx: &mut Context<Self>) -> bool {
+        let (Some(markdown), Some(picture), Some(image), None) = (
+            self.image_markdown(),
+            self.selected_picture(),
+            self.selected_image(),
+            &self.clipboard_writer,
+        ) else {
+            return false;
+        };
+        // A large photo takes a moment. The window may be closed meanwhile.
+        let png = cx.background_spawn(async move {
+            let width = usize::try_from(picture.size(0).width.0).ok()?;
+            shown_png(picture.as_bytes(0)?, width, image.look.crop)
+        });
+        cx.spawn(async move |_, cx| {
+            let Some(png) = png.await else {
+                return;
+            };
+            cx.update(|cx| {
+                let image = Image::from_bytes(ImageFormat::Png, png);
+                cx.set_global(CopiedImage {
+                    id: image.id(),
+                    markdown,
+                });
+                cx.write_to_clipboard(ClipboardItem::new_image(&image));
+            });
+        })
+        .detach();
+        true
+    }
+
+    /// Markdown of the image on the clipboard, if an editor put it there.
+    pub(super) fn copied_image(&self, item: &ClipboardItem, cx: &App) -> Option<String> {
+        let copied = cx.try_global::<CopiedImage>()?;
+        let [ClipboardEntry::Image(image)] = item.entries() else {
+            return None;
+        };
+        (self.offers_images && image.id() == copied.id).then(|| copied.markdown.clone())
     }
 
     /// Markdown of the selected image, to copy it.
@@ -804,4 +887,48 @@ fn follow_drag(view: &gpui::WeakEntity<EditorView>, window: &mut Window) {
             released.update(cx, |view, cx| view.end_drag(cx)).ok();
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Crop, shown_png};
+
+    /// Genişlik, yükseklik ve RGBA pikseller.
+    fn read(png: &[u8]) -> (u32, u32, Vec<u8>) {
+        let image = image::load_from_memory(png).unwrap().into_rgba8();
+        (image.width(), image.height(), image.into_raw())
+    }
+
+    #[test]
+    fn kopyalanan_resim_gorunen_parcadir() {
+        // 4×2 piksel; mavi kanal sütunu, yeşil satırı söyler.
+        let pixels: Vec<u8> = (0..2)
+            .flat_map(|y| (0..4).flat_map(move |x| [x, y, 9, 255]))
+            .collect();
+        let (width, height, all) = read(&shown_png(&pixels, 4, Crop::FULL).unwrap());
+        assert_eq!((width, height, &all[..4]), (4, 2, &[9, 0, 0, 255][..]));
+
+        let corner = Crop {
+            left: 0.5,
+            top: 0.5,
+            ..Crop::FULL
+        };
+        let (width, height, part) = read(&shown_png(&pixels, 4, corner).unwrap());
+        assert_eq!((width, height), (2, 1));
+        assert_eq!(part, [9, 1, 2, 255, 9, 1, 3, 255]);
+    }
+
+    #[test]
+    fn en_dar_kirpmada_da_piksel_kalir() {
+        let pixels = [7; 2 * 2 * 4];
+        let sliver = Crop {
+            left: 0.99,
+            top: 0.99,
+            ..Crop::FULL
+        };
+        let (width, height, _) = read(&shown_png(&pixels, 2, sliver).unwrap());
+        assert_eq!((width, height), (1, 1));
+        assert!(shown_png(&[], 2, Crop::FULL).is_none());
+        assert!(shown_png(&pixels, 0, Crop::FULL).is_none());
+    }
 }

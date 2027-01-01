@@ -568,6 +568,9 @@ impl EditorView {
 
     /// Puts the selection on the clipboard: Markdown when plain text would lose formatting.
     fn copy_selection(&mut self, cx: &mut Context<Self>) {
+        if self.copy_image(cx) {
+            return;
+        }
         if let Some(markdown) = self.image_markdown() {
             let item = ClipboardItem::new_string_with_metadata(markdown, MARKDOWN.into());
             self.write_to_clipboard(item, cx);
@@ -603,6 +606,11 @@ impl EditorView {
         let Some(item) = cx.read_from_clipboard() else {
             return;
         };
+        if let Some(markdown) = self.copied_image(&item, cx) {
+            self.write_after_image(cx);
+            self.edit(cx, |e| e.paste_markdown(&markdown));
+            return;
+        }
         let images = copied_images(&item);
         if !images.is_empty() {
             cx.emit(EditorEvent::ImagesGiven(images));

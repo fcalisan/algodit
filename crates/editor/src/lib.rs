@@ -21,7 +21,9 @@
 //!   yapıştırma ve bırakma. Görünümü adresin sonunda durur (`document/image.rs`).
 //!   Çift tıklanan resmi uygulama büyük gösterir (`view/preview.rs`).
 //!   Yazının arasındaki resim çizilmez, işaret olarak kalır. `offer_images`
-//!   resmi `/` menüsünden kaldırır: kasa notunda resim yoktur.
+//!   resmi `/` menüsünden kaldırır: kasa notunda resim yoktur. Seçili resim
+//!   panoya PNG olarak, göründüğü kadarıyla gider; nota geri yapıştırılınca adresi
+//!   ve görünümü aynı kalır.
 //! - Kopyalanan ve kesilen her şey `set_clipboard_writer` ile verilen yazıcıdan
 //!   geçer; verilmezse panoya düz yazılır. O yazıcı biçim işaretini taşımaz: biçimli
 //!   yazı yalnızca kopyalandığı nota biçimiyle geri yapıştırılır.

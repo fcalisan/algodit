@@ -6,9 +6,9 @@ use algodit_core::images;
 use algodit_editor::{ImageInput, ImagePreview};
 use gpui_kit::{
     AnyElement, AppContext as _, Context, Entity, FocusHandle, Focusable as _,
-    InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent, ParentElement as _,
-    PathPromptOptions, Styled as _, TestSupportExt as _, Window, base::FocusTrapElement as _,
-    component::input::InputEvent, div, px,
+    InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent,
+    ParentElement as _, PathPromptOptions, Styled as _, TestSupportExt as _, Window,
+    base::FocusTrapElement as _, component::input::InputEvent, div, px,
 };
 
 use super::{ItemWindow, lines::Slot};
@@ -171,6 +171,15 @@ impl ItemWindow {
             )
             .child(image.element())
             .test_support();
+        let copy = cx.listener(|this, event: &KeyDownEvent, _, cx| {
+            let key = &event.keystroke;
+            if let Some(body) = &this.body
+                && key.modifiers.platform
+                && key.key == "c"
+            {
+                body.update(cx, |body, cx| body.copy_image(cx));
+            }
+        });
         let layer = child_window(title, cx, move |window, cx| {
             this.update(cx, |this, cx| this.close_preview(window, cx))
                 .ok();
@@ -178,6 +187,7 @@ impl ItemWindow {
         .absolute()
         .inset_0()
         .occlude()
+        .on_key_down(copy)
         .child(picture)
         .focus_trap("onizleme", focus);
         Some(layer.into_any_element())
