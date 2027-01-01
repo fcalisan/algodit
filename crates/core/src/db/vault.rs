@@ -20,6 +20,8 @@ pub enum VaultEdit {
         sealed: Vec<u8>,
     },
     Delete(i64),
+    /// Kilitleri ve bütün kayıtları siler; kasa kurulmamış olur.
+    Reset,
 }
 
 /// Kapalı bir kayıt: numarası ve şifreli hâli.
@@ -81,6 +83,13 @@ impl VaultEdit {
                 sealed,
             ),
             Self::Delete(id) => run!(pool, "DELETE FROM vault_items WHERE id = $1", id),
+            Self::Reset => {
+                // Birlikte silinir: kilidi olmayan kayıt bir daha açılamaz.
+                let mut tx = pool.begin().await?;
+                run!(&mut *tx, "DELETE FROM vault_items")?;
+                run!(&mut *tx, "DELETE FROM vault_keys")?;
+                tx.commit().await
+            }
         }
     }
 }

@@ -30,6 +30,7 @@ enum Writing {
     Create(VaultKey, Locks),
     Password(Lock),
     Recovery(Lock),
+    Reset,
 }
 
 /// Kâğıda yazılması beklenen kod. Onaylanana kadar hiçbir şey kaydedilmez.
@@ -148,6 +149,17 @@ impl Model {
         });
     }
 
+    /// Kilitli kasayı bütün kayıtlarıyla siler; ardından yenisi kurulur.
+    pub fn reset_vault(&mut self, cx: &mut Context<Self>) {
+        if self.vault_view() != VaultView::Locked || self.vault.is_busy() {
+            return;
+        }
+        self.vault.note = None;
+        self.vault.writing = Some(Writing::Reset);
+        self.edit(Edit::Vault(VaultEdit::Reset));
+        cx.notify();
+    }
+
     /// Kullanıcı kodu kâğıda yazdı.
     pub fn confirm_vault_code(&mut self, cx: &mut Context<Self>) {
         let Some(code) = self.vault.new_code.take() else {
@@ -184,15 +196,15 @@ impl Model {
         cx.notify();
     }
 
-    /// Beklenen kilitler okunduysa değişiklik yazılmıştır.
+    /// Beklenen kilitler okunduysa değişiklik yazılmıştır. Sıfırlanan kasanın
+    /// kilidi kalmaz.
     pub(super) fn on_vault_loaded(&mut self) {
-        let Some(stored) = &self.data.vault else {
-            return;
-        };
+        let stored = self.data.vault.as_ref();
         let written = self.vault.writing.take_if(|writing| match writing {
-            Writing::Create(_, locks) => locks == stored,
-            Writing::Password(lock) => *lock == stored.password,
-            Writing::Recovery(lock) => *lock == stored.recovery,
+            Writing::Create(_, locks) => stored == Some(locks),
+            Writing::Password(lock) => stored.is_some_and(|stored| stored.password == *lock),
+            Writing::Recovery(lock) => stored.is_some_and(|stored| stored.recovery == *lock),
+            Writing::Reset => stored.is_none(),
         });
         match written {
             // Yeni kasa boştur, okunacak kayıt yoktur.
@@ -205,6 +217,9 @@ impl Model {
             Some(Writing::Recovery(_)) => {
                 self.vault.note = Some(("Kurtarma kodu yenilendi.".into(), false));
             }
+            Some(Writing::Reset) => {
+                self.vault.note = Some(("Kasa sıfırlandı, yenisini kurabilirsin.".into(), false));
+            }
             None => {}
         }
     }
@@ -215,6 +230,7 @@ impl Model {
             VaultEdit::Create(_) => ("Kasa kurulamadı, kod geçersiz.", true),
             VaultEdit::SetPassword(_) => ("Parola kaydedilemedi, eskisi geçerli.", true),
             VaultEdit::SetRecovery(_) => ("Yeni kod kaydedilemedi, eski kod geçerli.", true),
+            VaultEdit::Reset => ("Kasa sıfırlanamadı, kayıtlar duruyor.", true),
             // Kasa kilitlenmiş olabilir: kaydın adı burada söylenmez.
             VaultEdit::Save { .. } => ("Son yazılan kayıt kaydedilemedi.", false),
             VaultEdit::Delete(_) => ("Silinemedi: kayıt kasa yeniden açılınca geri gelir.", false),

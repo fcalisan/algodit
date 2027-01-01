@@ -1,6 +1,6 @@
 //! Kasanın kapısı: kurma, açma, parola ve kurtarma kodu. İçi `records.rs` dosyasında.
 
-use algodit_core::vault::{SHORTEST_PASSWORD, Secret};
+use algodit_core::vault::{RESET_WORD, SHORTEST_PASSWORD, Secret, confirms_reset};
 use gpui_kit::{
     AnyElement, App, AppContext as _, Context, Entity, FontWeight, InteractiveElement as _,
     IntoElement, ParentElement as _, SharedString, Styled as _, Subscription, TestSupportExt as _,
@@ -23,7 +23,7 @@ use crate::{
 
 const LABEL_WIDTH: f32 = 128.;
 
-/// Kasadaki parola ve kod kutuları.
+/// Kasadaki parola, kod ve onay kutuları.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Line {
     /// Şimdiki parola.
@@ -31,6 +31,8 @@ enum Line {
     Code,
     New,
     Repeat,
+    /// Sıfırlamayı onaylayan sözcük.
+    Confirm,
 }
 
 /// Kasanın kapısında ya da içinde açılan form.
@@ -39,6 +41,8 @@ enum Page {
     /// Kapıda parola kutusu, içeride liste.
     Main,
     Forgot,
+    /// Parola da kod da yok: kasa silinir.
+    Reset,
     NewPassword,
     NewCode,
 }
@@ -49,6 +53,7 @@ pub(super) struct VaultForm {
     code: Entity<InputState>,
     new: Entity<InputState>,
     repeat: Entity<InputState>,
+    confirm: Entity<InputState>,
     /// Doldurulan formdaki hata; parola denenmeden önce görülür.
     problem: Option<SharedString>,
     /// Formun kurulduğu andaki hâl: görünüm ve parola deneniyor mu.
@@ -92,6 +97,7 @@ impl VaultForm {
             code: input(false),
             new: input(true),
             repeat: input(true),
+            confirm: input(false),
             problem: None,
             seen,
             _subscriptions: subscriptions,
@@ -104,6 +110,7 @@ impl VaultForm {
             Line::Code => &self.code,
             Line::New => &self.new,
             Line::Repeat => &self.repeat,
+            Line::Confirm => &self.confirm,
         }
     }
 
@@ -112,6 +119,7 @@ impl VaultForm {
         match (view, self.page) {
             (VaultView::Missing, _) => &[Line::New, Line::Repeat],
             (VaultView::Locked, Page::Forgot) => &[Line::Code, Line::New, Line::Repeat],
+            (VaultView::Locked, Page::Reset) => &[Line::Confirm],
             (VaultView::Locked, _) | (VaultView::Open, Page::NewCode) => &[Line::Password],
             (VaultView::Open, Page::NewPassword) => &[Line::Password, Line::New, Line::Repeat],
             (VaultView::Open | VaultView::Code, _) => &[],
@@ -205,6 +213,14 @@ impl Shell {
                         .update(cx, |model, cx| model.recover_vault(code, new, cx));
                 })
             }
+            (VaultView::Locked, Page::Reset) => {
+                if confirms_reset(&form.text(Line::Confirm, cx)) {
+                    self.model.update(cx, |model, cx| model.reset_vault(cx));
+                    Ok(())
+                } else {
+                    Err(format!("Onaylamak için kutuya {RESET_WORD} yaz.").into())
+                }
+            }
             (VaultView::Locked, _) => {
                 self.model
                     .update(cx, |model, cx| model.unlock_vault(old, cx));
@@ -245,39 +261,53 @@ impl Shell {
                 "Kasayı kur",
                 "Kasadaki her şey bu parolayla şifrelenir. Parola hiçbir yerde saklanmaz. \
                  Birkaç kelimelik bir cümle, kısa ve karışık bir paroladan daha güçlüdür.",
-                None,
+                &[],
                 "Devam",
                 cx,
             ),
             (VaultView::Locked, Page::Forgot) => self.vault_window(
                 "Parolamı unuttum",
                 "Kasayı kurarken kâğıda yazdığın kodu ve yeni parolanı yaz.",
-                Some(("kasa-vazgec", "Vazgeç", Page::Main)),
+                &[
+                    ("kasa-kod-yok", "Kodum da yok", Page::Reset),
+                    ("kasa-vazgec", "Vazgeç", Page::Main),
+                ],
                 "Parolayı yenile",
+                cx,
+            ),
+            (VaultView::Locked, Page::Reset) => self.vault_window(
+                "Kasayı sıfırla",
+                "Kasadaki bütün kayıtlar silinir ve geri getirilemez; sonra boş bir kasa \
+                 kurarsın. Parolayı ya da kodu bulma ihtimalin varsa önce Ayarlar'dan yedek \
+                 al. Onaylamak için kutuya sıfırla yaz.",
+                &[("kasa-vazgec", "Vazgeç", Page::Main)],
+                "Sıfırla",
                 cx,
             ),
             (VaultView::Locked, _) => self.vault_window(
                 "Kasa kilitli",
                 "",
-                Some(("kasa-unuttum", "Parolamı unuttum", Page::Forgot)),
+                &[("kasa-unuttum", "Parolamı unuttum", Page::Forgot)],
                 "Aç",
                 cx,
             ),
             (VaultView::Open, Page::NewPassword) => self.vault_window(
                 "Parolayı değiştir",
                 "Kayıtların aynı kalır. Eski yedekler eski parolayla açılır.",
-                Some(("kasa-vazgec", "Vazgeç", Page::Main)),
+                &[("kasa-vazgec", "Vazgeç", Page::Main)],
                 "Değiştir",
                 cx,
             ),
             (VaultView::Open, Page::NewCode) => self.vault_window(
                 "Yeni kurtarma kodu",
                 "Yeni kodu onaylayınca eskisi geçersiz olur.",
-                Some(("kasa-vazgec", "Vazgeç", Page::Main)),
+                &[("kasa-vazgec", "Vazgeç", Page::Main)],
                 "Devam",
                 cx,
             ),
-            (VaultView::Open, Page::Main | Page::Forgot) => return self.open_vault(cx),
+            (VaultView::Open, Page::Main | Page::Forgot | Page::Reset) => {
+                return self.open_vault(cx);
+            }
         };
         div()
             .flex_1()
@@ -297,7 +327,7 @@ impl Shell {
         &self,
         title: &'static str,
         about: &'static str,
-        other: Option<(&'static str, &'static str, Page)>,
+        others: &[(&'static str, &'static str, Page)],
         submit: &'static str,
         cx: &mut Context<Self>,
     ) -> AnyElement {
@@ -311,6 +341,7 @@ impl Shell {
                 Line::New if self.vault.page == Page::Main => "Ana parola",
                 Line::New => "Yeni parola",
                 Line::Repeat => "Bir daha",
+                Line::Confirm => "Onay",
             };
             div()
                 .flex()
@@ -323,7 +354,7 @@ impl Shell {
                         .min_w_0(),
                 )
         });
-        let other = other.map(|(id, label, page)| {
+        let others = others.iter().map(|&(id, label, page)| {
             button(id, label)
                 .disabled(busy)
                 .on_click(cx.listener(move |this, _, window, cx| {
@@ -336,11 +367,17 @@ impl Shell {
             .children(lines)
             .children(self.vault_note(cx))
             .child(
-                div().flex().justify_end().gap_2().children(other).child(
+                div().flex().justify_end().gap_2().children(others).child(
                     button("kasa-tamam", submit)
                         .primary()
                         .disabled(busy)
-                        .on_click(cx.listener(|this, _, window, cx| this.submit_vault(window, cx))),
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.submit_vault(window, cx);
+                            // Tıklayınca klavye düğmeye geçer; düzeltme kutuda yapılır.
+                            if this.vault.problem.is_some() {
+                                this.focus_vault(window, cx);
+                            }
+                        })),
                 ),
             )
             .into_any_element()

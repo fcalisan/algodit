@@ -323,7 +323,7 @@ Kasa kendini korur:
 Parola ve kurtarma kodu:
 
 - Kasayı kurarken 32 karakterlik bir **kurtarma kodu** görünür. Kâğıda yaz: bir daha gösterilmez. Parolanı unutursan **Parolamı unuttum** ile bu kodu yazıp yeni parola koyarsın.
-- **Parolayı ve kodu birlikte kaybedersen kasa bir daha açılamaz.** Geri getirmenin yolu yoktur.
+- **Parolayı ve kodu birlikte kaybedersen kayıtların bir daha açılamaz.** Kasayı sıfırlayıp baştan kurabilirsin: **Parolamı unuttum › Kodum da yok**, sonra kutuya `sıfırla` yaz. İçindeki bütün kayıtlar silinir. Parolayı ya da kodu bulma ihtimalin varsa önce [yedek al](#yedek): eski kasa yalnızca o yedekten açılır.
 - Kodu bulan da kasayı açabilir. Kaybolduysa kasa açıkken **Yeni kurtarma kodu** al, eskisi geçersiz olur.
 - Ana parola en az 10 karakterdir. Birkaç kelimelik bir cümle, kısa ve karışık bir paroladan daha güçlüdür.
 
@@ -487,7 +487,7 @@ Temalar:
 - [ ] **Alt işi hızlı düzenleme:** iş detayında alt işe çift tıklayınca düzenlenir
 - [ ] **Tablolar:** çeşitli, dinamik tablolar ya da hazır tablo şablonları; kapsamı işe başlarken belirlenir
 - [ ] **Şema çizimi:** Excalidraw ve draw.io gibi şema ve yapı tasarlayıp çizme; kapsamı işe başlarken belirlenir
-- [ ] **Kasayı sıfırlama:** parola ve kurtarma kodu birlikte kaybolunca kasa sıfırlanıp yeniden kurulur; içindeki kayıtlar silinir
+- [x] **Kasayı sıfırlama:** parola ve kurtarma kodu birlikte kaybolunca kasa sıfırlanıp yeniden kurulur; içindeki kayıtlar silinir
 - [ ] **Resim kopyalama:** iş detayına eklenen resim kopyalanır ve resim olarak yapıştırılır
 
 ## Lisans

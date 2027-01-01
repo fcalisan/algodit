@@ -89,6 +89,15 @@ impl Secret {
     }
 }
 
+/// Kasayı sıfırlamadan önce yazdırılan sözcük.
+pub const RESET_WORD: &str = "sıfırla";
+
+/// Onay sözcüğü mü? Büyük küçük harf ve `ı` ile `i` ayrılmaz.
+pub fn confirms_reset(text: &str) -> bool {
+    let plain = |text: &str| text.trim().to_lowercase().replace('ı', "i");
+    plain(text) == plain(RESET_WORD)
+}
+
 /// Ekranda gösterilen kurtarma kodu. Bırakılınca bellekten silinir.
 pub type Code = Zeroizing<String>;
 
@@ -291,6 +300,16 @@ mod tests {
         assert_eq!(read(&format!("{plain}0")), None, "fazla");
         assert_eq!(read(&plain.replace('5', "U")), None, "olmayan harf");
         assert_eq!(read(&plain.replace('5', "ş")), None, "Türkçe harf");
+    }
+
+    #[test]
+    fn sifirlama_yalnizca_sozcukle_onaylanir() {
+        for text in ["sıfırla", " Sıfırla ", "SIFIRLA", "sifirla"] {
+            assert!(confirms_reset(text), "{text}");
+        }
+        for text in ["", " ", "sıfır", "sıfırlama", "evet"] {
+            assert!(!confirms_reset(text), "{text}");
+        }
     }
 
     #[test]

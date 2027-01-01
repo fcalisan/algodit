@@ -1,24 +1,27 @@
-# Sıradaki adım: Aşama 17 ve 19'un paket denemesi
+# Sıradaki adım: kullanırken çıkan iyileştirmeler
 
-**Buradan başla:** Aşama 19 commit edildi (`94a52f5`) ve paketlendi ama GitHub'a **gönderilmedi**: [paket denemesini](#aşama-19-plan) Fatih sonraya bıraktı. Fatih aynı gün 17'ye geçti ve içeriğini seçti; [planı ve durumu](#aşama-17-plan) aşağıda. 17, 19'un üstünde durur: 17'yi göndermek 19'u da gönderir. Eldeki paket ikisini birden içerir. 17'den sonra tabloda yeni aşama yok.
+**Buradan başla:** işler README'nin [Yol haritası](README.md#yol-haritası) bölümünde, "İyileştirmeler, kullanırken çıkanlar" altında kart olarak durur. Biten kart `[x]` olur. Sıra (Fatih onayladı, 2 Ocak 2027):
 
-**Durum (30 Aralık 2026):** Aşama 1-16 ve 18 paketli ve GitHub'da (`a1f6b39`). 1-12'nin paketini Fatih denedi ve onayladı. 14'ün Chrome denemesinin beş adımı da çalıştı, [kalanlar](#aşama-14-kapanış) aşağıda. [13'ün paket denemesi bekliyor](#bekleyen-aşama-13-paket-denemesi). Depo herkese açık: `github.com/fcalisan/algodit`. Göndermeden önce sorulur. Önceki aşamaların kararları ve adımları: Aşama 7 `git show bc11890:next_step.md`, Aşama 8 `git show ada37a1:next_step.md`, Aşama 10 `git show b5b0f49:next_step.md`, Aşama 11 `git show d02ae0b:next_step.md`, Aşama 12 `git show 876233a:next_step.md`, Aşama 13 `git show 7dc0486:next_step.md`.
+1. Kasayı sıfırlama: yazıldı, deneme veritabanında denendi. Paketlenmedi.
+2. Pencereye uyan yazı
+3. Mola bitiş sesi
+4. Resim kopyalama
+5. Alt işi hızlı düzenleme
+6. Sağ tık menüsü
+7. Dışa aktarma: sağ tık menüsünden açılır, ondan sonra yapılır
+8. Tablolar: kapsamı başlamadan Fatih'e sorulur
+9. Şema çizimi: kapsamı başlamadan Fatih'e sorulur
 
-## Bekleyen: Aşama 19 paket denemesi
+**İyileştirmeler için ölçülenler** (2 Ocak 2027, koda bakılarak)
+- **Yazı:** `crates/editor/src/render.rs`, `build_list`: madde yazısının kutusu `flex_1` ama `min_w(0)` değil. Muhtemel neden budur, henüz denenmedi.
+- **Ses:** GPUI'nin bildiriminde ses alanı yoktur, bildirim sessiz gider. Sesi program çalmalı (`platform/sound.rs`).
+- **Resim:** `view/actions.rs`, `copy_selection` seçili resimde panoya Markdown yazısı koyar. Panoya resim de konabilir (`ClipboardItem::new_image`).
+- **Alt iş:** alt iş de `tasks` satırıdır, `Edit::SetTitle` onda da çalışır. Eksik olan yalnızca ekrandaki kutudur.
+- **PDF:** oynatıcının kullandığı `WKWebView` PDF yazabilir (`createPDFWithConfiguration`).
 
-Fatih 30 Aralık'ta "sonra deneyeceğiz" dedi. Adımlar [Aşama 19: plan](#aşama-19-plan) içinde, "Paket denemesi (Fatih)" başlığında. En olası sorun YouTube Music albümüdür, hiç denenemedi.
+**Durum (2 Ocak 2027):** Aşama 1-19 paketli ve GitHub'da (`f135266`). Fatih denemelerin bittiğini söyledi. Depo herkese açık: `github.com/fcalisan/algodit`. Göndermeden önce sorulur. Önceki aşamaların kararları ve adımları: Aşama 7 `git show bc11890:next_step.md`, Aşama 8 `git show ada37a1:next_step.md`, Aşama 10 `git show b5b0f49:next_step.md`, Aşama 11 `git show d02ae0b:next_step.md`, Aşama 12 `git show 876233a:next_step.md`, Aşama 13 `git show 7dc0486:next_step.md`.
 
-## Bekleyen: Aşama 13 paket denemesi
-
-Fatih 29 Aralık'ta "sonra yapacağız" dedi. Paket hazır.
-
-1. **Aktivite › Programlar**'da bir programı kilitle, bir iş başlat, Dock'tan o programa tıkla: gizlenmeli, soru gelmeli, yazdıkların kutuya gitmeli.
-2. `Esc`: klavye önceki programa dönmeli.
-3. Sebep ve `1dk` yaz: program öne gelmeli, 1 dakika sonra gizlenip yeniden sormalı.
-4. Program tam ekranken ve kapalıyken Spotlight'tan açarak 1. adımı tekrarla.
-5. 10 dakika başka programda çalıştıktan sonra bir daha dene.
-
-Onaylayınca `a13_gercek2` deneme veritabanının silinmesi sorulur.
+## Biten aşamalardan notlar
 
 **Aşama 13'te plana ek olanlar:** odak sürerken listeden kilit kaldırılamaz, yalnızca eklenir. Finder ve Algodit kilitlenmez. Kilitli program kapatılıp yarım saniyede yeniden açılırsa arkada açılsa da soru gelir; zararsız, düzeltilmedi.
 
@@ -366,7 +369,7 @@ Fatih'in istediği: eklentide "ilgili sayfayı kaydet"; görsele sağ tıklayıp
    1. Chrome'da herhangi bir sayfada Algodit simgesine bas: ✓ çıkmalı, sayfa Fikirler'de olmalı. **30 Aralık'ta denendi, sayfa geldi.** Notta yalnızca site adı yazıyordu ve bağlantı `⌘`'siz açılmıyordu; [düzeltildi](#aşama-15-bağlantı-düzeltmesi-30-aralık), yeni pakette yeniden bakılır.
    2. Bir görsele sağ tıkla, **Görseli Algodit'e ekle**: pencere tarayıcının üstünde açılmalı, `Enter` görseli çalışan işe eklemeli. **Onaylandı (30 Aralık).**
    3. Aynısını bir alışveriş sitesinde yap: aslı gelmezse ekrandaki hâli gelmeli. **Onaylandı (30 Aralık).**
-3. `a15_*` deneme veritabanları silindi, 55433 kümesi durduruldu. `a13_gercek2` duruyor, [Aşama 13 denemesini](#bekleyen-aşama-13-paket-denemesi) bekler.
+3. `a15_*` deneme veritabanları silindi, 55433 kümesi durduruldu. `a13_gercek2` de artık yok.
 
 ### Aşama 15: bağlantı düzeltmesi (30 Aralık)
 
@@ -430,7 +433,6 @@ Chrome for Testing 156'da, görünmez pencereyle, geçici profil ve yerel sitele
 3. **Dia bağlandı:** köprüsü çalışırken görüldü, yani `Dia/User Data` doğru klasör. Dia'da kilidin kendisi ayrıca denenmedi.
 4. **Bekleyen:** Brave, Arc ve Opera Air. Üçünün de tarifi yazıldı. Arc, Dia ile aynı motoru kullanır (`ArcCore`). **Bağlı** yazmayan tarayıcı köprüyü başka klasörde arıyordur: `platform/extension/setup.rs` içindeki `BROWSERS`.
 5. **Bekleyen:** odak sürerken kilit sayfası açıkken tarayıcıyı kapatıp aç: kilit sayfası yine sebep sormalı, boş kalmamalı.
-6. Aşama 13'ün [bekleyen paket denemesi](#bekleyen-aşama-13-paket-denemesi) de bu pakette yapılabilir.
 
 ## Aşama 14'te yapılmayacaklar
 
