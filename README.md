@@ -35,7 +35,7 @@
 1. **İş eklersin.** `Rapor yaz 40dk` yazınca süreyi kendisi ayıklar. Ritim de yazabilirsin: `Rapor yaz 60dk 25-5`.
 2. **Odaklanırsın.** Her kare bir dakikadır, geçen dakika açılır. Seçtiğin [programlar](#program-kilidi) ve [siteler](#site-kilidi) bu sırada kilitlidir, istersen bir [odak sesi](#odak-sesleri) ya da kendi [müzik bağlantın](#müzik-bağlantıları) çalar.
 3. **Süre dolunca sorar:** iş bitti mi? Bitmediyse ek süre yazarsın.
-4. **Mola verirsin.** Molayı uzatabilir, kısaltabilir ya da atlayabilirsin. Molada [Odak karnesi](#odak-karnesi) turun hangi programlarda geçtiğini gösterir.
+4. **Mola verirsin.** Molayı uzatabilir, kısaltabilir ya da atlayabilirsin. Bitince üç kez zil çalar; bildirimi kaçırsan da duyarsın, sonraki tura başlayınca susar. Molada [Odak karnesi](#odak-karnesi) turun hangi programlarda geçtiğini gösterir.
 5. **Puan toplarsın.** Bir odak dakikası bir puandır. Günlük hedef bir başaktır, puan geldikçe taneleri dolar. Geçmiş günlerin başakları [Tarla](#tarla)'da durur.
 
 Süre ile ritim ayrıdır, istediğin gibi birleşir:
@@ -479,7 +479,7 @@ Temalar:
 
 İyileştirmeler, kullanırken çıkanlar:
 
-- [ ] **Mola bitiş sesi:** mola bitince program ses çalar; bildirim görünmese de duyulur
+- [x] **Mola bitiş sesi:** mola bitince program ses çalar; bildirim görünmese de duyulur
 - [ ] **Sağ tık menüsü:** Bugün, Board, Fikirler ve benzeri yerlerde işe, fikre ya da projeye sağ tıklayınca hızlı işlemler açılır
 - [x] **Pencereye uyan yazı:** nottaki uzun madde, numara ve yapılacak satırları pencerenin boyutuna göre alt satıra iner
 - [ ] **Dışa aktarma:** işe sağ tıklayınca detayı Markdown ya da PDF olarak kaydedilir

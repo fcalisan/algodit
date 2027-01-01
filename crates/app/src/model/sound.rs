@@ -16,7 +16,7 @@ use gpui_kit::{AppContext as _, Context, EventEmitter, SharedString, Task};
 use super::Model;
 use crate::platform::{
     player::Said,
-    sound::{Player, file, prepare, ready},
+    sound::{Player, file, prepare, ready, ring},
 };
 
 /// Müzik bağlantısının penceresi açılsın.
@@ -50,6 +50,8 @@ pub struct Music {
     /// Örneği bitirir.
     sampling: Option<Task<()>>,
     link: LinkState,
+    /// Çalan mola bitiş sesi.
+    ringing: Option<Player>,
 }
 
 /// Seçilen bağlantının durumu. Oynatıcı penceresi bunu izler.
@@ -73,8 +75,17 @@ impl Music {
     /// Program kapanıyor.
     pub(super) fn hush(&mut self) {
         self.link.is_wanted = false;
+        self.ringing = None;
         if let Some((_, player)) = &self.player {
             player.fade(0., TURN);
+        }
+    }
+
+    /// Mola bitti. Bildirim görünmeyebilir, sessizdir de; bu duyulur.
+    pub(super) fn ring(&mut self) {
+        match ring() {
+            Ok(player) => self.ringing = Some(player),
+            Err(error) => eprintln!("mola bitiş sesi çalınamadı: {error}"),
         }
     }
 
@@ -298,6 +309,10 @@ impl Model {
 
     /// Sesi seçime ve sayacın evresine uydurur.
     pub(super) fn update_sound(&mut self, cx: &mut Context<Self>) {
+        if self.is_sound_time() {
+            // Yeni tur başladı, uyarı duyulmuş.
+            self.music.ringing = None;
+        }
         let sound = self.sound();
         let music = &mut self.music;
         if let Some((_, old)) = music.player.take_if(|(kind, _)| Some(*kind) != sound) {

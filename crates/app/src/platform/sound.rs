@@ -12,6 +12,21 @@ static CLASSICAL: &[u8] = include_bytes!("../../../../assets/sounds/klasik.m4a")
 /// değişirse sondaki sayı büyür.
 const FOLDER: &str = "Library/Caches/Algodit/sesler-1";
 
+/// Mola bitince çalan ses; macOS'un içindedir.
+const CHIME: &str = "/System/Library/Sounds/Glass.aiff";
+/// Bir kez çalınca kaçırılıyor.
+const RINGS: isize = 3;
+
+/// Mola bitiş sesini çalar. Dönen bırakılınca susar.
+pub fn ring() -> Result<Player, String> {
+    let file = fs::read(CHIME).map_err(|error| error.to_string())?;
+    let player = Player::ringing(&file, RINGS)?;
+    match player.play() {
+        true => Ok(player),
+        false => Err("ses çıkışı yok".to_owned()),
+    }
+}
+
 fn path(sound: Sound) -> Option<PathBuf> {
     let name = format!("{}.wav", sound.id());
     Some(env::home_dir()?.join(FOLDER).join(name))
@@ -73,11 +88,21 @@ mod imp {
 
     use crate::platform::is_driven;
 
-    /// Baştan başa dönen tek ses. Betikle sürülürken dosyayı açar ama çalmaz.
+    /// Tek ses. Betikle sürülürken dosyayı açar ama çalmaz.
     pub struct Player(Retained<AVAudioPlayer>);
 
     impl Player {
+        /// Baştan başa döner ve kısık başlar.
         pub fn new(file: &[u8]) -> Result<Self, String> {
+            Self::open(file, -1, 0.)
+        }
+
+        /// `times` kez çalıp susar.
+        pub fn ringing(file: &[u8], times: isize) -> Result<Self, String> {
+            Self::open(file, times - 1, 1.)
+        }
+
+        fn open(file: &[u8], loops: isize, volume: f32) -> Result<Self, String> {
             let data = NSData::with_bytes(file);
             // SAFETY: Oynatıcı veriyi kendisi tutar; hata `Err` olarak döner.
             let player =
@@ -85,8 +110,8 @@ mod imp {
                     .map_err(|error| error.localizedDescription().to_string())?;
             // SAFETY: İkisi de yalnızca oynatıcının kendi değerini yazar.
             unsafe {
-                player.setNumberOfLoops(-1);
-                player.setVolume(0.);
+                player.setNumberOfLoops(loops);
+                player.setVolume(volume);
             }
             Ok(Self(player))
         }
@@ -127,6 +152,10 @@ mod imp {
 
     impl Player {
         pub fn new(_: &[u8]) -> Result<Self, String> {
+            Err("yalnızca macOS'ta çalınır".to_owned())
+        }
+
+        pub fn ringing(_: &[u8], _: isize) -> Result<Self, String> {
             Err("yalnızca macOS'ta çalınır".to_owned())
         }
 

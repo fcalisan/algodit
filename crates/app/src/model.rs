@@ -712,6 +712,7 @@ impl Model {
                     "Sıradaki işi seç".into()
                 };
                 notify::show("Mola bitti", body, cx);
+                self.music.ring();
             }
         }
     }
