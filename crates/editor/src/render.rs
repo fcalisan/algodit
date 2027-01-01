@@ -668,6 +668,7 @@ impl EditorView {
                     .gap_2()
                     .child(
                         div()
+                            .flex_none()
                             .min_w(px(22.0))
                             .flex()
                             .justify_end()
@@ -678,6 +679,8 @@ impl EditorView {
                     .child(
                         div()
                             .flex_1()
+                            // Without it the row is as wide as its longest line, which never wraps.
+                            .min_w(px(0.0))
                             .flex()
                             .flex_col()
                             .gap_1()

@@ -481,7 +481,7 @@ Temalar:
 
 - [ ] **Mola bitiş sesi:** mola bitince program ses çalar; bildirim görünmese de duyulur
 - [ ] **Sağ tık menüsü:** Bugün, Board, Fikirler ve benzeri yerlerde işe, fikre ya da projeye sağ tıklayınca hızlı işlemler açılır
-- [ ] **Pencereye uyan yazı:** yazılar pencerenin boyutuna göre alt satıra iner; nottaki uzun liste satırı şimdi sağdan taşıyor
+- [x] **Pencereye uyan yazı:** nottaki uzun madde, numara ve yapılacak satırları pencerenin boyutuna göre alt satıra iner
 - [ ] **Dışa aktarma:** işe sağ tıklayınca detayı Markdown ya da PDF olarak kaydedilir
   - Hazır bir şablona yazılır; iş bir projeye aitse projenin bilgileri de içinde olur
 - [ ] **Alt işi hızlı düzenleme:** iş detayında alt işe çift tıklayınca düzenlenir
