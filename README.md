@@ -477,6 +477,19 @@ Temalar:
 - [x] **Klasik Mac:** Chicago yazısı, menü çubuğu, çizgili başlık, beyaz ve leylak
 - [x] **Fosfor terminal:** koyu zemin, altın ve zümrüt, eş aralıklı yazı
 
+İyileştirmeler, kullanırken çıkanlar:
+
+- [ ] **Mola bitiş sesi:** mola bitince program ses çalar; bildirim görünmese de duyulur
+- [ ] **Sağ tık menüsü:** Bugün, Board, Fikirler ve benzeri yerlerde işe, fikre ya da projeye sağ tıklayınca hızlı işlemler açılır
+- [ ] **Pencereye uyan yazı:** yazılar pencerenin boyutuna göre alt satıra iner; nottaki uzun liste satırı şimdi sağdan taşıyor
+- [ ] **Dışa aktarma:** işe sağ tıklayınca detayı Markdown ya da PDF olarak kaydedilir
+  - Hazır bir şablona yazılır; iş bir projeye aitse projenin bilgileri de içinde olur
+- [ ] **Alt işi hızlı düzenleme:** iş detayında alt işe çift tıklayınca düzenlenir
+- [ ] **Tablolar:** çeşitli, dinamik tablolar ya da hazır tablo şablonları; kapsamı işe başlarken belirlenir
+- [ ] **Şema çizimi:** Excalidraw ve draw.io gibi şema ve yapı tasarlayıp çizme; kapsamı işe başlarken belirlenir
+- [ ] **Kasayı sıfırlama:** parola ve kurtarma kodu birlikte kaybolunca kasa sıfırlanıp yeniden kurulur; içindeki kayıtlar silinir
+- [ ] **Resim kopyalama:** iş detayına eklenen resim kopyalanır ve resim olarak yapıştırılır
+
 ## Lisans
 
 [MIT](LICENSE). Not editörü [gpui-editor-ui](https://github.com/mattrbdr/gpui-editor-ui) kaynağından uyarlandı, o da [MIT](crates/editor/LICENSE) lisanslıdır. Klasik ses, Kimiko Ishizaka'nın çaldığı [Open Goldberg Variations](https://archive.org/details/OpenGoldbergVariations) kaydındandır ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)). Arimo yazı tipi [SIL Open Font License](assets/fonts/Arimo-OFL.txt) ile dağıtılır.
