@@ -12,7 +12,7 @@
 8. Tablolar: yazıldı, üç temada, dar pencerede, kasada ve PDF'te denendi. Gerçek notların hiçbirinin okunuşu değişmiyor (2 Ocak'ta sayıldı). Kopyalanan Markdown tablosunu yapıştırmayı Fatih pakette dener: sürücü panoya dokunmaz.
 9. Şema çizimi: yazıldı, üç temada denendi. Fatih'in seçimi (2 Ocak 2027): kendi çizim ekranımız **ve** yazıdan şema birlikte, yazımı anlatan rehberle; Excalidraw gömülmez. Retina ekranda keskinliğine ve şemayı başka programa kopyalamaya pakette bakılır.
 
-**Dokuz kartın hepsi yazıldı; commit, yedek, paket ve Fatih'in denemeleri kaldı.** `0013` gerçek verinin kopyasında programın kendisiyle denendi: eski tablolar aynı, yalnızca göç kaydı ve programın yazdığı 1 Aktivite satırı eklendi.
+**Dokuz kart 2 Ocak 2027'de commit edildi (`9acd42f`-`02e9c51`) ve paketlendi, Fatih pakette onayladı; GitHub'da.** Sıradaki iş, kullanırken çıkacak yeni maddelerdir. Yedek: `yedek-2027-01-02-iyilestirmeler-oncesi.dump` ve `…-resimler`. Deneme veritabanları silindi, `algodit_test` duruyor. `0013` gerçek verinin kopyasında programın kendisiyle denendi: eski tablolar aynı, yalnızca göç kaydı ve programın yazdığı 1 Aktivite satırı eklendi.
 
 **Denemeler ve paket en sonda** (Fatih'in kararı, 2 Ocak 2027): kartlar arada sorulmadan sırayla yazılır; commit, paket ve Fatih'in denemeleri liste bitince yapılır.
 
