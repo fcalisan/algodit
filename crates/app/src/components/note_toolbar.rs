@@ -11,7 +11,11 @@ use gpui_kit::{
 };
 
 use crate::{
-    components::{bevel::Bevel as _, pixel::pattern},
+    components::{
+        bevel::Bevel as _,
+        pixel::pattern,
+        table_menu::{OpenMenu, table_items},
+    },
     theme::{ActiveSkin as _, Lettering as _, Style},
 };
 
@@ -79,6 +83,20 @@ const IMAGE: [&str; 11] = [
     "XXXXXXXXXXX..X",
     "XXXXXXXXXXXX.X",
     "XXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXX",
+];
+
+const TABLE: [&str; 11] = [
+    "XXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXX",
+    "X...X....X...X",
+    "X...X....X...X",
+    "XXXXXXXXXXXXXX",
+    "X...X....X...X",
+    "X...X....X...X",
+    "XXXXXXXXXXXXXX",
+    "X...X....X...X",
     "XXXXXXXXXXXXXX",
 ];
 
@@ -186,10 +204,11 @@ fn groups() -> [Vec<Tool>; 3] {
 }
 
 /// İmlecin durduğu yerde açık olan biçimlerin düğmesi basılı durur. `add_image`
-/// verilmezse resim düğmesi çizilmez.
+/// verilmezse resim düğmesi çizilmez. Tablo düğmesi, `open_menu` ile tablonun menüsünü açar.
 pub fn note_toolbar(
     editor: &Entity<EditorView>,
     add_image: Option<impl Fn(&(), &mut Window, &mut App) + 'static>,
+    open_menu: OpenMenu,
     cx: &App,
 ) -> AnyElement {
     let groups = groups().map(|tools| {
@@ -210,6 +229,19 @@ pub fn note_toolbar(
             move |window, cx| add_image(&(), window, cx),
         )
     });
+    let in_table = editor.read(cx).in_table();
+    let noted = editor.clone();
+    let table = tool_button(
+        "tablo",
+        ("Tablo", ""),
+        pattern(&TABLE, ink),
+        in_table,
+        cx,
+        move |window, cx| {
+            let at = window.mouse_position();
+            open_menu(table_items(&noted, cx), at, window, cx);
+        },
+    );
     div()
         .id("not-araclari")
         .role(Role::Toolbar)
@@ -220,7 +252,13 @@ pub fn note_toolbar(
         .items_center()
         .gap(px(8.))
         .children(groups)
-        .children(image)
+        .child(
+            div()
+                .flex()
+                .joined(&cx.skin().roles)
+                .child(table)
+                .children(image),
+        )
         .into_any_element()
 }
 

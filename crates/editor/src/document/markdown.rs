@@ -13,7 +13,8 @@ use crate::document::{Kind, Mark, MarkKind, Node};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 #[non_exhaustive]
 pub enum Flavor {
-    /// CommonMark with the GFM extensions (strikethrough, task lists); text is escaped correctly.
+    /// CommonMark with the GFM extensions (strikethrough, task lists, tables); text is escaped
+    /// correctly.
     #[default]
     CommonMark,
     /// Reproduces `@tiptap/markdown`, quirks included.
@@ -143,6 +144,9 @@ fn block(node: &Node, siblings: &[Node], index: usize, compat: bool) -> String {
             let level = if compat { level } else { level.min(6) };
             let mut text = inline(&node.content, compat);
             if !compat {
+                if text.trim().is_empty() {
+                    return String::new();
+                }
                 escape_closing_sequence(&mut text);
             }
             format!(
@@ -177,6 +181,8 @@ fn block(node: &Node, siblings: &[Node], index: usize, compat: bool) -> String {
         Kind::BulletList | Kind::TaskList | Kind::OrderedList => {
             list(node, compat, !compat && follows_list(siblings, index))
         }
+        Kind::Table => table(node, compat),
+        Kind::TableRow | Kind::TableCell => inline(&node.content, compat),
         Kind::HorizontalRule => "---".to_owned(),
         Kind::ListItem | Kind::TaskItem => item_content(node, compat),
         Kind::Other(name) if name == "image" => image(node, compat),
@@ -195,6 +201,67 @@ fn block(node: &Node, siblings: &[Node], index: usize, compat: bool) -> String {
             .map_or_else(String::new, |label| format!("[[{label}]]")),
         Kind::Other(_) => String::new(),
     }
+}
+
+fn table(node: &Node, compat: bool) -> String {
+    let line = |cells: Vec<String>| format!("| {} |", cells.join(" | "));
+    let mut lines: Vec<String> = node
+        .content
+        .iter()
+        .map(|row| {
+            line(
+                row.content
+                    .iter()
+                    .map(|cell| cell_text(cell, compat))
+                    .collect(),
+            )
+        })
+        .collect();
+    let Some(header) = node.content.first() else {
+        return String::new();
+    };
+    let rule = header.content.iter().map(|cell| {
+        let rule = match attr_str(cell, "align") {
+            "left" => ":---",
+            "center" => ":---:",
+            "right" => "---:",
+            _ => "---",
+        };
+        rule.to_owned()
+    });
+    lines.insert(1, line(rule.collect()));
+    lines.join("\n")
+}
+
+/// Text of a cell, on one line: `|` would end the cell, and a line break the whole row.
+fn cell_text(cell: &Node, compat: bool) -> String {
+    let mut lines = vec![Vec::new()];
+    for child in &cell.content {
+        let Some(text) = &child.text else {
+            if child.kind == Kind::HardBreak {
+                lines.push(Vec::new());
+            } else if let Some(line) = lines.last_mut() {
+                line.push(child.clone());
+            }
+            continue;
+        };
+        for (index, part) in text.split('\n').enumerate() {
+            if index > 0 {
+                lines.push(Vec::new());
+            }
+            let mut piece = child.clone();
+            piece.text = Some(part.to_owned());
+            // Code has no escape for a backslash before `|`: the text matters more than the mark.
+            if part.contains("\\|") {
+                piece.marks.retain(|mark| mark.kind != MarkKind::Code);
+            }
+            if let Some(line) = lines.last_mut().filter(|_| !part.is_empty()) {
+                line.push(piece);
+            }
+        }
+    }
+    let lines: Vec<String> = lines.iter().map(|line| inline(line, compat)).collect();
+    lines.join("<br>").replace('|', "\\|")
 }
 
 fn code_block(node: &Node, compat: bool) -> String {
@@ -312,7 +379,9 @@ fn item_content(item: &Node, compat: bool) -> String {
         if piece.is_empty() && !compat {
             continue;
         }
-        if index > 0 || !out.is_empty() {
+        // After a marker alone, a blank line would end the item: the table starts next to it.
+        let starts_item = child.kind == Kind::Table && item.kind == Kind::ListItem;
+        if !out.is_empty() || (index > 0 && !starts_item) {
             let tight = (is_list(&child.kind) && (compat || can_interrupt_paragraph(&piece)))
                 || child.kind == Kind::CodeBlock;
             out.push_str(if tight { "\n" } else { "\n\n" });
@@ -429,6 +498,11 @@ fn block_marker_at(line: &[char], line_ends: bool) -> Option<usize> {
             && (line.get(at).is_some() || line_ends)
     };
     let first = *line.first()?;
+    // Under another line, it would turn that line into the header of a table.
+    let rule = |c: &char| matches!(c, '-' | ':' | '|' | ' ' | '\t');
+    if line.contains(&'-') && line.iter().any(|c| matches!(c, '|' | ':')) && line.iter().all(rule) {
+        return line.iter().position(|c| !matches!(c, ' ' | '\t'));
+    }
     match first {
         '#' => {
             let n = line.iter().take_while(|c| **c == '#').count();
@@ -639,10 +713,32 @@ fn marked_chars(nodes: &[Node]) -> Vec<(char, Vec<&str>)> {
     out
 }
 
+/// The nodes up to the line breaks that end them: with nothing after it, a break is read back as a
+/// backslash.
+fn without_last_breaks(nodes: &[Node]) -> &[Node] {
+    let blank = |node: &Node| {
+        let text = node.text.as_deref().unwrap_or("-");
+        text.trim().is_empty() && !node.marks.iter().any(|mark| mark.kind == MarkKind::Code)
+    };
+    let end = nodes
+        .iter()
+        .rposition(|node| node.kind != Kind::HardBreak && !blank(node))
+        .map_or(0, |last| last + 1);
+    let tail = nodes[end..]
+        .iter()
+        .position(|node| node.kind == Kind::HardBreak);
+    &nodes[..tail.map_or(nodes.len(), |at| end + at)]
+}
+
 /// Renders a sequence of inline nodes. Delimiters that touch letters or each other are sometimes
 /// plain text for CommonMark (`5**%**`, `a***b***`): the result is read back, and written with
 /// HTML tags if the marks did not survive.
 fn inline(nodes: &[Node], compat: bool) -> String {
+    let nodes = if compat {
+        nodes
+    } else {
+        without_last_breaks(nodes)
+    };
     let out = inline_with(nodes, compat, false);
     let delimited = |mark: &Mark| {
         matches!(
@@ -807,75 +903,4 @@ fn inline_with(nodes: &[Node], compat: bool, tags: bool) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use crate::document::{Editor, MarkKind, Node, Pos, Selection};
-
-    fn again(markdown: &str) -> String {
-        Node::from_markdown(markdown).to_markdown()
-    }
-
-    #[test]
-    fn duz_not_satirlari_korunur() {
-        for note in [
-            "bir\niki\nüç",
-            "- süt\n- ekmek\n\nson",
-            "40 + 20 = 60 dk, ğüşıöçİ",
-        ] {
-            assert_eq!(again(note), note);
-        }
-    }
-
-    #[test]
-    fn ardisik_listeler_birlesmez() {
-        for note in [
-            "- bir\n\n* [x] iki\n\n- üç",
-            "1. bir\n\n1) iki",
-            "- bir\n\n1. iki",
-        ] {
-            assert_eq!(again(note), note);
-            let lists = note.split("\n\n").count();
-            assert_eq!(Node::from_markdown(note).content.len(), lists);
-        }
-    }
-
-    #[test]
-    fn alti_cizili_geri_okunur() {
-        assert_eq!(again("bir <u>iki</u> üç"), "bir <u>iki</u> üç");
-        let doc = Node::from_markdown("bir <u>iki</u>");
-        assert_eq!(doc.content[0].content[1].marks[0].kind, MarkKind::Underline);
-    }
-
-    #[test]
-    fn kapanmayan_etiket_yazi_kalir() {
-        let doc = Node::from_markdown("başlıkta <strong> kullan");
-        assert_eq!(doc.plain_text(), "başlıkta <strong> kullan");
-    }
-
-    /// `text` içindeki aralıklara biçim verip Markdown'ını döner.
-    fn marked(text: &str, marks: &[(usize, usize, MarkKind)]) -> String {
-        let mut editor = Editor::new(Node::from_markdown(text));
-        for (start, end, kind) in marks {
-            let at = |offset| Pos { block: 0, offset };
-            editor.set_selection(Selection {
-                anchor: at(*start),
-                head: at(*end),
-            });
-            editor.toggle_mark(kind.clone());
-        }
-        editor.doc().to_markdown()
-    }
-
-    #[test]
-    fn ic_ice_ve_bitisik_bicimler_kaybolmaz() {
-        use MarkKind::{Bold, Code, Italic};
-        // Kodun yarısı kalın: yıldızlar kodun içinde kalmamalı.
-        assert_eq!(
-            marked("abcd", &[(0, 4, Code), (0, 2, Bold)]),
-            "**`ab`**`cd`"
-        );
-        // Harfe bitişik işaretler Markdown'da biçim sayılmaz.
-        assert_eq!(marked("5%lik", &[(1, 2, Bold)]), "5<strong>%</strong>lik");
-        let overlap = marked("abcd", &[(0, 3, Bold), (1, 4, Italic)]);
-        assert_eq!(again(&overlap), overlap);
-    }
-}
+mod tests;

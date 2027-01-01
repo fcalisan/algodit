@@ -2,7 +2,7 @@
 
 use std::ops::Range;
 
-use crate::document::{Kind, MarkKind, Node, Pos};
+use crate::document::{Align, Kind, MarkKind, Node, Pos};
 use gpui::{
     AccessibleAction, Anchor, AnchoredPositionMode, AnyElement, Bounds, Context, Div,
     ElementInputHandler, FontStyle, FontWeight, HighlightStyle, Hsla, MouseButton, ParentElement,
@@ -19,11 +19,12 @@ use crate::{
 
 /// Appearance of a text block.
 #[derive(Clone, Copy)]
-struct BlockLook {
-    size: gpui::Pixels,
-    line_height: gpui::Pixels,
-    weight: Option<FontWeight>,
-    code_block: bool,
+pub(crate) struct BlockLook {
+    pub(crate) size: gpui::Pixels,
+    pub(crate) line_height: gpui::Pixels,
+    pub(crate) weight: Option<FontWeight>,
+    pub(crate) code_block: bool,
+    pub(crate) align: Align,
 }
 
 const HEADING_SCALE: [f32; 6] = [1.9, 1.6, 1.35, 1.2, 1.1, 1.0];
@@ -161,7 +162,7 @@ impl EditorView {
         (marked_block == block).then(|| chars_to_bytes(text, start)..chars_to_bytes(text, end))
     }
 
-    fn text_block(
+    pub(crate) fn text_block(
         &self,
         node: &Node,
         counter: &mut usize,
@@ -174,6 +175,7 @@ impl EditorView {
             line_height,
             weight,
             code_block,
+            align,
         } = look;
         let index = *counter;
         *counter += 1;
@@ -202,7 +204,12 @@ impl EditorView {
             } else {
                 self.theme.text
             })
-            .child(shaped);
+            .map(|this| match align {
+                Align::Left => this.child(shaped),
+                // The text takes its own width, so that its layout knows where its lines are.
+                Align::Center => this.flex().justify_center().child(div().child(shaped)),
+                Align::Right => this.flex().justify_end().child(div().child(shaped)),
+            });
         if let Some(weight) = weight {
             element = element.font_weight(weight);
         }
@@ -460,6 +467,7 @@ impl EditorView {
                     line_height: theme.line_height,
                     weight: None,
                     code_block: true,
+                    align: Align::Left,
                 },
                 cx,
             ))
@@ -519,6 +527,7 @@ impl EditorView {
                     line_height: theme.line_height,
                     weight: None,
                     code_block: false,
+                    align: Align::Left,
                 },
                 cx,
             ),
@@ -539,6 +548,7 @@ impl EditorView {
                         line_height: theme.line_height * scale.max(1.0),
                         weight: Some(FontWeight::BOLD),
                         code_block: false,
+                        align: Align::Left,
                     },
                     cx,
                 )
@@ -557,6 +567,7 @@ impl EditorView {
             Kind::BulletList | Kind::OrderedList | Kind::TaskList => {
                 self.build_list(node, counter, layouts, cx)
             }
+            Kind::Table => self.build_table(node, counter, layouts, cx),
             Kind::HorizontalRule => div()
                 .w_full()
                 .my_2()
@@ -570,7 +581,7 @@ impl EditorView {
                 .gap_1()
                 .children(self.build_children(&node.content, counter, layouts, cx))
                 .into_any_element(),
-            Kind::Text | Kind::HardBreak => return None,
+            Kind::TableRow | Kind::TableCell | Kind::Text | Kind::HardBreak => return None,
             Kind::Other(_)
                 if node
                     .attrs
@@ -931,6 +942,7 @@ impl Render for EditorView {
         self.load_images(window, cx);
         let mut layouts = Vec::new();
         let mut counter = 0;
+        self.cell_boxes.borrow_mut().clear();
         let blocks = self.build_document(window, &mut counter, &mut layouts, cx);
         self.layouts = layouts;
         let overlay = overlay(cx, &self.theme);

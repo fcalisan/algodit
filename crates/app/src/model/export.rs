@@ -152,7 +152,8 @@ fn shown_image(src: &str) -> Option<(String, Vec<u8>)> {
 
 /// PDF'in sayfası. Resimler içindedir; sayfa başka hiçbir yere ulaşamaz.
 fn page(sheet: &Sheet) -> String {
-    let body = to_html(&sheet.markdown(), |src| {
+    let facts = to_html(&sheet.facts(), |_| None);
+    let contents = to_html(&sheet.contents(), |src| {
         let (name, file) = shown_image(src)?;
         let kind = match name.rsplit('.').next()? {
             "jpg" => "jpeg",
@@ -161,7 +162,7 @@ fn page(sheet: &Sheet) -> String {
         let file = BASE64_STANDARD.encode(file);
         Some(format!("data:image/{kind};base64,{file}"))
     });
-    format!("{HEAD}{body}")
+    format!("{HEAD}<section class=\"facts\">{facts}</section>{contents}")
 }
 
 /// Sistem yazı tipi kullanılmaz: Türkçe bilgisayarda "i" harfini PDF'e yanlış
@@ -182,8 +183,10 @@ li:has(> input), li:has(> p > input) { list-style: none; margin-left: -1.3em }
 input { appearance: none; box-sizing: border-box; width: .85em; height: .85em; margin: 0 .45em 0 0; border: 1px solid #555; border-radius: 2px; vertical-align: -.05em; font: inherit }
 input:checked::before { content: "✓"; display: block; margin-top: -.3em; font-size: .9em; line-height: 1.2 }
 table { border-collapse: collapse }
-th, td { padding: .3em .8em; border: 1px solid #c8c8c8; text-align: left; font-weight: normal; vertical-align: top }
-tr > :first-child { color: #666; white-space: nowrap }
+th, td { padding: .3em .8em; border: 1px solid #c8c8c8; text-align: left; vertical-align: top }
+th { background: #f4f4f4; -webkit-print-color-adjust: exact }
+.facts th { background: none; font-weight: normal }
+.facts tr > :first-child { color: #666; white-space: nowrap }
 tr { break-inside: avoid }
 pre { padding: .7em .9em; background: #f4f4f4; white-space: pre-wrap; -webkit-print-color-adjust: exact }
 code { font: 9.5pt Menlo, monospace }

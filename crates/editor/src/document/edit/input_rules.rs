@@ -107,8 +107,12 @@ impl Editor {
         container.content.insert(*index, quote);
     }
 
-    /// Wraps the selected blocks in one blockquote, or unwraps the quote around the caret.
+    /// Wraps the selected blocks in one blockquote, or unwraps the quote around the caret. The
+    /// tables that the selection touches go in whole; cells alone cannot be quoted.
     pub fn toggle_blockquote(&mut self) {
+        if self.convertible_blocks().is_empty() {
+            return;
+        }
         self.checkpoint();
         if let Some(quote_path) = self.quote_around(self.selection.head.block) {
             if let Some((index, above)) = quote_path.split_last() {
@@ -116,6 +120,7 @@ impl Editor {
                 self.node_mut(above)
                     .content
                     .splice(*index..=*index, quote.content);
+                self.end_with_text();
             }
             return;
         }
@@ -127,7 +132,7 @@ impl Editor {
         let mut depth = shared.min(first.len() - 1);
         while matches!(
             node_at(&self.doc, &first[..depth]).kind,
-            Kind::BulletList | Kind::OrderedList | Kind::TaskList
+            Kind::BulletList | Kind::OrderedList | Kind::TaskList | Kind::Table | Kind::TableRow
         ) {
             depth -= 1;
         }

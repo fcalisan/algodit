@@ -24,6 +24,9 @@
 //!   resmi `/` menüsünden kaldırır: kasa notunda resim yoktur. Seçili resim
 //!   panoya PNG olarak, göründüğü kadarıyla gider; nota geri yapıştırılınca adresi
 //!   ve görünümü aynı kalır.
+//! - Tablolar (`document/edit/tables.rs`, `table.rs`): hücre, yazı bloğudur. Markdown'da
+//!   GFM tablosudur, hücredeki satır sonu `<br>` olur. Silme, yapıştırma ve biçimler
+//!   hücreleri birleştirmez, satırları eksiltmez.
 //! - Dışa aktarma (`document/export.rs`): Markdown'dan HTML, resimlerin taşınması
 //!   ve görünen kısımlarının PNG'si.
 //! - Kopyalanan ve kesilen her şey `set_clipboard_writer` ile verilen yazıcıdan
@@ -37,6 +40,7 @@ mod a11y;
 pub mod document;
 mod keys;
 mod render;
+mod table;
 mod view;
 mod visible;
 

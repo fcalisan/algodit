@@ -7,7 +7,10 @@ mod lines;
 mod project;
 mod task;
 
-use std::collections::{HashMap, HashSet};
+use std::{
+    collections::{HashMap, HashSet},
+    rc::Rc,
+};
 
 use algodit_core::db::{
     board::Edit, ideas::IdeaEdit, recorder::Shown, search::Target, tasks::TaskRow,
@@ -24,6 +27,7 @@ use crate::{
         image_toolbar::image_toolbar,
         menu::{Entry, Menu},
         note_toolbar::note_toolbar,
+        table_menu::OpenMenu,
         window_frame::{confirm_delete, window_frame},
     },
     model::{Model, NewImage},
@@ -334,6 +338,11 @@ impl ItemWindow {
     fn title_and_note(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let title = self.input(Slot::Title).map(|input| title_field(input, cx));
         let note = self.body.as_ref().map(|editor| {
+            let this = cx.weak_entity();
+            let open_menu: OpenMenu = Rc::new(move |entries, at, window, cx| {
+                this.update(cx, |this, cx| this.open_menu(at, entries, window, cx))
+                    .ok();
+            });
             let toolbar = match editor.read(cx).selected_image() {
                 Some(image) => {
                     let caption = self.input(Slot::Caption);
@@ -341,10 +350,10 @@ impl ItemWindow {
                 }
                 None => {
                     let add = cx.listener(|this, _, window, cx| this.pick_images(window, cx));
-                    note_toolbar(editor, Some(add), cx)
+                    note_toolbar(editor, Some(add), open_menu.clone(), cx)
                 }
             };
-            note_field(editor, toolbar, cx)
+            note_field(editor, toolbar, open_menu, cx)
         });
         title.into_iter().chain(note).collect()
     }

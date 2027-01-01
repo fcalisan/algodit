@@ -1,5 +1,7 @@
 //! Kasanın içi: süzme, liste ve kayıt penceresi.
 
+use std::rc::Rc;
+
 use algodit_core::vault::{Line, Record, Template, Text};
 use algodit_editor::{EditorEvent, EditorView};
 use gpui_kit::{
@@ -18,6 +20,7 @@ use crate::{
         bevel::Bevel as _,
         controls::{button, list_heading, text_field},
         note_toolbar::note_toolbar,
+        table_menu::OpenMenu,
         title_bar::small_close,
         window_frame::child_window,
     },
@@ -553,10 +556,16 @@ impl Shell {
         let shell = cx.entity();
         let overlay = self.overlay.as_ref()?;
         let name = overlay.name.as_ref().map(|name| title_field(name, cx));
-        let note = overlay
-            .body
-            .as_ref()
-            .map(|editor| note_field(editor, note_toolbar(editor, NO_IMAGES, cx), cx));
+        let menu_shell = cx.weak_entity();
+        let open_menu: OpenMenu = Rc::new(move |entries, at, window, cx| {
+            menu_shell
+                .update(cx, |this, cx| this.open_menu(at, entries, window, cx))
+                .ok();
+        });
+        let note = overlay.body.as_ref().map(|editor| {
+            let toolbar = note_toolbar(editor, NO_IMAGES, open_menu.clone(), cx);
+            note_field(editor, toolbar, open_menu, cx)
+        });
         let content = child_window(title, cx, move |window, cx| {
             shell.update(cx, |this, cx| this.close_overlay(window, cx));
         })

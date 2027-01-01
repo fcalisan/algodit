@@ -51,13 +51,17 @@ impl Editor {
 
     /// Turns the blocks into a `level` heading, or back into paragraphs if they already are.
     pub fn toggle_heading(&mut self, level: u64) {
+        let blocks = self.convertible_blocks();
+        if blocks.is_empty() {
+            return;
+        }
         self.checkpoint();
-        let all = self.selected_blocks().all(|b| {
+        let all = blocks.iter().all(|&b| {
             let node = self.block_node(b);
             node.kind == Kind::Heading
                 && node.attrs.get("level").and_then(Value::as_u64) == Some(level)
         });
-        for block in self.selected_blocks() {
+        for block in blocks {
             if all {
                 self.convert_block(block, Kind::Paragraph, Map::new());
             } else {
@@ -68,11 +72,15 @@ impl Editor {
 
     /// Turns the selected blocks into code blocks, or back into paragraphs if they all are.
     pub fn toggle_code_block(&mut self) {
+        let blocks = self.convertible_blocks();
+        if blocks.is_empty() {
+            return;
+        }
         self.checkpoint();
-        let all = self
-            .selected_blocks()
-            .all(|b| self.block_kind(b) == Kind::CodeBlock);
-        for block in self.selected_blocks() {
+        let all = blocks
+            .iter()
+            .all(|&b| self.block_kind(b) == Kind::CodeBlock);
+        for block in blocks {
             if all {
                 self.convert_block(block, Kind::Paragraph, Map::new());
             } else {

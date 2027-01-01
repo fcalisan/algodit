@@ -1,6 +1,6 @@
 //! The `/` menu and the `[[` mention menu.
 
-use crate::document::{BlockCommand, Kind, Pos};
+use crate::document::{BlockCommand, Kind, Pos, TableTemplate};
 use gpui::{Context, SharedString, Window};
 
 use crate::keys;
@@ -49,7 +49,14 @@ impl EditorView {
         let query = plain(&self.slash_query().unwrap_or_default());
         SLASH_COMMANDS
             .iter()
-            .filter(|(_, command)| self.offers_images || *command != BlockCommand::Image)
+            .filter(|(_, command)| match command {
+                BlockCommand::Image => self.offers_images,
+                // The ready tables show up once their name is being typed: the menu stays short.
+                BlockCommand::Table(template) => {
+                    !query.is_empty() || *template == TableTemplate::Blank
+                }
+                _ => true,
+            })
             .map(|(keywords, command)| (keywords, self.labels.command(*command), *command))
             .filter(|(keywords, label, _)| {
                 plain(label).contains(&query) || keywords.contains(query.as_str())
@@ -88,13 +95,17 @@ impl EditorView {
         }
     }
 
-    /// Opens the menu when a `/` was just typed at the start of a word (outside code blocks).
+    /// Opens the menu when a `/` was just typed at the start of a word (outside code blocks and
+    /// tables, where no block can be inserted).
     pub(super) fn maybe_open_slash(&mut self) {
         let selection = self.editor.selection();
         let head = selection.head;
         if !selection.is_collapsed()
             || head.offset == 0
-            || self.editor.block_kind(head.block) == Kind::CodeBlock
+            || matches!(
+                self.editor.block_kind(head.block),
+                Kind::CodeBlock | Kind::TableCell
+            )
         {
             return;
         }

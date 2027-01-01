@@ -13,6 +13,7 @@ mod lists;
 mod marks;
 mod navigation;
 mod search;
+mod tables;
 mod tree;
 mod typing;
 
@@ -24,6 +25,7 @@ use crate::document::{Kind, Mark, Node};
 pub use clipboard::looks_like_markdown;
 pub use format::Format;
 pub use search::Match;
+pub use tables::{TableEdit, TableTemplate};
 
 use atoms::{Atom, atoms_of, flat_text, rebuild};
 use tree::{Path, blocks_in_order, node_at, node_at_mut};
@@ -107,6 +109,8 @@ pub enum BlockCommand {
     Rule,
     /// Asks the application for an image.
     Image,
+    /// Inserts a table after the block (in its place if it is empty).
+    Table(TableTemplate),
 }
 
 /// Document being edited, with its selection and history.
@@ -261,7 +265,7 @@ impl Editor {
         self.revision
     }
 
-    /// Number of text blocks (paragraphs, headings, code blocks); always at least 1.
+    /// Number of text blocks (paragraphs, headings, code blocks, cells); always at least 1.
     #[must_use]
     pub fn block_count(&self) -> usize {
         self.textblocks().len()

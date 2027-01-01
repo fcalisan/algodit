@@ -58,11 +58,28 @@ impl Sheet {
 
     /// Resimlerin adresleri nottaki gibi kalır.
     pub fn markdown(&self) -> String {
+        [self.facts(), self.contents()]
+            .into_iter()
+            .filter(|part| !part.is_empty())
+            .collect::<Vec<_>>()
+            .join("\n\n")
+            + "\n"
+    }
+
+    /// Başlık ile proje ve iş bilgileri. Ayrı durur, çünkü PDF'te bilgi
+    /// tabloları notun içindeki tablolar gibi görünmez.
+    pub fn facts(&self) -> String {
         let mut parts = vec![format!("# {}", escape(&self.title))];
         if !self.project.is_empty() {
             parts.extend(["## Proje".into(), table(&self.project)]);
         }
         parts.extend(["## İş".into(), table(&self.facts)]);
+        parts.join("\n\n")
+    }
+
+    /// Alt işler, not ve bağlı fikirler. Hiçbiri yoksa boştur.
+    pub fn contents(&self) -> String {
+        let mut parts = Vec::new();
         if !self.subtasks.is_empty() {
             let done = self.subtasks.iter().filter(|(_, done)| *done).count();
             parts.push(format!("## Alt işler ({done}/{})", self.subtasks.len()));
@@ -82,7 +99,7 @@ impl Sheet {
                 lines.collect::<Vec<_>>().join("\n"),
             ]);
         }
-        parts.join("\n\n") + "\n"
+        parts.join("\n\n")
     }
 }
 

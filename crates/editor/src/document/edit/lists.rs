@@ -25,10 +25,13 @@ impl Editor {
     /// Turns the selected blocks into a list of the given type, or back into paragraphs if they
     /// all are in one. A new list joins the lists of the same type that it touches.
     pub fn toggle_list(&mut self, kind: Kind) {
+        let blocks = self.convertible_blocks();
+        if blocks.is_empty() {
+            return;
+        }
         self.checkpoint();
         let selection = self.selection;
-        let blocks = self.selected_blocks();
-        let remove = blocks.clone().all(|block| self.is_in_list(block, &kind));
+        let remove = blocks.iter().all(|&block| self.is_in_list(block, &kind));
         for block in blocks {
             if self.is_in_list(block, &kind) == remove {
                 self.selection = Selection::caret(Pos { block, offset: 0 });
@@ -89,6 +92,7 @@ impl Editor {
                     .map_or((0, Vec::new()), |(i, p)| (*i, p.to_vec()));
                 let container = self.node_mut(&parent);
                 container.content.splice(index..=index, blocks);
+                self.end_with_text();
             } else {
                 let item_kind = if kind == Kind::TaskList {
                     Kind::TaskItem
@@ -300,6 +304,7 @@ impl Editor {
             let container = self.node_mut(above);
             container.content.splice(index..=index, lifted);
         }
+        self.end_with_text();
         self.reselect(block);
     }
 

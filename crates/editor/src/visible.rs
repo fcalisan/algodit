@@ -114,7 +114,9 @@ pub(crate) fn text_block_count(node: &Node) -> usize {
         | Kind::OrderedList
         | Kind::TaskList
         | Kind::ListItem
-        | Kind::TaskItem => node.content.iter().map(text_block_count).sum(),
+        | Kind::TaskItem
+        | Kind::Table
+        | Kind::TableRow => node.content.iter().map(text_block_count).sum(),
         _ => 0,
     }
 }
@@ -137,10 +139,11 @@ mod tests {
     #[test]
     fn text_blocks_are_counted_like_the_editor_numbers_them() {
         let doc = Node::from_markdown(
-            "# a\n\npara\n\n- one\n- two\n  - three\n\n> quote\n> more\n\n```\ncode\n```\n\n---\n\n- [ ] task",
+            "# a\n\npara\n\n- one\n- two\n  - three\n\n> quote\n> more\n\n```\ncode\n```\n\n---\n\n- [ ] task\n\n\
+             | a | b |\n| --- | --- |\n| c |  |",
         );
-        let editor = crate::document::Editor::new(doc.clone());
-        let counted: usize = doc.content.iter().map(text_block_count).sum();
+        let editor = crate::document::Editor::new(doc);
+        let counted: usize = editor.doc().content.iter().map(text_block_count).sum();
         assert_eq!(counted, editor.block_count());
     }
 

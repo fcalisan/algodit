@@ -1,10 +1,12 @@
 //! Keyboard actions: navigation, editing, clipboard.
 
-use gpui::{ClipboardItem, Context, TextLayout, Window, point};
+use gpui::{ClipboardItem, Context, Pixels, TextLayout, Window, point};
 /// Clipboard metadata marking Markdown copied by an editor.
 pub(super) const MARKDOWN: &str = "gpui-editor-markdown";
 
-use crate::document::{Editor, Format, Kind, MarkKind, Pos, Selection, looks_like_markdown};
+use crate::document::{
+    Editor, Format, Kind, MarkKind, Pos, Selection, TableEdit, TableTemplate, looks_like_markdown,
+};
 
 use crate::keys;
 
@@ -198,7 +200,18 @@ impl EditorView {
                     && head.block + 1 == self.layouts.len()
                     && layout.bounds().bottom() - origin.y < line * 1.5);
         let goal = self.goal_x;
-        if at_edge {
+        let bounds = layout.bounds();
+        let down = direction > 0.0;
+        // Another cell may be as close as the one below: the column decides, not the distance.
+        let leaves_cell = self.editor.cell_place(head.block).is_some()
+            && if down {
+                bounds.bottom() - origin.y < line * 1.5
+            } else {
+                origin.y - bounds.top() < line / 2.0
+            };
+        if leaves_cell {
+            self.leave_cell(down, extend, x, cx);
+        } else if at_edge {
             self.row_start = None;
             if direction < 0.0 {
                 self.editor.move_to_doc_start(extend);
@@ -213,6 +226,38 @@ impl EditorView {
         self.sync_slash();
         self.sync_mention(cx);
         cx.notify();
+    }
+
+    /// Moves the caret from a cell to the text under or over it, keeping the column.
+    fn leave_cell(&mut self, down: bool, extend: bool, x: Pixels, cx: &mut Context<Self>) {
+        let head = self.editor.selection().head;
+        self.row_start = None;
+        let Some(next) = self.editor.block_beside_cell(head.block, down) else {
+            match (down, extend) {
+                (false, true) => self.editor.move_to_doc_start(true),
+                (false, false) => self.edit(cx, Editor::write_above_table),
+                (true, _) => {}
+            }
+            return;
+        };
+        match self.layouts.get(next).and_then(Option::as_ref) {
+            Some(layout) => {
+                let (bounds, half) = (layout.bounds(), layout.line_height() / 2.0);
+                let y = if down {
+                    bounds.top() + half
+                } else {
+                    bounds.bottom() - half
+                };
+                self.move_to_point(point(x, y), extend);
+            }
+            None => self.editor.move_to(
+                Pos {
+                    block: next,
+                    offset: 0,
+                },
+                extend,
+            ),
+        }
     }
 
     /// Moves the caret by one "page" (visible height minus one line), keeping the column.
@@ -432,11 +477,48 @@ impl EditorView {
     }
 
     pub(crate) fn on_indent(&mut self, _: &keys::Indent, _: &mut Window, cx: &mut Context<Self>) {
-        self.edit(cx, Editor::indent);
+        if self.editor.in_table() {
+            self.edit(cx, Editor::next_cell);
+        } else {
+            self.edit(cx, Editor::indent);
+        }
     }
 
     pub(crate) fn on_outdent(&mut self, _: &keys::Outdent, _: &mut Window, cx: &mut Context<Self>) {
-        self.edit(cx, Editor::outdent);
+        if self.editor.in_table() {
+            self.edit(cx, Editor::previous_cell);
+        } else {
+            self.edit(cx, Editor::outdent);
+        }
+    }
+
+    /// Whether the caret is in a table.
+    #[must_use]
+    pub fn in_table(&self) -> bool {
+        self.image.is_none() && self.editor.in_table()
+    }
+
+    /// Whether the change applies to the table holding the caret.
+    #[must_use]
+    pub fn can_edit_table(&self, edit: TableEdit) -> bool {
+        self.image.is_none() && self.editor.can_edit_table(edit)
+    }
+
+    /// Changes the table holding the caret and goes on editing: for a toolbar or a menu.
+    pub fn edit_table(&mut self, edit: TableEdit, window: &mut Window, cx: &mut Context<Self>) {
+        self.focus(window, cx);
+        self.edit(cx, |e| e.edit_table(edit));
+    }
+
+    /// Inserts a table under the caret and goes on editing in it.
+    pub fn insert_table(
+        &mut self,
+        template: TableTemplate,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.focus(window, cx);
+        self.edit(cx, |e| e.insert_table(template));
     }
 
     pub(crate) fn on_undo(&mut self, _: &keys::Undo, _: &mut Window, cx: &mut Context<Self>) {

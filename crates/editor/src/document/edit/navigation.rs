@@ -10,11 +10,11 @@ use super::{
 impl Editor {
     // --- Reading the selection ---
 
-    /// Selected text; blocks are separated by a line break.
+    /// Selected text; blocks are separated by a line break, the cells of a row by a tab.
     #[must_use]
     pub fn selected_text(&self) -> String {
         let (start, end) = (self.selection.start(), self.selection.end());
-        let mut parts = Vec::new();
+        let mut text = String::new();
         for block in start.block..=end.block {
             let atoms = self.atoms(block);
             let from = if block == start.block {
@@ -27,11 +27,15 @@ impl Editor {
             } else {
                 atoms.len()
             };
-            parts.push(flat_text(
+            if block > start.block {
+                let in_row = self.cell_place(block).is_some_and(|(_, column)| column > 1);
+                text.push(if in_row { '\t' } else { '\n' });
+            }
+            text.push_str(&flat_text(
                 &atoms[from.min(atoms.len())..to.min(atoms.len())],
             ));
         }
-        parts.join("\n")
+        text
     }
 
     /// Whether the mark is active over the whole selection (or at the caret).

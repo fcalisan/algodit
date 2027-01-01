@@ -45,6 +45,9 @@ fn describe(editor: &Editor, block: usize) -> Option<String> {
             Some(format!("başlık, düzey {level}"))
         }
         Kind::CodeBlock => Some("kod".to_owned()),
+        Kind::TableCell => editor
+            .cell_place(block)
+            .map(|(row, column)| format!("tablo, satır {row}, sütun {column}")),
         _ => None,
     }
 }

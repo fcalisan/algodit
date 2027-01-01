@@ -3,7 +3,7 @@
 use algodit_core::images;
 use algodit_editor::{EditorView, document::Node};
 use gpui_kit::{
-    AnyElement, App, AppContext as _, Entity, InteractiveElement as _, IntoElement,
+    AnyElement, App, AppContext as _, Entity, InteractiveElement as _, IntoElement, MouseButton,
     ParentElement as _, Styled as _, TestSupportExt as _, component::input::InputState, div, px,
 };
 
@@ -11,6 +11,7 @@ use crate::{
     components::{
         bevel::Bevel as _,
         controls::{checkbox_face, text_field},
+        table_menu::{OpenMenu, table_items},
     },
     theme::{ActiveSkin as _, Lettering as _},
 };
@@ -42,9 +43,15 @@ pub(super) fn title_field(input: &Entity<InputState>, cx: &App) -> AnyElement {
         .into_any_element()
 }
 
-/// Araç çubuğu ve altında not.
-pub(super) fn note_field(editor: &Entity<EditorView>, toolbar: AnyElement, cx: &App) -> AnyElement {
+/// Araç çubuğu ve altında not. Tabloya sağ tıklanınca `open_menu` onun menüsünü açar.
+pub(super) fn note_field(
+    editor: &Entity<EditorView>,
+    toolbar: AnyElement,
+    open_menu: OpenMenu,
+    cx: &App,
+) -> AnyElement {
     let roles = cx.skin().roles;
+    let noted = editor.clone();
     let notes = div()
         .id("notlar")
         .flex_1()
@@ -52,6 +59,12 @@ pub(super) fn note_field(editor: &Entity<EditorView>, toolbar: AnyElement, cx: &
         .p(px(2.))
         .bg(roles.field)
         .sunken(&roles)
+        .on_mouse_down(MouseButton::Right, move |event, window, cx| {
+            if noted.update(cx, |editor, cx| editor.enter_cell(event.position, cx)) {
+                cx.stop_propagation();
+                open_menu(table_items(&noted, cx), event.position, window, cx);
+            }
+        })
         .child(editor.clone())
         .test_support();
     div()

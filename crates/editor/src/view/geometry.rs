@@ -27,6 +27,11 @@ fn closest_index(layout: &TextLayout, position: Point<Pixels>) -> usize {
     start.saturating_sub(1)
 }
 
+/// Distance from `at` to the span, zero in it.
+fn outside(at: Pixels, start: Pixels, end: Pixels) -> Pixels {
+    (start - at).max(at - end).max(px(0.0))
+}
+
 impl EditorView {
     // --- Geometry ---
 
@@ -48,17 +53,17 @@ impl EditorView {
             .layouts
             .iter()
             .enumerate()
-            .filter_map(|(index, layout)| Some((index, layout.as_ref()?)))
+            .filter_map(|(index, layout)| {
+                let cell = self.cell_boxes.borrow().get(&index).copied();
+                Some((index, cell.unwrap_or(layout.as_ref()?.bounds())))
+            })
             .min_by(|(_, a), (_, b)| {
-                let distance = |layout: &TextLayout| {
-                    let bounds = layout.bounds();
-                    if position.y < bounds.top() {
-                        bounds.top() - position.y
-                    } else if position.y > bounds.bottom() {
-                        position.y - bounds.bottom()
-                    } else {
-                        px(0.0)
-                    }
+                // The cells of a row are side by side.
+                let distance = |bounds: &Bounds<Pixels>| {
+                    (
+                        outside(position.y, bounds.top(), bounds.bottom()),
+                        outside(position.x, bounds.left(), bounds.right()),
+                    )
                 };
                 distance(a)
                     .partial_cmp(&distance(b))

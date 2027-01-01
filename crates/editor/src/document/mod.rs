@@ -20,7 +20,10 @@ mod model;
 mod text;
 mod tiptap;
 
-pub use edit::{BlockCommand, Editor, Format, Match, Pos, Selection, looks_like_markdown};
+pub use edit::{
+    BlockCommand, Editor, Format, Match, Pos, Selection, TableEdit, TableTemplate,
+    looks_like_markdown,
+};
 pub use error::Error;
 pub use export::{relink_images, to_html, visible_png};
 pub use image::{Align, Crop, ImageLook, MIN_WIDTH};

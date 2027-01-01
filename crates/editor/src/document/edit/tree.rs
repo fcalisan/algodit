@@ -14,6 +14,8 @@ pub(super) fn is_container(kind: &Kind) -> bool {
             | Kind::TaskList
             | Kind::ListItem
             | Kind::TaskItem
+            | Kind::Table
+            | Kind::TableRow
     )
 }
 

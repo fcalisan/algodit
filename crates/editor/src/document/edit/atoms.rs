@@ -14,6 +14,17 @@ pub(super) struct Atom {
     pub(super) node: Option<Node>,
 }
 
+impl Atom {
+    pub(super) fn line_break() -> Self {
+        Self {
+            ch: '\n',
+            marks: Vec::new(),
+            hard_break: true,
+            node: None,
+        }
+    }
+}
+
 /// Name of the internal mark that carries a mention's attributes while it is being edited.
 pub(super) const MENTION: &str = "mention";
 
@@ -67,12 +78,7 @@ pub(super) fn atoms_of(block: &Node) -> Vec<Atom> {
                     });
                 }
             }
-            Kind::HardBreak => atoms.push(Atom {
-                ch: '\n',
-                marks: Vec::new(),
-                hard_break: true,
-                node: None,
-            }),
+            Kind::HardBreak => atoms.push(Atom::line_break()),
             Kind::Other(name) if name == MENTION => {
                 atoms.extend(mention_atoms(&child.attrs, &child.marks));
             }

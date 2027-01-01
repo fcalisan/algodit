@@ -248,7 +248,7 @@ Her gün başağın altında üç küçük görev durur. Koşulu dolan görev ke
 - Alt işler tek seviyedir, Bugün listesine girmez ve kendi başına tekrar etmez. Adını değiştirmek için çift tıkla; `Enter` kaydeder, `Esc` vazgeçer.
 - Kategoriler bütün projelerde ortaktır, **Ayarlar**'da eklenir.
 
-**Notlar** bloklardan oluşur: başlık, liste, yapılacak kutusu, alıntı, kod. Üstteki araç çubuğu seçili satırları ya da yazıyı biçimler; imlecin durduğu yerdeki biçimin düğmesi basılı görünür, üzerine gelince kısayolu çıkar. Satır başında `/` yazınca blok menüsü açılır; `/baslik` ya da `/yap` gibi yazarak süzersin. Şu kısaltmalar da çalışır:
+**Notlar** bloklardan oluşur: başlık, liste, yapılacak kutusu, alıntı, kod, [tablo](#tablolar). Üstteki araç çubuğu seçili satırları ya da yazıyı biçimler; imlecin durduğu yerdeki biçimin düğmesi basılı görünür, üzerine gelince kısayolu çıkar. Satır başında `/` yazınca blok menüsü açılır; `/baslik` ya da `/yap` gibi yazarak süzersin. Şu kısaltmalar da çalışır:
 
 | Yazdığın | Ne olur |
 |---|---|
@@ -266,6 +266,17 @@ Her gün başağın altında üç küçük görev durur. Koşulu dolan görev ke
 - Resme çift tıklayınca pencereye sığan en büyük boyda açılır, kırptıysan kırpılmış haliyle. Tıklayınca ya da `Esc` ile kapanır.
 - Resimler `~/Library/Application Support/Algodit/resimler` klasöründe durur, notta yalnızca adresleri yazar. Nottan silinen resmin dosyası klasörde kalır.
 - Notlar veritabanında Markdown olarak durur. Art arda boş satırlar kayıtta tek boşluğa iner.
+
+### Tablolar
+
+Notta `/tablo` yaz ya da araç çubuğundaki tablo düğmesine bas. Boş tablo ve üç hazır şablon var: **karşılaştırma**, **bütçe**, **haftalık plan**. İş, fikir ve kasa kaydı notlarında aynıdır.
+
+- `Tab` sonraki, `⇧Tab` önceki hücreye geçer; son hücrede `Tab` yeni satır ekler. `Enter` alttaki hücreye iner, son satırda tablodan çıkar. Hücrenin içinde alt satıra `⇧Enter` ile geçilir.
+- Hücreye sağ tıkla ya da imleç tablodayken düğmeye bas: satır ve sütun eklenir, silinir, taşınır. İlk satır başlıktır, yerinde kalır; silersen alttaki satır başlık olur.
+- Sütunların eni yazıya göre ayarlanır; yer varsa kelime ortadan bölünmez. Bütçenin tutar sütunları sağa yaslıdır.
+- Hücreye yazı ve yazı biçimi girer; liste, resim ya da başka bir tablo girmez. Yapıştırdığın satırlar hücrede alt alta durur.
+- Hücreleri silmek içlerini boşaltır. Tabloyu kaldırmak için menüden **Tabloyu sil**'i seç.
+- Toplama, sıralama ve sütun türü yoktur. Kopyaladığın Markdown tablosu yapıştırınca tablo olur.
 
 ### Dışa aktarma
 
@@ -465,7 +476,7 @@ themes/        Tema dosyaları: ham renkler ve görevleri.
 Yeni tema için `themes/` altına bir JSON eklenir ve `crates/app/src/theme/mod.rs` içindeki `FILES` listesine yazılır; Ayarlar'da kendiliğinden görünür. Dosyadaki `style`, kenarların ve başlık çubuğunun biçimini seçer; bu çizimler `crates/app/src/components/` içindedir.
 
 ```bash
-cargo test --workspace          # sayaç, mola, puan, görev, gün, tekrar, tarla, karne, program ve site kilidi, odak sesleri, müzik bağlantısı, istatistik, kaydedilen sayfa, hızlı not, şifreleme, aktivite, editör başlığı, site adı, metin ayıklama, not biçimleri, dışa aktarma ve pencere yeri
+cargo test --workspace          # sayaç, mola, puan, görev, gün, tekrar, tarla, karne, program ve site kilidi, odak sesleri, müzik bağlantısı, istatistik, kaydedilen sayfa, hızlı not, şifreleme, aktivite, editör başlığı, site adı, metin ayıklama, not biçimleri, tablolar, dışa aktarma ve pencere yeri
 cargo clippy --workspace
 ```
 
@@ -509,8 +520,8 @@ Temalar:
 - [x] **Dışa aktarma:** işe sağ tıklayınca detayı Markdown ya da PDF olarak kaydedilir
   - Hazır bir şablona yazılır; iş bir projeye aitse projenin bilgileri de içinde olur
 - [x] **Alt işi hızlı düzenleme:** iş detayında alt işe çift tıklayınca düzenlenir
-- [ ] **Tablolar:** çeşitli, dinamik tablolar ya da hazır tablo şablonları; kapsamı işe başlarken belirlenir
-- [ ] **Şema çizimi:** Excalidraw ve draw.io gibi şema ve yapı tasarlayıp çizme; kapsamı işe başlarken belirlenir
+- [x] **Tablolar:** notta tablo; satır ve sütun eklenir, silinir, taşınır. Karşılaştırma, bütçe ve haftalık plan için hazır şablonlar
+- [ ] **Şema çizimi:** kutu, ok ve serbest çizgiyle çizim; yazıdan şema (`A -> B`) ve yazımını anlatan rehber
 - [x] **Kasayı sıfırlama:** parola ve kurtarma kodu birlikte kaybolunca kasa sıfırlanıp yeniden kurulur; içindeki kayıtlar silinir
 - [x] **Resim kopyalama:** iş detayına eklenen resim kopyalanır ve resim olarak yapıştırılır
 

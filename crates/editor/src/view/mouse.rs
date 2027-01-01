@@ -3,8 +3,8 @@
 use std::time::Duration;
 
 use gpui::{
-    Context, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, Window,
-    point, px,
+    Bounds, Context, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point,
+    Window, point, px,
 };
 
 use super::{EditorEvent, EditorView};
@@ -52,6 +52,23 @@ impl EditorView {
         self.sync_slash();
         self.sync_mention(cx);
         cx.notify();
+    }
+
+    /// Puts the caret in the cell under the pointer, for a menu about its table. `false` if there
+    /// is none.
+    pub fn enter_cell(&mut self, position: Point<Pixels>, cx: &mut Context<Self>) -> bool {
+        let under = |(block, bounds): (&usize, &Bounds<Pixels>)| {
+            bounds.contains(&position).then_some(*block)
+        };
+        let Some(block) = self.cell_boxes.borrow().iter().find_map(under) else {
+            return false;
+        };
+        let held_image = self.take_image(cx).is_some();
+        if held_image || self.editor.selection().head.block != block {
+            self.move_to_point(position, false);
+            self.nav(cx, |_| {});
+        }
+        true
     }
 
     pub(crate) fn on_mouse_move(

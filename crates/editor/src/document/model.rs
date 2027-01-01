@@ -24,6 +24,12 @@ pub enum Kind {
     ListItem,
     /// `taskItem`: item of a task list; state in the `checked` attribute.
     TaskItem,
+    /// Table: rows of cells. The first row is the header; every row has as many cells.
+    Table,
+    /// Row of a [`Kind::Table`].
+    TableRow,
+    /// Cell of a [`Kind::TableRow`]: text block. The `align` attribute is the one of its column.
+    TableCell,
     /// `horizontalRule`: thematic break (leaf block).
     HorizontalRule,
     /// `hardBreak`: line break inside a text block (inline leaf).
@@ -35,7 +41,8 @@ pub enum Kind {
 }
 
 impl Kind {
-    /// Type matching a ProseMirror name (`"heading"`, `"codeBlock"`…).
+    /// Type matching a ProseMirror name (`"heading"`, `"codeBlock"`…). The tables of TipTap stay
+    /// unknown blocks: their cells hold paragraphs, those of this model hold text.
     #[must_use]
     pub fn from_name(name: &str) -> Self {
         match name {
@@ -70,6 +77,9 @@ impl Kind {
             Self::TaskList => "taskList",
             Self::ListItem => "listItem",
             Self::TaskItem => "taskItem",
+            Self::Table => "table",
+            Self::TableRow => "tableRow",
+            Self::TableCell => "tableCell",
             Self::HorizontalRule => "horizontalRule",
             Self::HardBreak => "hardBreak",
             Self::Text => "text",
@@ -80,7 +90,10 @@ impl Kind {
     /// Block whose content is inline text.
     #[must_use]
     pub fn is_textblock(&self) -> bool {
-        matches!(self, Self::Paragraph | Self::Heading | Self::CodeBlock)
+        matches!(
+            self,
+            Self::Paragraph | Self::Heading | Self::CodeBlock | Self::TableCell
+        )
     }
 
     /// Node that has no children by construction.

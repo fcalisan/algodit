@@ -23,16 +23,18 @@ impl Editor {
     /// Whether the whole selection has the format.
     #[must_use]
     pub fn has_format(&self, format: &Format) -> bool {
+        let all = |test: &dyn Fn(usize) -> bool| {
+            let blocks = self.convertible_blocks();
+            !blocks.is_empty() && blocks.into_iter().all(test)
+        };
         match format {
             Format::Mark(kind) => self.is_mark_active(kind),
-            Format::Heading(level) => self.selected_blocks().all(|block| {
+            Format::Heading(level) => all(&|block| {
                 let node = self.block_node(block);
                 node.kind == Kind::Heading
                     && node.attrs.get("level").and_then(Value::as_u64) == Some(*level)
             }),
-            Format::List(kind) => self
-                .selected_blocks()
-                .all(|block| self.is_in_list(block, kind)),
+            Format::List(kind) => all(&|block| self.is_in_list(block, kind)),
             Format::Quote => self.quote_around(self.selection.head.block).is_some(),
         }
     }

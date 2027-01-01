@@ -1,9 +1,9 @@
-//! Markdown import (CommonMark + GFM strikethrough and task lists) into the document model.
+//! Markdown import (CommonMark + GFM strikethrough, task lists and tables) into the document model.
 //!
 //! The resulting structure matches `@tiptap/markdown`: marks written from the innermost to the
 //! outermost, `text` before `marks`, `title: null` on links, a lone image promoted to a block.
 
-use pulldown_cmark::{CodeBlockKind, Event, HeadingLevel, Options, Parser, Tag, TagEnd};
+use pulldown_cmark::{Alignment, CodeBlockKind, Event, HeadingLevel, Options, Parser, Tag, TagEnd};
 use serde_json::{Map, Value};
 
 use crate::document::{Flavor, Kind, Mark, MarkKind, MarkdownOptions, Node, model::Key};
@@ -31,11 +31,9 @@ impl Node {
     #[must_use]
     pub fn from_markdown_with(source: &str, options: &MarkdownOptions) -> Self {
         let compat = options.flavor == Flavor::TipTapCompat;
-        let mut flags = Options::ENABLE_STRIKETHROUGH | Options::ENABLE_TASKLISTS;
-        if compat {
-            // Without a table extension, @tiptap/markdown drops tables.
-            flags |= Options::ENABLE_TABLES;
-        }
+        let flags =
+            Options::ENABLE_STRIKETHROUGH | Options::ENABLE_TASKLISTS | Options::ENABLE_TABLES;
+        // Without a table extension, @tiptap/markdown drops tables.
         let mut builder = Builder::new();
         let mut table_depth = 0usize;
         let events: Vec<Event<'_>> = Parser::new_ext(source, flags).collect();
@@ -74,6 +72,8 @@ struct Builder {
     html: Option<String>,
     image: Option<Image>,
     implicit_paragraph: bool,
+    /// Alignments of the columns of the table being read.
+    columns: Vec<Alignment>,
 }
 
 fn node(kind: Kind) -> Node {
@@ -139,7 +139,12 @@ impl Builder {
                 !matches!(
                     event,
                     Event::Start(Tag::Paragraph | Tag::List(_))
-                        | Event::End(TagEnd::Paragraph | TagEnd::Heading(_) | TagEnd::Item)
+                        | Event::End(
+                            TagEnd::Paragraph
+                                | TagEnd::Heading(_)
+                                | TagEnd::Item
+                                | TagEnd::TableCell
+                        )
                 )
             })
             .any(|event| {
@@ -169,6 +174,7 @@ impl Builder {
             html: None,
             image: None,
             implicit_paragraph: false,
+            columns: Vec::new(),
         }
     }
 
@@ -274,6 +280,13 @@ impl Builder {
                     .content
                     .push(text_node(text.into_string(), marks));
             }
+            // The cells of a table are written on one line.
+            Event::InlineHtml(tag)
+                if matches!(&*tag, "<br>" | "<br/>" | "<br />")
+                    && self.top().kind == Kind::TableCell =>
+            {
+                self.top().content.push(node(Kind::HardBreak));
+            }
             Event::Html(text) | Event::InlineHtml(text) => {
                 if let Some(html) = &mut self.html {
                     html.push_str(&text);
@@ -354,6 +367,25 @@ impl Builder {
                 None => self.push(node(Kind::BulletList)),
             },
             Tag::Item => self.push(node(Kind::ListItem)),
+            Tag::Table(columns) => {
+                self.push(node(Kind::Table));
+                self.columns = columns;
+            }
+            Tag::TableHead | Tag::TableRow => self.push(node(Kind::TableRow)),
+            Tag::TableCell => {
+                let column = self.top().content.len();
+                let align = match self.columns.get(column) {
+                    Some(Alignment::Left) => Some("left"),
+                    Some(Alignment::Center) => Some("center"),
+                    Some(Alignment::Right) => Some("right"),
+                    Some(Alignment::None) | None => None,
+                };
+                let mut cell = node(Kind::TableCell);
+                if let Some(align) = align {
+                    cell = with_attr(cell, "align", align.into());
+                }
+                self.push(cell);
+            }
             Tag::Emphasis => self.marks.push(Mark::new(MarkKind::Italic)),
             Tag::Strong => self.marks.push(Mark::new(MarkKind::Bold)),
             Tag::Strikethrough => self.marks.push(Mark::new(MarkKind::Strike)),
@@ -407,6 +439,7 @@ impl Builder {
                 }
                 self.pop();
             }
+            TagEnd::Table | TagEnd::TableHead | TagEnd::TableRow | TagEnd::TableCell => self.pop(),
             TagEnd::HtmlBlock => {
                 let html = self.html.take().unwrap_or_default();
                 self.add_text(html.trim_end_matches('\n'));

@@ -39,9 +39,10 @@ impl Editor {
             .collect()
     }
 
-    /// Adds an empty paragraph after a last image, so that one can write below it.
+    /// Adds an empty paragraph after a last image or table, so that one can write below it.
     pub(super) fn end_with_text(&mut self) {
-        if self.doc.content.last().is_some_and(is_image) {
+        let closed = |last: &Node| is_image(last) || last.kind == Kind::Table;
+        if self.doc.content.last().is_some_and(closed) {
             self.node_mut(&[]).content.push(Node::new(Kind::Paragraph));
         }
     }
@@ -52,12 +53,6 @@ impl Editor {
     pub fn insert_image(&mut self, src: &str, alt: &str, after: Option<usize>) -> Path {
         self.checkpoint();
         let head = self.selection.head;
-        let caret_path = self.path_of(head.block);
-        let replace = after.is_none()
-            && caret_path.len() == 1
-            && self.block_kind(head.block) == Kind::Paragraph
-            && self.block_len(head.block) == 0;
-        let index = after.unwrap_or(caret_path[0]) + usize::from(!replace);
         let mut attrs = Map::new();
         attrs.insert("src".into(), Value::String(src.to_owned()));
         attrs.insert("title".into(), Value::Null);
@@ -65,13 +60,8 @@ impl Editor {
         let mut image = Node::new(Kind::Other("image".into()));
         image.attrs = attrs;
 
-        let blocks = &mut self.node_mut(&[]).content;
-        if replace {
-            blocks[index] = image;
-        } else {
-            blocks.insert(index, image);
-        }
-        let last = index + 1 == blocks.len();
+        let (index, replace) = self.place_block(image, after);
+        let last = index + 1 == self.doc.content.len();
         self.end_with_text();
         if last {
             self.selection = Selection::caret(self.last_pos());
@@ -83,6 +73,25 @@ impl Editor {
             self.selection = Selection::caret(self.clamp(next));
         }
         vec![index]
+    }
+
+    /// Puts a block after the block `after` of the document, or after the one holding the caret; an
+    /// empty paragraph is replaced. Returns its index, and whether it replaced the paragraph.
+    pub(super) fn place_block(&mut self, block: Node, after: Option<usize>) -> (usize, bool) {
+        let head = self.selection.head;
+        let caret_path = self.path_of(head.block);
+        let replace = after.is_none()
+            && caret_path.len() == 1
+            && self.block_kind(head.block) == Kind::Paragraph
+            && self.block_len(head.block) == 0;
+        let index = after.unwrap_or(caret_path[0]) + usize::from(!replace);
+        let blocks = &mut self.node_mut(&[]).content;
+        if replace {
+            blocks[index] = block;
+        } else {
+            blocks.insert(index, block);
+        }
+        (index, replace)
     }
 
     /// Adds an image with a caption below everything else. The caret stays where it is.
@@ -153,7 +162,7 @@ impl Editor {
         }
     }
 
-    fn insert_paragraph(&mut self, above: &[usize], index: usize) {
+    pub(super) fn insert_paragraph(&mut self, above: &[usize], index: usize) {
         self.checkpoint();
         let mut fresh = above.to_vec();
         fresh.push(index);

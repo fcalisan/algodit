@@ -34,6 +34,7 @@ fn ends_with_newline(kind: &Kind, extra: &[&str]) -> bool {
             | Kind::CodeBlock
             | Kind::ListItem
             | Kind::TaskItem
+            | Kind::TableCell
     ) || extra.contains(&kind.name())
 }
 

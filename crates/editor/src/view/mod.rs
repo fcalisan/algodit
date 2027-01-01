@@ -14,7 +14,7 @@ use std::time::Duration;
 
 #[cfg(feature = "test-support")]
 use crate::document::Selection;
-use crate::document::{BlockCommand, Editor, Kind, Node, Pos};
+use crate::document::{BlockCommand, Editor, Kind, Node, Pos, TableTemplate};
 use gpui::{
     AnyElement, App, Bounds, ClipboardItem, Context, EventEmitter, FocusHandle, Focusable, Hsla,
     ImageSource, Pixels, Point, ScrollHandle, SharedString, Task, TextLayout, WeakEntity, Window,
@@ -227,6 +227,14 @@ pub struct EditorLabels {
     pub divider: SharedString,
     /// `/` menu: image.
     pub insert_image: SharedString,
+    /// `/` menu: empty table.
+    pub table: SharedString,
+    /// `/` menu: table comparing two options.
+    pub table_compare: SharedString,
+    /// `/` menu: table of a budget.
+    pub table_budget: SharedString,
+    /// `/` menu: table of the days of the week.
+    pub table_week: SharedString,
     /// Name of the `/` menu for assistive technology.
     pub insert_block: SharedString,
     /// Empty `/` or `[[` menu.
@@ -259,6 +267,10 @@ impl Default for EditorLabels {
             code_block: "Kod".into(),
             divider: "Ayırıcı çizgi".into(),
             insert_image: "Resim".into(),
+            table: "Tablo".into(),
+            table_compare: "Tablo: karşılaştırma".into(),
+            table_budget: "Tablo: bütçe".into(),
+            table_week: "Tablo: haftalık plan".into(),
             insert_block: "Blok ekle".into(),
             no_results: "Sonuç yok".into(),
             copy: "Kopyala".into(),
@@ -285,6 +297,10 @@ impl EditorLabels {
             BlockCommand::CodeBlock => &self.code_block,
             BlockCommand::Rule => &self.divider,
             BlockCommand::Image => &self.insert_image,
+            BlockCommand::Table(TableTemplate::Blank) => &self.table,
+            BlockCommand::Table(TableTemplate::Compare) => &self.table_compare,
+            BlockCommand::Table(TableTemplate::Budget) => &self.table_budget,
+            BlockCommand::Table(TableTemplate::Week) => &self.table_week,
             _ => &self.paragraph,
         }
         .clone()
@@ -293,7 +309,7 @@ impl EditorLabels {
 
 /// `/` menu commands: search keywords (lowercase, without Turkish marks) and effect. The label is
 /// searched too.
-pub(crate) const SLASH_COMMANDS: [(&str, BlockCommand); 11] = [
+pub(crate) const SLASH_COMMANDS: [(&str, BlockCommand); 15] = [
     ("paragraf metin text paragraph", BlockCommand::Paragraph),
     ("h1 # heading title", BlockCommand::Heading(1)),
     ("h2 ## heading title", BlockCommand::Heading(2)),
@@ -311,6 +327,19 @@ pub(crate) const SLASH_COMMANDS: [(&str, BlockCommand); 11] = [
     ("code block ```", BlockCommand::CodeBlock),
     ("divider rule separator hr ---", BlockCommand::Rule),
     ("gorsel foto fotograf image picture", BlockCommand::Image),
+    (
+        "cizelge table grid |",
+        BlockCommand::Table(TableTemplate::Blank),
+    ),
+    (
+        "secenek compare",
+        BlockCommand::Table(TableTemplate::Compare),
+    ),
+    (
+        "para gider budget",
+        BlockCommand::Table(TableTemplate::Budget),
+    ),
+    ("gun week", BlockCommand::Table(TableTemplate::Week)),
 ];
 
 /// Editing component: a document, its selection and its history.
@@ -322,6 +351,8 @@ pub struct EditorView {
     pub(crate) focus_handle: FocusHandle,
     /// Text layout of each text block, `None` for blocks outside the laid-out area.
     pub(crate) layouts: Vec<Option<TextLayout>>,
+    /// Places of the cells of the tables at the last paint, by text block.
+    pub(crate) cell_boxes: Rc<std::cell::RefCell<std::collections::HashMap<usize, Bounds<Pixels>>>>,
     /// Heights of the top-level blocks as last laid out (windowed rendering).
     pub(crate) heights: Rc<std::cell::RefCell<crate::visible::Heights>>,
     pub(crate) painted: bool,
@@ -471,6 +502,7 @@ impl EditorView {
             pictures_at: None,
             scale: 1.0,
             image: None,
+            cell_boxes: Rc::default(),
             image_box: Rc::default(),
             image_row: Rc::default(),
             reveal_image: false,

@@ -24,6 +24,9 @@ impl Editor {
             self.set_atoms(start.block, &atoms);
             return start;
         }
+        if self.touches_table(start.block, end.block) {
+            return self.delete_around_cells(start, end);
+        }
         let textblocks = self.textblocks();
         let (start_path, end_path) = (
             textblocks[start.block].clone(),
@@ -98,6 +101,9 @@ impl Editor {
             self.lift_block(head.block);
             return;
         }
+        if self.backspace_beside_table() {
+            return;
+        }
         // Joining across an unknown block would delete it without the user seeing it: do nothing.
         if at_start && head.block > 0 && self.unknown_block_between(head.block - 1, head.block) {
             return;
@@ -137,7 +143,8 @@ impl Editor {
         if self.selection.is_collapsed()
             && head.offset == self.block_len(head.block)
             && head.block + 1 < self.block_count()
-            && self.unknown_block_between(head.block, head.block + 1)
+            && (self.unknown_block_between(head.block, head.block + 1)
+                || self.touches_table(head.block, head.block + 1))
         {
             return;
         }
@@ -312,6 +319,10 @@ impl Editor {
         };
         self.delete_selection_inner();
         let block = self.selection.head.block;
+        // Nothing but text fits in a cell. A table goes after the one around it.
+        if self.is_cell(block) && !matches!(command, BlockCommand::Table(_)) {
+            return;
+        }
         match command {
             BlockCommand::Paragraph => {
                 self.convert_block(block, Kind::Paragraph, Map::new());
@@ -332,6 +343,7 @@ impl Editor {
             BlockCommand::Rule => self.insert_rule_after(block),
             // The application inserts it once the image is chosen.
             BlockCommand::Image => {}
+            BlockCommand::Table(template) => self.insert_table_raw(template),
         }
     }
 
@@ -438,26 +450,14 @@ impl Editor {
             self.insert_in_block("\n", &[]);
             return;
         }
-        let mut atoms = self.atoms(head.block);
-        let at = head.offset.min(atoms.len());
-        atoms.insert(
-            at,
-            Atom {
-                ch: '\n',
-                marks: Vec::new(),
-                hard_break: true,
-                node: None,
-            },
-        );
-        self.set_atoms(head.block, &atoms);
-        self.selection = Selection::caret(Pos {
-            block: head.block,
-            offset: at + 1,
-        });
+        self.insert_break();
     }
 
-    /// Enter key.
+    /// Enter key. In a table, goes to the cell below.
     pub fn split_block(&mut self) {
+        if self.leave_cell() {
+            return;
+        }
         self.checkpoint();
         if !self.selection.is_collapsed() {
             self.delete_selection_inner();
@@ -478,6 +478,10 @@ impl Editor {
         let kind = node_at(&self.doc, &path).kind.clone();
         if kind == Kind::CodeBlock {
             self.insert_in_block("\n", &[]);
+            return;
+        }
+        if kind == Kind::TableCell {
+            self.insert_break();
             return;
         }
         let atoms = self.atoms(head.block);

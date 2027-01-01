@@ -5,6 +5,7 @@ use crate::document::{Kind, Node};
 use super::{
     Editor, Pos, Selection,
     atoms::{Atom, atoms_of, mention_mark, rebuild},
+    tables::cell_lines,
     tree::{is_container, is_item, node_at},
 };
 
@@ -34,6 +35,23 @@ fn slice(node: &Node, next: &mut usize, start: Pos, end: Pos) -> Option<Node> {
             &atoms[from.min(atoms.len())..to.min(atoms.len())],
         );
         return Some(copy);
+    }
+    if node.kind == Kind::Table {
+        // Whole rows under the header: a table cannot do without them.
+        let mut rows = Vec::new();
+        for (index, row) in node.content.iter().enumerate() {
+            let first = *next;
+            *next += row.content.len();
+            if first <= end.block && *next > start.block {
+                if rows.is_empty() && index > 0 {
+                    rows.push(node.content[0].clone());
+                }
+                rows.push(row.clone());
+            }
+        }
+        let mut copy = node.clone();
+        copy.content = rows;
+        return (!copy.content.is_empty()).then_some(copy);
     }
     if is_container(&node.kind) {
         let content: Vec<Node> = node
@@ -84,8 +102,25 @@ pub fn looks_like_markdown(text: &str) -> bool {
     // The previous line would absorb a following plain line.
     let mut open = false;
     let mut in_list = false;
+    // Number of lines of the table that the previous line belongs to.
+    let mut rows = 0;
     for line in text.lines() {
         let trimmed = line.trim_start();
+        let row = !fenced && trimmed.starts_with('|') && trimmed.trim_end().ends_with('|');
+        if row {
+            let is_rule = trimmed.contains('-')
+                && trimmed.chars().all(|c| matches!(c, '|' | '-' | ':' | ' '));
+            if (rows == 0 && open) || (rows == 1) != is_rule {
+                return false;
+            }
+            rows += 1;
+            (syntax, open, in_list) = (true, true, false);
+            continue;
+        }
+        if rows == 1 {
+            return false;
+        }
+        rows = 0;
         if trimmed.starts_with("```") {
             fenced = !fenced;
             syntax = true;
@@ -121,7 +156,7 @@ pub fn looks_like_markdown(text: &str) -> bool {
         }
         in_list = list;
     }
-    syntax && !fenced
+    syntax && !fenced && rows != 1
 }
 
 impl Editor {
@@ -168,10 +203,14 @@ impl Editor {
         if !self.selection.is_collapsed() {
             self.delete_selection_inner();
         }
-        if blocks.len() == 1 && first.kind == Kind::Paragraph {
+        let inline = if self.in_table() {
+            cell_lines(&blocks)
+        } else {
+            (blocks.len() == 1 && first.kind == Kind::Paragraph).then(|| atoms_of(first))
+        };
+        if let Some(inserted) = inline {
             let head = self.selection.head;
             let mut atoms = self.atoms(head.block);
-            let inserted = atoms_of(first);
             let at = head.offset.min(atoms.len());
             let count = inserted.len();
             atoms.splice(at..at, inserted);

@@ -45,7 +45,13 @@ pub fn to_html(markdown: &str, mut source: impl FnMut(&str) -> Option<String>) -
     let mut events = Vec::new();
     // Address, caption and name.
     let mut image: Option<[String; 3]> = None;
+    let mut in_table = false;
     for event in Parser::new_ext(markdown, FLAGS) {
+        match event {
+            Event::Start(Tag::Table(_)) => in_table = true,
+            Event::End(TagEnd::Table) => in_table = false,
+            _ => {}
+        }
         match (event, &mut image) {
             (
                 Event::Start(Tag::Image {
@@ -64,6 +70,9 @@ pub fn to_html(markdown: &str, mut source: impl FnMut(&str) -> Option<String>) -
             (_, Some(_)) => {}
             (Event::InlineHtml(tag), None) if matches!(&*tag, "<u>" | "</u>") => {
                 events.push(Event::InlineHtml(tag));
+            }
+            (Event::InlineHtml(tag), None) if in_table && &*tag == "<br>" => {
+                events.push(Event::HardBreak);
             }
             (Event::InlineHtml(tag) | Event::Html(tag), None) => events.push(Event::Text(tag)),
             (event, None) => events.push(event),
@@ -156,6 +165,16 @@ mod tests {
             page.contains("&lt;script&gt;kod()&lt;/script&gt;"),
             "{page}"
         );
+    }
+
+    #[test]
+    fn a_line_break_of_a_cell_is_one() {
+        let page = to_html("| a<br>b |\n| ---: |\n\nc<br>d", |_| None);
+        assert!(
+            page.contains("<th style=\"text-align: right\">a<br />"),
+            "{page}"
+        );
+        assert!(page.contains("c&lt;br&gt;d"), "{page}");
     }
 
     #[test]
